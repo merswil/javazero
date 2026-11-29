@@ -1,0 +1,191 @@
+### p01
+title: A books catalogue API
+level: beginner
+@@task
+Start the **Bookstall** service you will grow through Modules 21 to 28. Generate it, then build an in-memory CRUD (create, read, update, delete) API for books: `GET /api/books`, `GET /api/books/{id}`, `POST /api/books`, `PUT /api/books/{id}`, `DELETE /api/books/{id}`.
+@@steps
+1. `curl https://start.spring.io/starter.zip -d type=maven-project -d javaVersion=25 -d groupId=dev.javazero -d artifactId=bookstall -d dependencies=web,validation,actuator -o bookstall.zip && unzip bookstall.zip -d bookstall && cd bookstall`
+2. Create `record Book(Long id, String isbn, String title, String author, BigDecimal price) {}`.
+3. Create a `BookService` that stores books in a `ConcurrentHashMap<Long, Book>` with an `AtomicLong` for ids.
+4. Create `BookController` with `@RequestMapping("/api/books")` and the five methods.
+5. Exercise it with `curl -X POST localhost:8080/api/books -H 'Content-Type: application/json' -d '{"isbn":"9780134685991","title":"Effective Java","author":"Joshua Bloch","price":45.00}'`.
+@@accept
+- [ ] All five endpoints work with curl
+- [ ] `POST` returns **201 Created** with a `Location` header; `DELETE` returns **204 No Content**
+@@solution
+```java
+@RestController
+@RequestMapping("/api/books")
+class BookController {
+    private final BookService service;
+    BookController(BookService service) { this.service = service; }
+
+    @GetMapping List<Book> all() { return service.findAll(); }
+
+    @GetMapping("/{id}") Book one(@PathVariable long id) { return service.find(id); }
+
+    @PostMapping
+    ResponseEntity<Book> create(@RequestBody Book book, UriComponentsBuilder uri) {
+        Book saved = service.create(book);
+        return ResponseEntity.created(uri.path("/api/books/{id}").build(saved.id())).body(saved);
+    }
+
+    @PutMapping("/{id}") Book update(@PathVariable long id, @RequestBody Book book) { return service.update(id, book); }
+
+    @DeleteMapping("/{id}") @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable long id) { service.delete(id); }
+}
+```
+
+### p02
+title: Request and response DTOs
+level: beginner
+@@task
+Never accept the client's `id` on create. Introduce `CreateBookRequest` (no id) and `BookResponse` records, so the API shape is separate from the internal model.
+@@steps
+1. `record CreateBookRequest(String isbn, String title, String author, BigDecimal price) {}`
+2. `record BookResponse(long id, String isbn, String title, String author, BigDecimal price) { static BookResponse from(Book b) {...} }`
+3. Change the controller signatures to use them.
+@@accept
+- [ ] Sending `"id": 999` in a POST body has no effect
+@@hint
+A DTO (data transfer object) is a class whose only job is to carry data across a boundary. Separating it from the domain model lets each change independently.
+
+### p03
+title: Validation with Bean Validation
+level: intermediate
+@@task
+Reject invalid input: ISBN must be 13 digits, title and author not blank, price positive with at most two decimals.
+@@steps
+1. Annotate request fields: `@Pattern(regexp = "\\d{13}") String isbn`, `@NotBlank`, `@Positive @Digits(integer = 6, fraction = 2) BigDecimal price`.
+2. Add `@Valid` before `@RequestBody`.
+3. Send a bad body and look at the response.
+@@accept
+- [ ] An invalid body returns **400 Bad Request** without reaching the service
+@@solution
+```java
+record CreateBookRequest(
+        @Pattern(regexp = "\\d{13}", message = "must be 13 digits") String isbn,
+        @NotBlank String title,
+        @NotBlank String author,
+        @NotNull @Positive @Digits(integer = 6, fraction = 2) BigDecimal price) {}
+
+@PostMapping
+ResponseEntity<BookResponse> create(@Valid @RequestBody CreateBookRequest req, UriComponentsBuilder uri) { ... }
+```
+
+### p04
+title: Errors as Problem Details
+level: intermediate
+@@task
+Return consistent errors using RFC 9457 Problem Details (a standard JSON error format with `type`, `title`, `status`, `detail`), including a list of field errors for validation failures and **404** for unknown books.
+@@steps
+1. Set `spring.mvc.problemdetails.enabled: true`.
+2. Create `class BookNotFoundException extends RuntimeException` and throw it from the service.
+3. Add a `@RestControllerAdvice` with an `@ExceptionHandler(BookNotFoundException.class)` returning `ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, ...)`.
+4. Override handling of `MethodArgumentNotValidException` to add an `errors` property: a map from field name to message.
+@@accept
+- [ ] `GET /api/books/999` returns 404 with `Content-Type: application/problem+json`
+- [ ] A validation error lists each failing field
+@@solution
+```java
+@RestControllerAdvice
+class ApiErrors extends ResponseEntityExceptionHandler {
+
+    @ExceptionHandler(BookNotFoundException.class)
+    ProblemDetail notFound(BookNotFoundException e) {
+        ProblemDetail pd = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+        pd.setTitle("Book not found");
+        return pd;
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(MethodArgumentNotValidException ex,
+            HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        ProblemDetail pd = ex.getBody();
+        Map<String, String> errors = new TreeMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(f -> errors.put(f.getField(), f.getDefaultMessage()));
+        pd.setProperty("errors", errors);
+        return ResponseEntity.status(status).body(pd);
+    }
+}
+```
+
+### p05
+title: Pagination, sorting and filtering
+level: intermediate
+@@task
+Support `GET /api/books?author=Bloch&page=0&size=10&sort=price,desc` with a response that includes the page content and paging metadata.
+@@steps
+1. Accept `@RequestParam(required = false) String author`, `page`, `size` (cap it at 100) and `sort`.
+2. Validate the sort field against an allow-list (`title`, `price`, `author`).
+3. Return `record PageResponse<T>(List<T> content, int page, int size, long totalElements, int totalPages) {}`.
+@@accept
+- [ ] `size=1000` is capped to 100
+- [ ] `sort=password` returns 400
+@@hint
+This is the same allow-list idea as the safe SQL builder in Module 19. In Module 22 Spring Data's `Pageable` will do most of this for you.
+
+### p06
+title: PATCH and conditional requests
+level: advanced
+@@task
+Add `PATCH /api/books/{id}` for partial updates (only the price, for example) and protect updates with ETags (entity tags: a version identifier in a response header) so clients can't overwrite each other's changes.
+@@steps
+1. Add a `version` field to `Book`, incremented on every update.
+2. Return `ETag: "<version>"` on `GET`.
+3. Require `If-Match` on `PUT`/`PATCH`; reply **412 Precondition Failed** when it doesn't match the current version and **428 Precondition Required** when it is missing.
+4. For PATCH accept `record PatchBookRequest(String title, BigDecimal price)` where null means "don't change".
+@@accept
+- [ ] Two clients updating with the same ETag: the first gets 200, the second gets 412
+@@hint
+This is optimistic locking from Module 19 exercise 09, exposed over HTTP.
+
+### p07
+title: API versioning
+level: advanced
+@@task
+Version the API so `v1` returns `author` as a string and `v2` returns `authors` as a list, using Spring Framework 7's built-in API versioning with a request header `API-Version`.
+@@steps
+1. Configure versioning: in `application.yml` set `spring.mvc.apiversion.use.header: API-Version` and a default version, or implement `WebMvcConfigurer.configureApiVersioning`.
+2. Map two methods to the same path with `@GetMapping(path = "/{id}", version = "1")` and `version = "2"`.
+3. Test both with `curl -H 'API-Version: 2' ...`.
+@@accept
+- [ ] Both versions answer on the same URL depending on the header
+- [ ] An unsupported version is rejected with 400
+@@hint
+Check the "API Versioning" section of the Spring Framework reference documentation for the exact property names in your Boot version. Alternatives are a path segment (`/api/v2/books`) or a media type parameter.
+
+### p08
+title: Document the API with OpenAPI
+level: intermediate
+@@task
+Generate an OpenAPI document (a machine-readable description of your HTTP API) and Swagger UI with springdoc-openapi, then annotate one endpoint with a summary and response codes.
+@@steps
+1. Add the `org.springdoc:springdoc-openapi-starter-webmvc-ui` dependency, using the version that the springdoc project lists for your Spring Boot generation.
+2. Open `/swagger-ui.html` through the forwarded port.
+3. Add `@Operation(summary = "Find a book by id")` and `@ApiResponse(responseCode = "404", ...)`.
+@@accept
+- [ ] `/v3/api-docs` returns JSON describing all endpoints, including validation constraints
+
+### p09
+title: Call your API from Java
+level: intermediate
+@@task
+Write a small client using Spring's `RestClient` that creates a book and fetches it back, run as an `ApplicationRunner` in a separate profile.
+@@steps
+1. `RestClient client = RestClient.builder().baseUrl("http://localhost:8080").build();`
+2. `client.post().uri("/api/books").body(req).retrieve().toEntity(BookResponse.class)`
+3. Handle 4xx with `.onStatus(HttpStatusCode::is4xxClientError, (r, res) -> { throw ... })`.
+@@accept
+- [ ] The client prints the created book's id and the `Location` header
+
+### p10
+title: Mini-project: reviews sub-resource
+level: challenge
+@@task
+Add nested reviews: `POST /api/books/{id}/reviews` (rating 1 to 5, text up to 1,000 characters) and `GET /api/books/{id}/reviews`, plus an `averageRating` field on `BookResponse`. Use proper status codes, validation and Problem Details throughout.
+@@accept
+- [ ] Reviewing a missing book gives 404; rating 6 gives 400 with a field error
+- [ ] The average is rounded to one decimal and is `null` when there are no reviews
+- [ ] Every endpoint has an example in a `requests.http` file (or a shell script of curl commands) committed to the repository

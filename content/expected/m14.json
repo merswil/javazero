@@ -1,0 +1,23 @@
+{
+ "01": "partial sums: [5050, 15050, 25050]\ntotal 1..300: 45150",
+ "02": "expected 40000, got 40000",
+ "03": "final balance: 1000\noperations: 20000",
+ "04": "square of 1 = 1\nsquare of 2 = 4\nsquare of 3 = 9\nsquare of 4 = 16\nsquare of 5 = 25\nsum = 55",
+ "05": "doc-1: 4 words\ndoc-2: 6 words\ndoc-3: 2 words\ntotal: 12 words",
+ "06": "{blue=4, green=2, red=6}",
+ "07": "Ada has 3 orders worth 59.70 EUR",
+ "08": "PEN: 1.20\nPAD: price unavailable\nINK: 7.50",
+ "09": "completed: 10000\nall virtual: true",
+ "10": "ready: [cache, config, database]\nall 3 subsystems ready, starting service",
+ "11": "processed 20 orders\ntotal value: 210\neach order processed exactly once: true",
+ "12": "A=1000 B=1000 total=2000",
+ "13": "job: acquired lock\ncaller: busy, gave up after waiting\njob: released lock\ncaller: acquired lock on retry",
+ "14": "reads: 40000, writes: 100\nfinal value of key-0: 99",
+ "15": "calls: 20\nmax concurrent calls: 3",
+ "16": "t=0.0s: 5 allowed, 2 rejected\nt=1.0s: 2 allowed, 1 rejected\nt=10.0s: 5 allowed, 0 rejected",
+ "17": "primes below 200000: 17984\nparallel agrees: true",
+ "18": "final config: Config[timeoutMs=1100, retries=103]\nconsistent snapshots: true",
+ "19": "/a 200 (120 ms)\n/b 200 (80 ms)\n/c 500 error: upstream failure\n/d 200 (150 ms)\n/e 200 (60 ms)\n/f 500 error: upstream failure\n/g 200 (90 ms)\n/h 200 (110 ms)\nok 6, failed 2, sum of latencies 610 ms, finished in under 1 s: true",
+ "20": "fast-shop: 19.90\ncheap-shop: 17.50\nslow-shop: no answer within 300 ms\nbroken-shop: failed (out of stock)\nbest price: 17.50 from cheap-shop",
+ "__hash__": "b0f0c1e7c9e99a0ec4475fe9d07f03e8ee384201f7db1df3878db0a9ba4b9291"
+}

@@ -1,0 +1,23 @@
+{
+ "01": "Person[name=Ada, age=36]\nname: Ada\nequal: true",
+ "02": "OrderLine[sku=ABC-1, quantity=3]\nrejected: quantity must be >= 0",
+ "03": "Money[cents=750, currency=EUR]\nMoney[cents=2250, currency=EUR]\nMoney[cents=0, currency=EUR]",
+ "04": "SMALL ordinal 0\nMEDIUM ordinal 1\nLARGE ordinal 2\nvalueOf(\"LARGE\") == LARGE: true",
+ "05": "289 cents = 1 x TWO_EUR, 1 x FIFTY, 1 x TWENTY, 1 x TEN, 1 x FIVE, 2 x TWO",
+ "06": "RED: stop, next GREEN\nGREEN: go, next YELLOW\nYELLOW: slow down, next RED",
+ "07": "6 + 3 = 9.0\n6 - 3 = 3.0\n6 * 3 = 18.0\n6 / 3 = 2.0\n6 ^ 3 = 216.0",
+ "08": "{LOW=1, MEDIUM=0, HIGH=3, CRITICAL=0}\nunused: [MEDIUM, CRITICAL]\nurgent (HIGH or above): [HIGH, CRITICAL]",
+ "09": "Circle[r=1.0] -> 3.14\nSquare[side=2.0] -> 4.00\nRect[w=2.0, h=3.0] -> 6.00",
+ "10": "Circle[r=1.0] perimeter 6.28\nRect[w=2.0, h=3.0] perimeter 10.00\nLine[from=Point[x=0.0, y=0.0], to=Point[x=3.0, y=4.0]] length 5.00",
+ "11": "Reading[celsius=-12.0] -> freezing\nReading[celsius=3.5] -> cold\nReading[celsius=18.0] -> mild\nReading[celsius=31.0] -> hot\nnull -> no reading",
+ "12": "(2 + (3 * 4)) = 14.0\n((2 + 3) * 4) = 20.0\n(-(5) + (10 / 4)) = -2.5",
+ "13": "((x * 1) + 0) -> x\n(0 * (y + 3)) -> 0\n-(-(x)) -> x\n(2 + 3) * x -> (5 * x)",
+ "14": "NEW -> PAID: ok\nPAID -> SHIPPED: ok\nSHIPPED -> CANCELLED: illegal (allowed: [DELIVERED])\nSHIPPED -> DELIVERED: ok\nDELIVERED is final: true",
+ "15": "\"42\" -> age 42\n\"-3\" -> error: age cannot be negative\n\"abc\" -> error: not a number: abc\n\"200\" -> error: unrealistic age 200",
+ "16": "Helsinki/coffee: 3\nHelsinki/tea: 1\nTampere/coffee: 2",
+ "17": "FI -> FINLAND (EUR)\ncm -> CAMEROON (XAF)\nXX -> unknown code",
+ "18": "Opened[owner=Ada]\nDeposited[cents=10000]\nWithdrawn[cents=2500]\nRejected[reason=insufficient funds for 9000]\nDeposited[cents=500]\nfinal state: Ada has 8000 cents after 5 events",
+ "19": "{\"name\":\"Ada\",\"age\":36,\"admin\":true,\"tags\":[\"math\",\"code\"],\"manager\":null,\"quote\":\"say \\\"hi\\\"\"}",
+ "20": "InsertCoin[cents=100] -> credit 100\nSelect[slot=A1] -> need 50 more cents\nInsertCoin[cents=100] -> credit 200\nSelect[slot=A1] -> dispensed cola, change 50\nSelect[slot=C3] -> unknown slot C3\nInsertCoin[cents=50] -> credit 50\nCancel[] -> refunded 50\nsales: 1, revenue: 150",
+ "__hash__": "1cad99c97507007910327fcd5fadbf40640831624c0a77f2dc9a36e59ddd4d36"
+}

@@ -1,0 +1,86 @@
+### p01
+title: Plan the Bookstall marketplace
+level: beginner
+@@task
+Bookstall becomes a second-hand book marketplace: sellers list copies (condition, price), buyers search, order and pay, and sellers ship. Write a one-page `PLAN.md`: user stories, the modules, the main entities, and a milestone list. Create GitHub issues for the milestones.
+@@accept
+- [ ] At least 12 user stories in the form "As a ..., I want ..., so that ..."
+- [ ] Each milestone is small enough to finish in a few sessions
+
+### p02
+title: Listings and search
+level: intermediate
+@@task
+Sellers create listings for a book (by ISBN, enriched via Open Library) with condition (`NEW`, `LIKE_NEW`, `GOOD`, `FAIR`) and price. Buyers search by title, author or ISBN with filters for condition and maximum price, sorted and paginated.
+@@accept
+- [ ] Search uses PostgreSQL full-text search (`to_tsvector` with a GIN index) or a trigram index, and `EXPLAIN ANALYZE` shows the index is used
+- [ ] Listing creation is restricted to users with the `SELLER` role
+
+### p03
+title: Cart and checkout
+level: intermediate
+@@task
+Buyers add listings to a cart and check out. Checkout creates one order per seller, reserves each listing (a listing is a single physical copy, so it can be sold only once) and fails cleanly if any listing was sold meanwhile.
+@@accept
+- [ ] Two buyers checking out the same listing at once: exactly one succeeds (prove it with a concurrency test)
+
+### p04
+title: Payments with a fake provider
+level: intermediate
+@@task
+Integrate a fake payment provider service (a tiny separate app or a WireMock stub) with a webhook (an HTTP callback the provider sends you when the payment completes). Verify the webhook's HMAC signature (a keyed hash proving the provider sent it) and handle duplicate webhooks idempotently.
+@@accept
+- [ ] A webhook with a bad signature gets 401 and changes nothing
+- [ ] The same webhook delivered twice marks the order paid once
+
+### p05
+title: Shipping and order lifecycle
+level: intermediate
+@@task
+Sellers mark orders shipped with a tracking code; buyers confirm receipt; unconfirmed orders auto-complete after 14 days. Model the lifecycle as an explicit state machine and reject illegal transitions with 409.
+@@accept
+- [ ] The allowed transitions are listed in one place and covered by a parameterised test
+- [ ] The 14-day rule is tested with an injected `Clock`
+
+### p06
+title: Reviews and seller reputation
+level: intermediate
+@@task
+After completion, buyers rate the seller (1 to 5). Show each seller's average rating and number of reviews on their listings, kept up to date by an event handler rather than computed on every request.
+@@accept
+- [ ] Only the buyer of a completed order can review it, once
+
+### p07
+title: Notifications via events
+level: intermediate
+@@task
+Send (log or use a local mail catcher such as Mailpit in Compose) emails for order placed, paid, shipped and completed, driven by domain events through the outbox, never from inside the transaction.
+@@accept
+- [ ] A crash between commit and sending never loses a notification
+
+### p08
+title: Security hardening
+level: advanced
+@@task
+Apply everything from Module 23: JWT auth, role and ownership checks (buyers see their orders, sellers see orders for their listings), rate limiting on login and checkout, input validation everywhere, and an updated `SECURITY.md`.
+@@accept
+- [ ] An access-control test matrix covers every endpoint for anonymous, buyer, seller (owner and non-owner) and admin
+
+### p09
+title: Production readiness
+level: advanced
+@@task
+Containerise, add CI with tests and image publishing, structured logs, metrics (orders per minute, checkout failures, payment latency), tracing, health probes, and a Grafana dashboard. Load-test checkout with a tool such as k6 or Gatling and record the throughput and p95 latency (the time within which 95% of requests finish).
+@@accept
+- [ ] `docker compose up` starts the full stack, including observability
+- [ ] The load-test results and one improvement you made because of them are written up in `PERFORMANCE.md`
+
+### p10
+title: Ship it and present it
+level: challenge
+@@task
+Deploy the marketplace (Module 26 p10), seed demo data, and write a README that would convince a hiring manager: what it does, an architecture diagram, the interesting problems (concurrent checkout, idempotent webhooks, outbox), how to run it locally in one command, and what you would do next.
+@@accept
+- [ ] A stranger can clone the repository and run it with `docker compose up` and one Maven command
+- [ ] The README links to the ADRs, `SECURITY.md`, `TESTING.md` and `PERFORMANCE.md`
+- [ ] CI is green on `main`

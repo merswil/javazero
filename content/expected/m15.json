@@ -1,0 +1,23 @@
+{
+ "01": "caught StackOverflowError: true\ndepth was large: true",
+ "02": "nodes: 200000\nsum: 20000100000",
+ "03": "handled 50000 requests\ncache size: 1000",
+ "04": "\"java\" == \"java\": true\n\"java\" == new String(\"java\"): false\nnew String(\"java\").intern() == \"java\": true\n\"ja\" + \"va\" == \"java\": true\nruntime concat == \"java\": false",
+ "05": "127 == 127 (boxed): true\n128 == 128 (boxed): false\n128 equals 128: true\nsum of boxed list with ==: 1000 matches out of 1000? false",
+ "06": "main starts\nConfig static block\nConfig.VERSION = 7\ncreating Service\nService static block\nService constructor\nmain ends",
+ "07": "String loaded by bootstrap: true\nMain loaded by an application loader: true\nsame class object for String: true",
+ "08": "processors >= 1: true\nmax heap > 0 MB: true\nused <= committed <= max: true\njava version >= 21: true",
+ "09": "default: 29 resizes, 2430972 elements copied\npre-sized: 0 resizes, 0 elements copied",
+ "10": "Point(int x, int y): 24 bytes\nInteger: 16 bytes\nint[1000]: 4016 bytes\nList<Integer> of 1000 (ArrayList + Object[] + boxes): 20040 bytes",
+ "11": "reachable: [A, B, C, D, F]\ncollected: [E, G, H]",
+ "12": "young collections: 10\nobjects freed young: 88\nobjects promoted: 8\npromotion rate: 8.0%",
+ "13": "pauses: 5 (young 4, mixed 1)\ntotal pause: 21.50 ms\nlongest: 9.12 ms (Pause Young (Mixed))\nheap after last GC: 41M of 256M",
+ "14": "[B +118551640 bytes (+227673 instances)\njava.util.HashMap$Node +3564320 bytes (+111385 instances)\njava.lang.String +2673240 bytes (+111385 instances)\nleak suspect: [B",
+ "15": "BLOCKED threads: [order-worker-1, order-worker-2]\ndeadlock: order-worker-1 -> order-worker-2 -> order-worker-1",
+ "16": "limit 1024 MB, MaxRAMPercentage 75 -> heap 768 MB, non-heap budget 256 MB\nestimated non-heap: 230 MB (metaspace 120, 50 threads x 1 MB, code cache 40, direct 20) -> fits: true\nlimit 512 MB, MaxRAMPercentage 90 -> heap 460 MB, non-heap budget 52 MB\nestimated non-heap: 230 MB (metaspace 120, 50 threads x 1 MB, code cache 40, direct 20) -> fits: false",
+ "17": "average (int[]): 500000.5\naverage (List<Integer>): 500000.5\nestimated memory int[]: 3.8 MB\nestimated memory List<Integer>: 19.1 MB",
+ "18": "listeners after opening 1000 sessions: 1000\nlisteners after closing them: 0",
+ "19": "task for ada sees user: ada\ntask for linus sees user: linus\ntask for anonymous sees user: none",
+ "20": "String key: 56 bytes\nProduct: 40 bytes\nHashMap node: 32 bytes\nper entry (excluding shared values): 128 bytes\ntable for 4000000 entries: 33554448 bytes\nentries fitting in 512 MB: 3931136 (with table: 3931136 entries need 33554448 table bytes)",
+ "__hash__": "2bc878073ac658a8578f31ef4e2e2cf9efcc12ab3797349f8523bba93703ba26"
+}

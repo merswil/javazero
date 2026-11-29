@@ -1,0 +1,23 @@
+{
+ "01": "square(7) = 49\nisEven(10) = true\ngreet(\"Ada\") = Hello, Ada\nnow: tick",
+ "02": "[ADA, LINUS, GRACE]\n[3, 5, 5]\n[Ada, Grace, Linus]",
+ "03": "[15.06, 125.5, 25.1]",
+ "04": "count=6, sum=47, min=2, max=15, average=7.83\nsum of 1..100 = 5050",
+ "05": "Ada, Linus and Grace\n\"Ada\";\"Linus\";\"Grace\"",
+ "06": "counts: {Espoo=2, Helsinki=3, Tampere=1}\ntotals: {Espoo=75.0, Helsinki=260.5, Tampere=99.9}",
+ "07": "passed: [Ada, Grace, Ken]\nfailed: [Linus, Barbara]",
+ "08": "skus: [INK, PAD, PEN]\ntotal quantity: 12",
+ "09": "product: 120\nlongest: sustainability\nconcat: a-b-c",
+ "10": "{INK=7.5, PAD=4.2, PEN=1.1}",
+ "11": "page 2: [Lamp 35.0, Mouse 25.0, Pen 25.0]",
+ "12": "slug(\"  Hello World  \") = hello-world\nvalid usernames: [ada_l, grace99]",
+ "13": "first active admin: GRACE@EXAMPLE.COM\nfirst active auditor: none",
+ "14": "filter 3\nfilter 8\nmap 8\nfilter 12\nmap 12\nresult: [80, 120]",
+ "15": "powers of 2 below 1000: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]\nfirst 10 Fibonacci: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]",
+ "16": "revenue by product:\n  laptop 2400.00\n  monitor 660.00\n  mouse 75.00\nbest month: 2026-03 (1640.00)\naverage order value: 627.00",
+ "17": "sorted, unmodifiable: [ada, grace, linus]\nrange: 3 .. 42",
+ "18": "Product[name=Pen, price=1.2]: []\nProduct[name=, price=-3.0]: [name is blank, price must be positive]",
+ "19": "top words: [code=3, java=3, runs=3]\ndistinct words: 15\naverage length: 3.61",
+ "20": "INK: 4 in stock, sells 2.00/day, runs out in 2.0 days, reorder 56\nPEN: 20 in stock, sells 4.00/day, runs out in 5.0 days, reorder 100",
+ "__hash__": "d4090e607883d0667eacfe8f82bc153fc97b6913f277edcf2319fe74482d8d7b"
+}

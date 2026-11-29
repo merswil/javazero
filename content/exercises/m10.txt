@@ -1,0 +1,1067 @@
+### 01
+title: List operations
+level: beginner
+@@task
+Use an `ArrayList<String>`: add, insert at an index, replace, remove by value, check membership and find an index:
+
+```text
+[milk, bread, eggs]
+[milk, butter, bread, eggs]
+[milk, butter, rye bread, eggs]
+[butter, rye bread, eggs]
+contains eggs: true, index of eggs: 2, size: 3
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> list = new ArrayList<>();
+        // TODO: add milk, bread, eggs; print
+        // TODO: insert butter at index 1; print
+        // TODO: replace bread with "rye bread" using set; print
+        // TODO: remove "milk"; print
+        // TODO: last line
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> list = new ArrayList<>();
+        list.add("milk"); list.add("bread"); list.add("eggs");
+        System.out.println(list);
+        list.add(1, "butter");
+        System.out.println(list);
+        list.set(list.indexOf("bread"), "rye bread");
+        System.out.println(list);
+        list.remove("milk");
+        System.out.println(list);
+        System.out.println("contains eggs: " + list.contains("eggs") + ", index of eggs: " + list.indexOf("eggs") + ", size: " + list.size());
+    }
+}
+@@hint
+`list.add(index, value)` inserts and shifts later elements right. `list.remove(Object)` removes by value; `list.remove(int)` removes by index.
+
+### 02
+title: Remove duplicates with a Set
+level: beginner
+@@task
+A `Set` holds each element at most once. Remove duplicates while keeping the first-seen order (`LinkedHashSet`), and also print them sorted (`TreeSet`):
+
+```text
+unique in order: [java, spring, sql, docker]
+sorted: [docker, java, spring, sql]
+duplicates removed: 3
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> tags = List.of("java", "spring", "java", "sql", "spring", "docker", "java");
+        // TODO
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> tags = List.of("java", "spring", "java", "sql", "spring", "docker", "java");
+        Set<String> ordered = new LinkedHashSet<>(tags);
+        System.out.println("unique in order: " + ordered);
+        System.out.println("sorted: " + new TreeSet<>(tags));
+        System.out.println("duplicates removed: " + (tags.size() - ordered.size()));
+    }
+}
+@@hint
+Collection constructors accept another collection: `new LinkedHashSet<>(tags)`.
+
+### 03
+title: Word frequency
+level: beginner
+@@task
+Count how often each word appears (ignore case and punctuation) with a `Map<String, Integer>` and print in alphabetical order with a `TreeMap`:
+
+```text
+{be=2, is=1, not=1, or=1, question=1, that=1, the=1, to=2}
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = "To be, or not to be: that is the question.";
+        Map<String, Integer> counts = new TreeMap<>();
+        // TODO: split into words, count with merge or getOrDefault
+        System.out.println(counts);
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = "To be, or not to be: that is the question.";
+        Map<String, Integer> counts = new TreeMap<>();
+        for (String w : text.toLowerCase().split("[^a-z]+")) {
+            if (!w.isEmpty()) counts.merge(w, 1, Integer::sum);
+        }
+        System.out.println(counts);
+    }
+}
+@@hint
+`split("[^a-z]+")` splits on any run of non-letters. `counts.merge(w, 1, Integer::sum)` inserts 1 or adds 1.
+
+### 04
+title: Set algebra
+level: beginner
+@@task
+Two teams list their skills. Compute the union, intersection and difference with `addAll`, `retainAll` and `removeAll` on **copies**:
+
+```text
+both teams: [java, sql]
+either team: [docker, go, java, kotlin, sql]
+only team A: [docker, kotlin]
+```
+@@starter
+import java.util.Set;
+import java.util.TreeSet;
+
+public class Main {
+    public static void main(String[] args) {
+        Set<String> a = Set.of("java", "kotlin", "sql", "docker");
+        Set<String> b = Set.of("java", "go", "sql");
+        // TODO: use new TreeSet<>(a) copies so the results are sorted
+    }
+}
+@@solution
+import java.util.Set;
+import java.util.TreeSet;
+
+public class Main {
+    public static void main(String[] args) {
+        Set<String> a = Set.of("java", "kotlin", "sql", "docker");
+        Set<String> b = Set.of("java", "go", "sql");
+        Set<String> both = new TreeSet<>(a); both.retainAll(b);
+        Set<String> either = new TreeSet<>(a); either.addAll(b);
+        Set<String> onlyA = new TreeSet<>(a); onlyA.removeAll(b);
+        System.out.println("both teams: " + both);
+        System.out.println("either team: " + either);
+        System.out.println("only team A: " + onlyA);
+    }
+}
+@@hint
+`Set.of(...)` is immutable, so modify copies. `retainAll` keeps only elements also in the other set.
+
+### 05
+title: Queue and stack with ArrayDeque
+level: beginner
+@@task
+`ArrayDeque` works as both a queue (first in, first out) and a stack (last in, first out):
+
+```text
+queue serves: ada linus grace
+stack pops: grace linus ada
+```
+@@starter
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class Main {
+    public static void main(String[] args) {
+        Deque<String> queue = new ArrayDeque<>();
+        Deque<String> stack = new ArrayDeque<>();
+        for (String n : new String[]{"ada", "linus", "grace"}) {
+            // TODO: queue.offer(n); stack.push(n);
+        }
+        StringBuilder q = new StringBuilder("queue serves:");
+        // TODO: poll until empty
+        StringBuilder s = new StringBuilder("stack pops:");
+        // TODO: pop until empty
+        System.out.println(q);
+        System.out.println(s);
+    }
+}
+@@solution
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class Main {
+    public static void main(String[] args) {
+        Deque<String> queue = new ArrayDeque<>();
+        Deque<String> stack = new ArrayDeque<>();
+        for (String n : new String[]{"ada", "linus", "grace"}) {
+            queue.offer(n);
+            stack.push(n);
+        }
+        StringBuilder q = new StringBuilder("queue serves:");
+        while (!queue.isEmpty()) q.append(' ').append(queue.poll());
+        StringBuilder s = new StringBuilder("stack pops:");
+        while (!stack.isEmpty()) s.append(' ').append(stack.pop());
+        System.out.println(q);
+        System.out.println(s);
+    }
+}
+@@hint
+`offer`/`poll` use the tail and head (queue); `push`/`pop` use the head (stack).
+
+### 06
+title: Sorting with comparators
+level: intermediate
+@@task
+Sort employees by department, then by salary descending, then by name, using `Comparator.comparing(...).thenComparing(...)`:
+
+```text
+dev Grace 5200
+dev Ada 4800
+dev Linus 4800
+ops Ken 4100
+ops Barbara 3900
+```
+@@starter
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+record Employee(String name, String dept, int salary) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Employee> staff = new ArrayList<>(List.of(
+                new Employee("Linus", "dev", 4800), new Employee("Ken", "ops", 4100),
+                new Employee("Grace", "dev", 5200), new Employee("Barbara", "ops", 3900),
+                new Employee("Ada", "dev", 4800)));
+        // TODO: staff.sort(...)
+        for (Employee e : staff) System.out.println(e.dept() + " " + e.name() + " " + e.salary());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+record Employee(String name, String dept, int salary) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Employee> staff = new ArrayList<>(List.of(
+                new Employee("Linus", "dev", 4800), new Employee("Ken", "ops", 4100),
+                new Employee("Grace", "dev", 5200), new Employee("Barbara", "ops", 3900),
+                new Employee("Ada", "dev", 4800)));
+        staff.sort(Comparator.comparing(Employee::dept)
+                .thenComparing(Employee::salary, Comparator.reverseOrder())
+                .thenComparing(Employee::name));
+        for (Employee e : staff) System.out.println(e.dept() + " " + e.name() + " " + e.salary());
+    }
+}
+@@hint
+`thenComparing(Employee::salary, Comparator.reverseOrder())` sorts that key descending without reversing the other keys.
+
+### 07
+title: Iterator removal
+level: intermediate
+@@task
+Removing from a list while looping over it with for-each throws `ConcurrentModificationException`. Remove expired coupons safely, first with an `Iterator`, then with `removeIf`:
+
+```text
+iterator: [SAVE10, WELCOME]
+removeIf: [SAVE10, WELCOME]
+```
+@@starter
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> a = new ArrayList<>(List.of("SAVE10", "OLD-5", "WELCOME", "OLD-20"));
+        List<String> b = new ArrayList<>(a);
+        // TODO: remove codes starting with "OLD" from a using an Iterator
+        System.out.println("iterator: " + a);
+        // TODO: same for b with removeIf
+        System.out.println("removeIf: " + b);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> a = new ArrayList<>(List.of("SAVE10", "OLD-5", "WELCOME", "OLD-20"));
+        List<String> b = new ArrayList<>(a);
+        for (Iterator<String> it = a.iterator(); it.hasNext(); ) {
+            if (it.next().startsWith("OLD")) it.remove();
+        }
+        System.out.println("iterator: " + a);
+        b.removeIf(code -> code.startsWith("OLD"));
+        System.out.println("removeIf: " + b);
+    }
+}
+@@hint
+`it.remove()` removes the element most recently returned by `it.next()`, which keeps the iterator consistent.
+
+### 08
+title: Two-sum in linear time
+level: intermediate
+@@task
+Find two indexes whose values add up to the target. The obvious double loop is O(n²); with a `HashMap` from value to index it is O(n). Count how many elements each approach looks at:
+
+```text
+nested loops: indexes [3, 7] after 22 comparisons
+hash map: indexes [3, 7] after 8 lookups
+```
+@@starter
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+public class Main {
+    static int work;
+
+    static int[] nested(int[] a, int target) {
+        work = 0;
+        for (int i = 0; i < a.length; i++)
+            for (int j = i + 1; j < a.length; j++) {
+                work++;
+                if (a[i] + a[j] == target) return new int[]{i, j};
+            }
+        return null;
+    }
+
+    static int[] hashed(int[] a, int target) {
+        work = 0;
+        // TODO: for each index, look up (target - a[i]) in a map of value -> index, then put a[i]
+        return null;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {11, 2, 15, 7, 21, 3, 4, 13};
+        System.out.println("nested loops: indexes " + Arrays.toString(nested(a, 20)) + " after " + work + " comparisons");
+        System.out.println("hash map: indexes " + Arrays.toString(hashed(a, 20)) + " after " + work + " lookups");
+    }
+}
+@@solution
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
+
+public class Main {
+    static int work;
+
+    static int[] nested(int[] a, int target) {
+        work = 0;
+        for (int i = 0; i < a.length; i++)
+            for (int j = i + 1; j < a.length; j++) {
+                work++;
+                if (a[i] + a[j] == target) return new int[]{i, j};
+            }
+        return null;
+    }
+
+    static int[] hashed(int[] a, int target) {
+        work = 0;
+        Map<Integer, Integer> seen = new HashMap<>();
+        for (int i = 0; i < a.length; i++) {
+            work++;
+            Integer j = seen.get(target - a[i]);
+            if (j != null) return new int[]{j, i};
+            seen.put(a[i], i);
+        }
+        return null;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {11, 2, 15, 7, 21, 3, 4, 13};
+        System.out.println("nested loops: indexes " + Arrays.toString(nested(a, 20)) + " after " + work + " comparisons");
+        System.out.println("hash map: indexes " + Arrays.toString(hashed(a, 20)) + " after " + work + " lookups");
+    }
+}
+@@hint
+When you reach `13` (index 7), you need `20 - 13 = 7`, which you have already seen at index 3. A `HashMap` lookup takes constant time on average.
+
+### 09
+title: Group anagrams
+level: intermediate
+@@task
+Group words that are anagrams of each other. The key is the word's letters sorted (`"listen"` and `"silent"` both give `"eilnst"`). Use `computeIfAbsent`:
+
+```text
+[enlist, inlets, listen, silent]
+[google]
+[rat, tar]
+```
+
+Sort the words inside each group, and sort the groups by their first word.
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] words = {"listen", "silent", "rat", "google", "enlist", "tar", "inlets"};
+        Map<String, List<String>> groups = new HashMap<>();
+        // TODO: key = sorted letters; groups.computeIfAbsent(key, k -> new ArrayList<>()).add(word)
+        // TODO: sort each group, sort groups by first word, print each
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] words = {"listen", "silent", "rat", "google", "enlist", "tar", "inlets"};
+        Map<String, List<String>> groups = new HashMap<>();
+        for (String w : words) {
+            char[] letters = w.toCharArray();
+            Arrays.sort(letters);
+            groups.computeIfAbsent(new String(letters), k -> new ArrayList<>()).add(w);
+        }
+        List<List<String>> result = new ArrayList<>(groups.values());
+        result.forEach(Collections::sort);
+        result.sort(Comparator.comparing(g -> g.get(0)));
+        result.forEach(System.out::println);
+    }
+}
+@@hint
+`computeIfAbsent(key, k -> new ArrayList<>())` returns the existing list or creates and stores a new one.
+
+### 10
+title: LRU cache with LinkedHashMap
+level: intermediate
+@@task
+An LRU (least recently used) cache evicts the entry unused for the longest time. A `LinkedHashMap` in **access order** plus `removeEldestEntry` implements one in a few lines:
+
+```text
+after A, B, C: [A, B, C]
+after get A: [B, C, A]
+after put D: [C, A, D]
+```
+@@starter
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+class LruCache<K, V> extends LinkedHashMap<K, V> {
+    private final int capacity;
+    LruCache(int capacity) {
+        super(16, 0.75f, false); // TODO: true = access order
+        this.capacity = capacity;
+    }
+    // TODO: override removeEldestEntry
+}
+
+public class Main {
+    public static void main(String[] args) {
+        LruCache<String, Integer> c = new LruCache<>(3);
+        c.put("A", 1); c.put("B", 2); c.put("C", 3);
+        System.out.println("after A, B, C: " + c.keySet());
+        c.get("A");
+        System.out.println("after get A: " + c.keySet());
+        c.put("D", 4);
+        System.out.println("after put D: " + c.keySet());
+    }
+}
+@@solution
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+class LruCache<K, V> extends LinkedHashMap<K, V> {
+    private final int capacity;
+    LruCache(int capacity) {
+        super(16, 0.75f, true);
+        this.capacity = capacity;
+    }
+    @Override
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
+        return size() > capacity;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        LruCache<String, Integer> c = new LruCache<>(3);
+        c.put("A", 1); c.put("B", 2); c.put("C", 3);
+        System.out.println("after A, B, C: " + c.keySet());
+        c.get("A");
+        System.out.println("after get A: " + c.keySet());
+        c.put("D", 4);
+        System.out.println("after put D: " + c.keySet());
+    }
+}
+@@hint
+With access order, each `get` moves the entry to the end; the "eldest" is the least recently used. `removeEldestEntry` is called after each `put`.
+
+### 11
+title: Top-K with a PriorityQueue
+level: intermediate
+@@task
+Find the 3 highest scores in one pass while keeping only 3 elements in memory: use a **min-heap** of size k and drop the smallest whenever it grows beyond k:
+
+```text
+top 3: [97, 91, 88]
+heap never held more than 4 elements
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] scores = {55, 88, 72, 91, 60, 97, 43, 88, 79};
+        int k = 3, maxHeld = 0;
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // smallest at the head
+        // TODO: offer each score; if size > k, poll; track max size
+        List<Integer> top = new ArrayList<>(heap);
+        top.sort(Comparator.reverseOrder());
+        System.out.println("top " + k + ": " + top);
+        System.out.println("heap never held more than " + maxHeld + " elements");
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] scores = {55, 88, 72, 91, 60, 97, 43, 88, 79};
+        int k = 3, maxHeld = 0;
+        PriorityQueue<Integer> heap = new PriorityQueue<>(); // smallest at the head
+        for (int s : scores) {
+            heap.offer(s);
+            maxHeld = Math.max(maxHeld, heap.size());
+            if (heap.size() > k) heap.poll();
+        }
+        List<Integer> top = new ArrayList<>(heap);
+        top.sort(Comparator.reverseOrder());
+        System.out.println("top " + k + ": " + top);
+        System.out.println("heap never held more than " + maxHeld + " elements");
+    }
+}
+@@hint
+This is O(n log k) time and O(k) memory, much better than sorting everything when n is huge and k is small.
+
+### 12
+title: TreeMap navigation
+level: intermediate
+@@task
+A `TreeMap` keeps keys sorted and answers "nearest key" questions. Shipping prices start at a weight threshold (in grams). Find the price band for each parcel with `floorEntry`:
+
+```text
+120 g -> 2.50 EUR (band from 0 g)
+500 g -> 4.90 EUR (band from 500 g)
+1999 g -> 7.90 EUR (band from 1000 g)
+25000 g -> 19.90 EUR (band from 5000 g)
+next band above 1999 g starts at 2000 g
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        TreeMap<Integer, Double> bands = new TreeMap<>(Map.of(0, 2.50, 500, 4.90, 1000, 7.90, 2000, 12.90, 5000, 19.90));
+        for (int w : new int[]{120, 500, 1999, 25000}) {
+            // TODO: Map.Entry<Integer, Double> e = bands.floorEntry(w);
+        }
+        // TODO: use higherKey(1999)
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        TreeMap<Integer, Double> bands = new TreeMap<>(Map.of(0, 2.50, 500, 4.90, 1000, 7.90, 2000, 12.90, 5000, 19.90));
+        for (int w : new int[]{120, 500, 1999, 25000}) {
+            Map.Entry<Integer, Double> e = bands.floorEntry(w);
+            System.out.printf("%d g -> %.2f EUR (band from %d g)%n", w, e.getValue(), e.getKey());
+        }
+        System.out.println("next band above 1999 g starts at " + bands.higherKey(1999) + " g");
+    }
+}
+@@hint
+`floorEntry(w)` returns the entry with the greatest key ≤ w. `higherKey(w)` returns the least key > w. Both take O(log n).
+
+### 13
+title: Immutable versus unmodifiable
+level: advanced
+@@task
+`Collections.unmodifiableList(list)` is a read-only **view**: changes to the original show through. `List.copyOf(list)` is a true immutable snapshot. Demonstrate the difference:
+
+```text
+view: [a, b, c]
+copy: [a, b]
+view rejects add: true
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> original = new ArrayList<>(List.of("a", "b"));
+        List<String> view = null; // TODO
+        List<String> copy = null; // TODO
+        original.add("c");
+        System.out.println("view: " + view);
+        System.out.println("copy: " + copy);
+        boolean rejected;
+        try { view.add("d"); rejected = false; } catch (UnsupportedOperationException e) { rejected = true; }
+        System.out.println("view rejects add: " + rejected);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> original = new ArrayList<>(List.of("a", "b"));
+        List<String> view = Collections.unmodifiableList(original);
+        List<String> copy = List.copyOf(original);
+        original.add("c");
+        System.out.println("view: " + view);
+        System.out.println("copy: " + copy);
+        boolean rejected;
+        try { view.add("d"); rejected = false; } catch (UnsupportedOperationException e) { rejected = true; }
+        System.out.println("view rejects add: " + rejected);
+    }
+}
+@@hint
+A view stops **you** from changing the list through it, but not someone else who holds the original.
+
+### 14
+title: Merge overlapping intervals
+level: advanced
+@@task
+Booked time ranges may overlap. Sort by start, then merge any interval that starts before the current one ends:
+
+```text
+input:  [[9, 10], [1, 3], [2, 6], [8, 10], [15, 18], [17, 20]]
+merged: [[1, 6], [8, 10], [15, 20]]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static List<int[]> merge(List<int[]> intervals) {
+        return intervals; // TODO
+    }
+
+    static String show(List<int[]> list) {
+        StringJoiner j = new StringJoiner(", ", "[", "]");
+        for (int[] i : list) j.add(Arrays.toString(i));
+        return j.toString();
+    }
+
+    public static void main(String[] args) {
+        List<int[]> in = List.of(new int[]{9, 10}, new int[]{1, 3}, new int[]{2, 6}, new int[]{8, 10}, new int[]{15, 18}, new int[]{17, 20});
+        System.out.println("input:  " + show(in));
+        System.out.println("merged: " + show(merge(in)));
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static List<int[]> merge(List<int[]> intervals) {
+        List<int[]> sorted = new ArrayList<>(intervals);
+        sorted.sort(Comparator.comparingInt(i -> i[0]));
+        List<int[]> out = new ArrayList<>();
+        for (int[] cur : sorted) {
+            if (!out.isEmpty() && cur[0] <= out.get(out.size() - 1)[1]) {
+                int[] last = out.get(out.size() - 1);
+                last[1] = Math.max(last[1], cur[1]);
+            } else {
+                out.add(new int[]{cur[0], cur[1]});
+            }
+        }
+        return out;
+    }
+
+    static String show(List<int[]> list) {
+        StringJoiner j = new StringJoiner(", ", "[", "]");
+        for (int[] i : list) j.add(Arrays.toString(i));
+        return j.toString();
+    }
+
+    public static void main(String[] args) {
+        List<int[]> in = List.of(new int[]{9, 10}, new int[]{1, 3}, new int[]{2, 6}, new int[]{8, 10}, new int[]{15, 18}, new int[]{17, 20});
+        System.out.println("input:  " + show(in));
+        System.out.println("merged: " + show(merge(in)));
+    }
+}
+@@hint
+After sorting, overlapping intervals are adjacent. Copy intervals into the output (`new int[]{...}`) so merging does not modify the caller's arrays.
+
+### 15
+title: Shortest path on a grid (BFS)
+level: advanced
+@@task
+Find the fewest steps from `S` to `E` moving up/down/left/right, avoiding `#`. Breadth-first search with a queue explores cells in order of distance:
+
+```text
+shortest path: 15 steps
+cells explored: 27
+```
+@@starter
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] grid = {
+            "S..#....",
+            ".#.#.##.",
+            ".#...#..",
+            ".####.#.",
+            "......#E"
+        };
+        int rows = grid.length, cols = grid[0].length();
+        int[][] dist = new int[rows][cols];
+        for (int[] row : dist) java.util.Arrays.fill(row, -1);
+        Deque<int[]> queue = new ArrayDeque<>();
+        dist[0][0] = 0;
+        queue.add(new int[]{0, 0});
+        int explored = 0;
+        int[][] moves = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        // TODO: BFS loop: poll, count explored, stop at E, enqueue unvisited open neighbours with dist+1
+        System.out.println("shortest path: " + dist[rows - 1][cols - 1] + " steps");
+        System.out.println("cells explored: " + explored);
+    }
+}
+@@solution
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+public class Main {
+    public static void main(String[] args) {
+        String[] grid = {
+            "S..#....",
+            ".#.#.##.",
+            ".#...#..",
+            ".####.#.",
+            "......#E"
+        };
+        int rows = grid.length, cols = grid[0].length();
+        int[][] dist = new int[rows][cols];
+        for (int[] row : dist) java.util.Arrays.fill(row, -1);
+        Deque<int[]> queue = new ArrayDeque<>();
+        dist[0][0] = 0;
+        queue.add(new int[]{0, 0});
+        int explored = 0;
+        int[][] moves = {{1, 0}, {-1, 0}, {0, 1}, {0, -1}};
+        while (!queue.isEmpty()) {
+            int[] cur = queue.poll();
+            explored++;
+            if (grid[cur[0]].charAt(cur[1]) == 'E') break;
+            for (int[] m : moves) {
+                int r = cur[0] + m[0], c = cur[1] + m[1];
+                if (r < 0 || r >= rows || c < 0 || c >= cols) continue;
+                if (grid[r].charAt(c) == '#' || dist[r][c] != -1) continue;
+                dist[r][c] = dist[cur[0]][cur[1]] + 1;
+                queue.add(new int[]{r, c});
+            }
+        }
+        System.out.println("shortest path: " + dist[rows - 1][cols - 1] + " steps");
+        System.out.println("cells explored: " + explored);
+    }
+}
+@@hint
+Mark a cell's distance when you **enqueue** it, not when you dequeue it, so it is never added twice.
+
+### 16
+title: Sliding window maximum
+level: advanced
+@@task
+For each window of 3 consecutive readings, report the maximum, in O(n) total using a `Deque` of indexes whose values are decreasing:
+
+```text
+[1, 3, -1, -3, 5, 3, 6, 7]
+window maxima: [3, 3, 5, 5, 6, 7]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static List<Integer> windowMax(int[] a, int k) {
+        List<Integer> out = new ArrayList<>();
+        Deque<Integer> dq = new ArrayDeque<>(); // indexes, values decreasing from front to back
+        for (int i = 0; i < a.length; i++) {
+            // TODO: drop the front index if it left the window
+            // TODO: drop back indexes whose values are <= a[i]
+            // TODO: add i; once i >= k - 1, record a[front]
+        }
+        return out;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 3, -1, -3, 5, 3, 6, 7};
+        System.out.println(Arrays.toString(a));
+        System.out.println("window maxima: " + windowMax(a, 3));
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static List<Integer> windowMax(int[] a, int k) {
+        List<Integer> out = new ArrayList<>();
+        Deque<Integer> dq = new ArrayDeque<>(); // indexes, values decreasing from front to back
+        for (int i = 0; i < a.length; i++) {
+            if (!dq.isEmpty() && dq.peekFirst() <= i - k) dq.pollFirst();
+            while (!dq.isEmpty() && a[dq.peekLast()] <= a[i]) dq.pollLast();
+            dq.offerLast(i);
+            if (i >= k - 1) out.add(a[dq.peekFirst()]);
+        }
+        return out;
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 3, -1, -3, 5, 3, 6, 7};
+        System.out.println(Arrays.toString(a));
+        System.out.println("window maxima: " + windowMax(a, 3));
+    }
+}
+@@hint
+A smaller value behind a larger, newer one can never be a window maximum again, so it is safe to discard it. Each index enters and leaves the deque once: O(n).
+
+### 17
+title: Inventory with nested maps
+level: intermediate
+@@task
+Track stock per warehouse and product: `Map<String, Map<String, Integer>>`. Add deliveries, then print a sorted report and the total per product across warehouses:
+
+```text
+Espoo: {ink=10, pen=5}
+Helsinki: {pad=20, pen=12}
+totals: {ink=10, pad=20, pen=17}
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    static final Map<String, Map<String, Integer>> stock = new TreeMap<>();
+
+    static void deliver(String warehouse, String product, int qty) {
+        // TODO: computeIfAbsent for the inner map, then merge
+    }
+
+    public static void main(String[] args) {
+        deliver("Helsinki", "pen", 10);
+        deliver("Espoo", "pen", 5);
+        deliver("Helsinki", "pad", 20);
+        deliver("Espoo", "ink", 10);
+        deliver("Helsinki", "pen", 2);
+        stock.forEach((w, items) -> System.out.println(w + ": " + items));
+        Map<String, Integer> totals = new TreeMap<>();
+        // TODO
+        System.out.println("totals: " + totals);
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    static final Map<String, Map<String, Integer>> stock = new TreeMap<>();
+
+    static void deliver(String warehouse, String product, int qty) {
+        stock.computeIfAbsent(warehouse, w -> new TreeMap<>()).merge(product, qty, Integer::sum);
+    }
+
+    public static void main(String[] args) {
+        deliver("Helsinki", "pen", 10);
+        deliver("Espoo", "pen", 5);
+        deliver("Helsinki", "pad", 20);
+        deliver("Espoo", "ink", 10);
+        deliver("Helsinki", "pen", 2);
+        stock.forEach((w, items) -> System.out.println(w + ": " + items));
+        Map<String, Integer> totals = new TreeMap<>();
+        for (Map<String, Integer> items : stock.values()) {
+            items.forEach((p, q) -> totals.merge(p, q, Integer::sum));
+        }
+        System.out.println("totals: " + totals);
+    }
+}
+@@hint
+`computeIfAbsent` returns the inner map (creating it if needed), so you can chain `.merge(...)` directly.
+
+### 18
+title: ArrayList versus LinkedList
+level: advanced
+@@task
+Measure the **algorithmic** cost, not wall-clock time: count how many elements must be shifted (ArrayList) or traversed (LinkedList) to insert 1,000 elements in the middle of a list of 10,000. Simulate with the formulas: inserting at index `i` in an ArrayList of size `n` shifts `n - i` elements; reaching index `i` in a LinkedList walks `min(i, n - i)` nodes.
+
+```text
+ArrayList shifts:     5250000
+LinkedList node hops: 5249500
+inserting at the front: ArrayList 10499500, LinkedList 0
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        long arrayShifts = 0, linkedHops = 0;
+        int n = 10_000;
+        for (int k = 0; k < 1000; k++) {
+            int i = n / 2;
+            // TODO: add n - i to arrayShifts and min(i, n - i) to linkedHops, then n++
+        }
+        System.out.println("ArrayList shifts:     " + arrayShifts);
+        System.out.println("LinkedList node hops: " + linkedHops);
+        long frontShifts = 0; n = 10_000;
+        for (int k = 0; k < 1000; k++) { /* TODO: inserting at index 0 */ }
+        System.out.println("inserting at the front: ArrayList " + frontShifts + ", LinkedList 0");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        long arrayShifts = 0, linkedHops = 0;
+        int n = 10_000;
+        for (int k = 0; k < 1000; k++) {
+            int i = n / 2;
+            arrayShifts += n - i;
+            linkedHops += Math.min(i, n - i);
+            n++;
+        }
+        System.out.println("ArrayList shifts:     " + arrayShifts);
+        System.out.println("LinkedList node hops: " + linkedHops);
+        long frontShifts = 0; n = 10_000;
+        for (int k = 0; k < 1000; k++) { frontShifts += n; n++; }
+        System.out.println("inserting at the front: ArrayList " + frontShifts + ", LinkedList 0");
+    }
+}
+@@hint
+Both are O(n) per middle insertion. In practice ArrayList usually wins anyway: shifting is one fast memory copy, while walking linked nodes jumps around memory and misses the CPU cache.
+@@explain
+Big-O tells you how cost grows; constant factors and memory layout decide which O(n) is faster. Use `ArrayDeque` when you need fast insertion at both ends.
+
+### 19
+title: Leaderboard with ties
+level: challenge
+@@task
+Rank players by score (descending), giving tied players the same rank and skipping ranks after ties ("1, 2, 2, 4"). Players with equal scores are listed alphabetically:
+
+```text
+1. Grace 980
+2. Ada 875
+2. Linus 875
+4. Ken 820
+5. Barbara 610
+5. Edsger 610
+7. Alan 400
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, Integer> scores = Map.of("Ada", 875, "Linus", 875, "Grace", 980, "Ken", 820,
+                "Barbara", 610, "Alan", 400, "Edsger", 610);
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(scores.entrySet());
+        // TODO: sort by score desc, then name; assign ranks with ties
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, Integer> scores = Map.of("Ada", 875, "Linus", 875, "Grace", 980, "Ken", 820,
+                "Barbara", 610, "Alan", 400, "Edsger", 610);
+        List<Map.Entry<String, Integer>> entries = new ArrayList<>(scores.entrySet());
+        entries.sort(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()));
+        int rank = 0;
+        for (int i = 0; i < entries.size(); i++) {
+            if (i == 0 || !entries.get(i).getValue().equals(entries.get(i - 1).getValue())) rank = i + 1;
+            System.out.println(rank + ". " + entries.get(i).getKey() + " " + entries.get(i).getValue());
+        }
+    }
+}
+@@hint
+The rank only changes when the score differs from the previous player's, and then it jumps to the position (`i + 1`). Compare `Integer` objects with `equals`, not `==`.
+
+### 20
+title: Course scheduling (topological sort)
+level: challenge
+@@task
+Courses have prerequisites. Find an order to take all courses (Kahn's algorithm): count incoming edges, start with courses that have none, and repeatedly "take" one, reducing its dependents' counts. Use a `TreeSet` as the ready queue so ties are alphabetical. Detect a cycle:
+
+```text
+order: [java-basics, oop, collections, sql, spring, streams, spring-data]
+cycle detected for: [a, b, c]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    // prerequisites: course -> courses that must be taken first
+    static List<String> order(Map<String, List<String>> prereqs) {
+        return List.of(); // TODO: return null if there is a cycle
+    }
+
+    public static void main(String[] args) {
+        Map<String, List<String>> p = new HashMap<>();
+        p.put("java-basics", List.of());
+        p.put("oop", List.of("java-basics"));
+        p.put("collections", List.of("oop"));
+        p.put("streams", List.of("collections"));
+        p.put("sql", List.of("java-basics"));
+        p.put("spring", List.of("oop", "sql"));
+        p.put("spring-data", List.of("spring", "streams"));
+        System.out.println("order: " + order(p));
+        Map<String, List<String>> cyclic = Map.of("a", List.of("c"), "b", List.of("a"), "c", List.of("b"));
+        System.out.println(order(cyclic) == null ? "cycle detected for: " + new TreeSet<>(cyclic.keySet()) : "no cycle?");
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    // prerequisites: course -> courses that must be taken first
+    static List<String> order(Map<String, List<String>> prereqs) {
+        Map<String, Integer> incoming = new HashMap<>();
+        Map<String, List<String>> dependents = new HashMap<>();
+        for (var e : prereqs.entrySet()) {
+            incoming.merge(e.getKey(), 0, Integer::sum);
+            for (String pre : e.getValue()) {
+                incoming.merge(e.getKey(), 1, Integer::sum);
+                incoming.merge(pre, 0, Integer::sum);
+                dependents.computeIfAbsent(pre, k -> new ArrayList<>()).add(e.getKey());
+            }
+        }
+        TreeSet<String> ready = new TreeSet<>();
+        incoming.forEach((c, n) -> { if (n == 0) ready.add(c); });
+        List<String> result = new ArrayList<>();
+        while (!ready.isEmpty()) {
+            String c = ready.pollFirst();
+            result.add(c);
+            for (String d : dependents.getOrDefault(c, List.of())) {
+                if (incoming.merge(d, -1, Integer::sum) == 0) ready.add(d);
+            }
+        }
+        return result.size() == incoming.size() ? result : null;
+    }
+
+    public static void main(String[] args) {
+        Map<String, List<String>> p = new HashMap<>();
+        p.put("java-basics", List.of());
+        p.put("oop", List.of("java-basics"));
+        p.put("collections", List.of("oop"));
+        p.put("streams", List.of("collections"));
+        p.put("sql", List.of("java-basics"));
+        p.put("spring", List.of("oop", "sql"));
+        p.put("spring-data", List.of("spring", "streams"));
+        System.out.println("order: " + order(p));
+        Map<String, List<String>> cyclic = Map.of("a", List.of("c"), "b", List.of("a"), "c", List.of("b"));
+        System.out.println(order(cyclic) == null ? "cycle detected for: " + new TreeSet<>(cyclic.keySet()) : "no cycle?");
+    }
+}
+@@hint
+If some courses never reach zero incoming edges, they are part of a cycle and the result has fewer courses than the input. Build tools such as Maven and Gradle order modules exactly like this.

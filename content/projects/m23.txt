@@ -1,0 +1,150 @@
+### p01
+title: Add Spring Security and see what changes
+level: beginner
+@@task
+Add `spring-boot-starter-security` to Bookstall and observe the defaults: every endpoint now requires authentication, and a generated password is printed at startup.
+@@steps
+1. Add the `security` dependency and restart.
+2. `curl -i localhost:8080/api/books` returns **401 Unauthorized**.
+3. `curl -u user:<generated password> localhost:8080/api/books` works.
+@@accept
+- [ ] You can explain what HTTP Basic authentication sends (base64 of `user:password`, which is encoding, not encryption, so only use it over HTTPS)
+
+### p02
+title: Your own SecurityFilterChain
+level: beginner
+@@task
+Configure rules: anyone may `GET /api/books/**`; only authenticated users may `POST /api/orders`; only `ADMIN` may change books; Actuator health is public.
+@@steps
+1. Declare `@Bean SecurityFilterChain api(HttpSecurity http)`.
+2. Use `authorizeHttpRequests` with `requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()` and so on, ending with `.anyRequest().authenticated()`.
+3. Disable sessions (`SessionCreationPolicy.STATELESS`) and CSRF for this token-based API, enable `httpBasic` for now.
+4. Define two in-memory users with an `InMemoryUserDetailsManager` and `{bcrypt}` passwords.
+@@accept
+- [ ] Anonymous GET works; a USER deleting a book gets **403 Forbidden**; ADMIN can
+@@solution
+```java
+@Configuration
+class SecurityConfig {
+    @Bean
+    SecurityFilterChain api(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/books/**").permitAll()
+                        .requestMatchers("/api/books/**").hasRole("ADMIN")
+                        .anyRequest().authenticated())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .csrf(csrf -> csrf.disable())
+                .httpBasic(Customizer.withDefaults());
+        return http.build();
+    }
+
+    @Bean
+    UserDetailsService users(PasswordEncoder encoder) {
+        return new InMemoryUserDetailsManager(
+                User.withUsername("ada").password(encoder.encode("ada-pass")).roles("USER").build(),
+                User.withUsername("admin").password(encoder.encode("admin-pass")).roles("ADMIN").build());
+    }
+
+    @Bean PasswordEncoder passwordEncoder() { return PasswordEncoderFactories.createDelegatingPasswordEncoder(); }
+}
+```
+Rules are checked top to bottom; the first match wins, so specific rules go first. 401 means "who are you?", 403 means "I know who you are, and no".
+
+### p03
+title: Users in the database
+level: intermediate
+@@task
+Store users in PostgreSQL with BCrypt-hashed passwords, and add `POST /api/auth/register`.
+@@steps
+1. Migration `V4__users.sql` with `app_user(id, email UNIQUE, password_hash, role)`.
+2. Implement `UserDetailsService` that loads by email.
+3. Registration validates the email and a minimum password length of 12, hashes with the `PasswordEncoder`, and returns 201.
+@@accept
+- [ ] The database never contains a plain-text password
+- [ ] Registering the same email twice returns 409
+
+### p04
+title: JWT resource server
+level: advanced
+@@task
+Switch from Basic auth to JWT (JSON Web Token: a signed, self-contained token that says who the user is) bearer tokens. Issue tokens from `POST /api/auth/token` signed with a symmetric key and validate them with the OAuth2 resource server support.
+@@steps
+1. Add `oauth2-resource-server`.
+2. Create a `JwtEncoder` (`NimbusJwtEncoder`) and `JwtDecoder` (`NimbusJwtDecoder.withSecretKey(...)`) from a 256-bit secret read from configuration.
+3. The token endpoint authenticates with Basic and returns a token with `sub`, `scope` (roles) and a 15-minute `exp`.
+4. Configure `.oauth2ResourceServer(o -> o.jwt(Customizer.withDefaults()))`.
+@@accept
+- [ ] `curl -H "Authorization: Bearer $TOKEN" ...` works and an expired or tampered token gets 401
+@@hint
+The scope claim becomes authorities prefixed with `SCOPE_`, so use `hasAuthority("SCOPE_ADMIN")` or customise the converter. Never commit the secret: use an environment variable.
+
+### p05
+title: Method security and ownership
+level: intermediate
+@@task
+Users may only see their own orders; admins may see all. Enforce it with `@PreAuthorize` and a check against the authenticated user.
+@@steps
+1. `@EnableMethodSecurity` on the configuration.
+2. `@PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOwner(#id, authentication)")` on `findOrder(long id)`.
+3. Write the `orderSecurity` bean.
+@@accept
+- [ ] Ada fetching Linus's order gets 403 (or 404, if you prefer not to reveal it exists; decide and document)
+
+### p06
+title: Security tests
+level: intermediate
+@@task
+Test the rules from p02 with MockMvc and Spring Security's test support: anonymous, USER and ADMIN for each protected endpoint.
+@@steps
+1. Add `spring-security-test` (test scope).
+2. Use `@WithMockUser(roles = "ADMIN")` or the `with(user("ada").roles("USER"))` request post-processor; for JWT use `with(jwt().authorities(...))`.
+3. Assert statuses 200, 401 and 403.
+@@accept
+- [ ] A parameterised test covers every row of your access table
+
+### p07
+title: CORS for a browser frontend
+level: intermediate
+@@task
+Allow a frontend served from `http://localhost:5173` to call the API from the browser, and nothing else.
+@@steps
+1. Define a `CorsConfigurationSource` bean allowing that origin, the methods you use, and the `Authorization` and `Content-Type` headers.
+2. Enable `.cors(Customizer.withDefaults())` in the filter chain.
+3. Test the preflight: `curl -i -X OPTIONS localhost:8080/api/orders -H 'Origin: http://localhost:5173' -H 'Access-Control-Request-Method: POST'`.
+@@accept
+- [ ] The allowed origin gets `Access-Control-Allow-Origin`; another origin doesn't
+@@hint
+CORS (Cross-Origin Resource Sharing) is enforced by browsers, not servers: it doesn't protect your API from curl or other servers.
+
+### p08
+title: Rate-limit the login endpoint
+level: advanced
+@@task
+Slow down password guessing: allow 5 failed token requests per email per 15 minutes, then answer **429 Too Many Requests** with a `Retry-After` header.
+@@steps
+1. Count failures in a `ConcurrentHashMap<String, Deque<Instant>>` (fine for one instance; note that several instances need a shared store such as Redis).
+2. Listen to `AuthenticationFailureBadCredentialsEvent` and `AuthenticationSuccessEvent`.
+3. Check the limit before authenticating.
+@@accept
+- [ ] The 6th wrong password within 15 minutes gets 429, even if it is correct
+
+### p09
+title: Secrets out of the repository
+level: intermediate
+@@task
+Move the JWT secret and database password out of `application.yml` and into environment variables, with a `.env.example` documenting them and `.env` in `.gitignore`.
+@@accept
+- [ ] `git grep -i secret` finds no real secret
+- [ ] The app fails to start with a clear message when `JWT_SECRET` is missing
+@@hint
+Codespaces has its own encrypted secrets (repository Settings → Secrets and variables → Codespaces) that appear as environment variables.
+
+### p10
+title: Mini-project: security review
+level: challenge
+@@task
+Review Bookstall against the OWASP Top 10 (the Open Worldwide Application Security Project's list of the most critical web application risks). Write `SECURITY.md` with one paragraph per risk: how the app is exposed and what protects it. Fix at least two real gaps you find.
+@@accept
+- [ ] Covers broken access control, injection, cryptographic failures, security misconfiguration, vulnerable components (add a dependency check, e.g. GitHub Dependabot), and logging failures
+- [ ] Each fix has a test

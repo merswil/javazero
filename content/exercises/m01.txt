@@ -1,0 +1,624 @@
+# Module 1 exercises: first programs, output, compile errors.
+# Format: "### id" starts an exercise; @@task / @@starter / @@solution / @@hint / @@explain sections.
+
+### 01
+title: Hello, Java
+level: beginner
+@@task
+Make the program print exactly:
+
+```text
+Hello, Java!
+```
+
+`System.out.println` prints its argument followed by a line break.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: print Hello, Java!
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Hello, Java!");
+    }
+}
+@@hint
+Text in Java goes inside double quotes: `"Hello, Java!"`. Every statement ends with a semicolon.
+
+### 02
+title: Three lines about you
+level: beginner
+@@task
+Print three lines, one `println` per line:
+
+```text
+Name: Ada
+Language: Java
+Goal: backend developer
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Name: Ada");
+        // TODO: print the other two lines
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Name: Ada");
+        System.out.println("Language: Java");
+        System.out.println("Goal: backend developer");
+    }
+}
+@@hint
+Copy the first statement twice and change the text inside the quotes.
+
+### 03
+title: print versus println
+level: beginner
+@@task
+`System.out.print` does **not** add a line break. Using `print` for the first three words and `println` only at the end, produce:
+
+```text
+Java runs everywhere
+Done
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: use print three times, then println, then println("Done")
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.print("Java ");
+        System.out.print("runs ");
+        System.out.print("everywhere");
+        System.out.println();
+        System.out.println("Done");
+    }
+}
+@@hint
+Remember the spaces between words: `print("Java ")`. A `println()` with no argument just ends the line.
+
+### 04
+title: Escape sequences
+level: beginner
+@@task
+Inside a string, `\n` is a line break, `\t` a tab, `\"` a double quote and `\\` a backslash. Using a **single** `println`, print:
+
+```text
+She said "hi"
+Path: C:\java\bin
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: one println that prints both lines
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("She said \"hi\"\nPath: C:\\java\\bin");
+    }
+}
+@@hint
+Each `"` inside the text becomes `\"`, each backslash becomes `\\`, and the line break is `\n`.
+
+### 05
+title: Fix the missing semicolon
+level: beginner
+broken: yes
+@@task
+This program does not compile. Press **Run** to read the compiler's error message, then fix it so it prints:
+
+```text
+Compiled and running
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Compiled and running")
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Compiled and running");
+    }
+}
+@@hint
+The compiler reports the line number and says `';' expected`.
+
+### 06
+title: Fix the capital letters
+level: beginner
+broken: yes
+@@task
+Java is case-sensitive: `system` and `System` are different names. Fix the two mistakes so the program prints:
+
+```text
+Case matters
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        system.out.Println("Case matters");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Case matters");
+    }
+}
+@@hint
+Class names such as `System` start with a capital letter; method names such as `println` start with a lowercase letter.
+
+### 07
+title: Comments do not run
+level: beginner
+@@task
+Only one of these lines should print. Turn the other two `println` statements into comments (with `//` or `/* ... */`) without deleting them, so the output is:
+
+```text
+Only this line
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Not this one");
+        System.out.println("Only this line");
+        System.out.println("Nor this one");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        // System.out.println("Not this one");
+        System.out.println("Only this line");
+        /* System.out.println("Nor this one"); */
+    }
+}
+@@hint
+Put `//` at the start of a line to make the rest of it a comment. In the editor, Ctrl+/ (Cmd+/ on a Mac) toggles a comment on the current line.
+
+### 08
+title: Joining text with +
+level: beginner
+@@task
+The `+` operator joins (concatenates) strings, and numbers are turned into text when joined with a string. Print:
+
+```text
+Java 25 is an LTS release
+2 + 3 = 5
+```
+
+Compute the `5` with Java (`2 + 3`), do not type it.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Java " + 25 + " is an LTS release");
+        // TODO: print 2 + 3 = 5, computing the sum with Java
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Java " + 25 + " is an LTS release");
+        System.out.println("2 + 3 = " + (2 + 3));
+    }
+}
+@@hint
+Without parentheses, `"2 + 3 = " + 2 + 3` joins from left to right and prints `23`. Put the sum in parentheses so it is computed first.
+@@explain
+`+` is evaluated left to right. Once the left side is a `String`, each further `+` is concatenation, so the parentheses are what make Java add the numbers before joining.
+
+### 09
+title: A box of stars
+level: intermediate
+@@task
+Print this 5-wide, 3-tall box. Use `"*".repeat(5)` for the top and bottom lines instead of typing five stars.
+
+```text
+*****
+*   *
+*****
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: top line with repeat, middle line, bottom line with repeat
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("*".repeat(5));
+        System.out.println("*" + " ".repeat(3) + "*");
+        System.out.println("*".repeat(5));
+    }
+}
+@@hint
+`"ab".repeat(3)` returns `"ababab"`. The middle line is a star, three spaces and a star.
+
+### 10
+title: Arithmetic in output
+level: intermediate
+@@task
+Print the result of each calculation. Let Java compute every number:
+
+```text
+Seconds in a day: 86400
+Minutes in a week: 10080
+Half of 7 (int): 3
+Half of 7 (double): 3.5
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Seconds in a day: " + (24 * 60 * 60));
+        // TODO: the other three lines
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Seconds in a day: " + (24 * 60 * 60));
+        System.out.println("Minutes in a week: " + (7 * 24 * 60));
+        System.out.println("Half of 7 (int): " + (7 / 2));
+        System.out.println("Half of 7 (double): " + (7 / 2.0));
+    }
+}
+@@hint
+Dividing two whole numbers (`int`) discards the remainder. Make one side a decimal number (`2.0`) to get `3.5`.
+
+### 11
+title: Formatted output with printf
+level: intermediate
+@@task
+`System.out.printf` fills placeholders: `%s` for text, `%d` for whole numbers, `%.2f` for a decimal with two digits, and `%n` for a line break. Print:
+
+```text
+Course: Java Zero
+Modules: 28
+Price: 0.00 EUR
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.printf("Course: %s%n", "Java Zero");
+        // TODO: two more printf calls using %d and %.2f
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.printf("Course: %s%n", "Java Zero");
+        System.out.printf("Modules: %d%n", 28);
+        System.out.printf("Price: %.2f EUR%n", 0.0);
+    }
+}
+@@hint
+`printf("Modules: %d%n", 28)`: the value after the comma replaces `%d`.
+
+### 12
+title: A neat table
+level: intermediate
+@@task
+Width specifiers align columns: `%-8s` pads text to 8 characters on the left side, `%5d` right-aligns a number in 5 characters. Print this table with three `printf` calls using the format `"%-8s%5d%n"`:
+
+```text
+Apples     12
+Pears       7
+Plums     105
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.printf("%-8s%5d%n", "Apples", 12);
+        // TODO: Pears 7 and Plums 105
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.printf("%-8s%5d%n", "Apples", 12);
+        System.out.printf("%-8s%5d%n", "Pears", 7);
+        System.out.printf("%-8s%5d%n", "Plums", 105);
+    }
+}
+@@hint
+Reuse exactly the same format string; only the two values change.
+
+### 13
+title: Fix three compile errors
+level: intermediate
+broken: yes
+@@task
+This program has three separate mistakes. Fix them one at a time, re-running after each fix, until it prints:
+
+```text
+Step 1
+Step 2
+Step 3
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Step 1");
+        System.out.println("Step 2);
+        System.out.printn("Step 3");
+    }
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Step 1");
+        System.out.println("Step 2");
+        System.out.println("Step 3");
+    }
+}
+@@hint
+Look for an unclosed string, a misspelled method name and a missing closing brace `}`. The compiler often reports the first problem only; fix it and run again.
+
+### 14
+title: Call your own method
+level: intermediate
+@@task
+Programs are split into methods. Complete the method `greet` so that `main` prints:
+
+```text
+Hello, Ada!
+Hello, Linus!
+Hello, Grace!
+```
+@@starter
+public class Main {
+    static void greet(String name) {
+        // TODO: print Hello, <name>!
+    }
+
+    public static void main(String[] args) {
+        greet("Ada");
+        greet("Linus");
+        greet("Grace");
+    }
+}
+@@solution
+public class Main {
+    static void greet(String name) {
+        System.out.println("Hello, " + name + "!");
+    }
+
+    public static void main(String[] args) {
+        greet("Ada");
+        greet("Linus");
+        greet("Grace");
+    }
+}
+@@hint
+Inside `greet`, the parameter `name` holds the text that was passed in. Join it between `"Hello, "` and `"!"`.
+
+### 15
+title: Who is running this program?
+level: advanced
+@@task
+A Java program can ask the JVM about itself. Print the **feature version** (the major Java version number) and whether it is at least 21, using `Runtime.version().feature()`:
+
+```text
+Java feature version is at least 21: true
+```
+
+(Print the comparison result, not the version number itself, so the output is the same on every machine running Java 21 or newer.)
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int feature = 0; // TODO: ask the runtime for its feature version
+        System.out.println("Java feature version is at least 21: " + (feature >= 21));
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int feature = Runtime.version().feature();
+        System.out.println("Java feature version is at least 21: " + (feature >= 21));
+    }
+}
+@@hint
+`Runtime.version()` returns a `Runtime.Version` object; its `feature()` method returns the major version as an `int`.
+
+### 16
+title: Standard output and standard error
+level: advanced
+@@task
+Java has two output streams: `System.out` for normal output and `System.err` for error messages. Many tools show them in different places. Print the first and last line to `System.out` and the middle line to `System.err`:
+
+```text
+Starting import
+Warning: 2 rows skipped
+Import finished
+```
+
+(In this course's output panel both streams appear together, in order.)
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Starting import");
+        // TODO: print the warning to System.err
+        System.out.println("Import finished");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Starting import");
+        System.out.flush();
+        System.err.println("Warning: 2 rows skipped");
+        System.err.flush();
+        System.out.println("Import finished");
+    }
+}
+@@hint
+`System.err.println(...)` works exactly like `System.out.println(...)`. Calling `flush()` on a stream pushes its buffered text out immediately, which keeps the two streams in order.
+
+### 17
+title: Command-line arguments
+level: advanced
+@@task
+`main` receives the command-line arguments in `args`. Here no arguments are passed, so the program should fall back to a default. Complete it to print:
+
+```text
+Arguments received: 0
+Hello, world!
+```
+
+If an argument were given (`java Main.java Ada`), it would greet that name instead.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Arguments received: " + args.length);
+        String name = "TODO"; // TODO: args[0] if there is one, otherwise "world"
+        System.out.println("Hello, " + name + "!");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("Arguments received: " + args.length);
+        String name = args.length > 0 ? args[0] : "world";
+        System.out.println("Hello, " + name + "!");
+    }
+}
+@@hint
+`args.length` is the number of arguments. The conditional operator `condition ? a : b` picks `a` when the condition is true, otherwise `b`.
+
+### 18
+title: ASCII coffee cup
+level: advanced
+@@task
+Print this logo exactly, using a **text block** (a string between `"""` lines) so you do not need `\n` escapes:
+
+```text
+   ( (
+    ) )
+  ........
+  |      |]
+  \      /
+   `----'
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String cup = """
+            TODO
+            """;
+        System.out.print(cup);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String cup = """
+               ( (
+                ) )
+              ........
+              |      |]
+              \\      /
+               `----'
+            """;
+        System.out.print(cup);
+    }
+}
+@@hint
+In a text block, the common leading indentation is removed, measured from the closing `"""`. A backslash is still an escape character, so write `\\` for one backslash.
+@@explain
+The closing `"""` sits 12 spaces in, the same as the least-indented content would be without the logo's own spaces, so the compiler strips exactly 12 spaces from every line and the logo keeps its shape.
+
+### 19
+title: A receipt
+level: challenge
+@@task
+Print this receipt. Compute every amount with Java (quantity × price, the sum, and 25.5% VAT included in the total) and format money with `%.2f`. Item lines use the format `"%-10s%3d x %6.2f%n"`.
+
+```text
+==========================
+Coffee      2 x   3.50
+Croissant   3 x   2.80
+==========================
+Total:    15.40
+VAT incl.: 3.13
+```
+
+The VAT included in a gross total is `total * 25.5 / 125.5`.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String line = "=".repeat(26);
+        System.out.println(line);
+        // TODO: two item lines, the line again, the total and the VAT
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String line = "=".repeat(26);
+        System.out.println(line);
+        System.out.printf("%-10s%3d x %6.2f%n", "Coffee", 2, 3.50);
+        System.out.printf("%-10s%3d x %6.2f%n", "Croissant", 3, 2.80);
+        System.out.println(line);
+        double total = 2 * 3.50 + 3 * 2.80;
+        System.out.printf("Total:    %.2f%n", total);
+        System.out.printf("VAT incl.: %.2f%n", total * 25.5 / 125.5);
+    }
+}
+@@hint
+Store the total in a variable: `double total = 2 * 3.50 + 3 * 2.80;`. (Module 12 shows why real money code uses `BigDecimal` instead of `double`.)
+
+### 20
+title: Banner generator
+level: challenge
+@@task
+Write the method `banner(String text)` that prints the text framed by `#` characters with one space of padding, so its width adapts to the text. `main` calls it twice and must print:
+
+```text
+###############
+# Hello, Java #
+###############
+######################
+# Compiled and ready #
+######################
+```
+
+Every line of a banner must have the same length, whatever the text.
+@@starter
+public class Main {
+    static void banner(String text) {
+        // TODO: top border, "# " + text + " #", bottom border
+    }
+
+    public static void main(String[] args) {
+        banner("Hello, Java");
+        banner("Compiled and ready");
+    }
+}
+@@solution
+public class Main {
+    static void banner(String text) {
+        String border = "#".repeat(text.length() + 4);
+        System.out.println(border);
+        System.out.println("# " + text + " #");
+        System.out.println(border);
+    }
+
+    public static void main(String[] args) {
+        banner("Hello, Java");
+        banner("Compiled and ready");
+    }
+}
+@@hint
+`text.length()` returns the number of characters. The middle line adds 4 characters around the text (`"# "` and `" #"`), so the border needs `text.length() + 4` hashes.

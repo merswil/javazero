@@ -1,0 +1,23 @@
+{
+ "01": "p = (3, 4)\ndistance to origin = 5.0",
+ "02": "\"Effective Java\" by Joshua Bloch (2018)\n\"Clean Code\" by Robert C. Martin (2008)",
+ "03": "deposit 100: true\nwithdraw 30: true\nwithdraw 500: false\ndeposit -5: false\nbalance: 70",
+ "04": "Ticket #1 for Ada\nTicket #2 for Linus\nTicket #3 for Grace\ntickets issued: 3",
+ "05": "margherita, medium, extra cheese: false\npepperoni, large, extra cheese: false\nfunghi, small, extra cheese: true",
+ "06": "created ada@example.com\nrejected \"ada.example.com\": invalid email\nrejected \"@example.com\": invalid email\nrejected \"ada@\": invalid email",
+ "07": "a == b: false\na.equals(b): true\na.equals(c): false\nset size: 2",
+ "08": "t1 = 20.0 C\nt2 = 25.5 C\nt1 is still 20.0 C\nt2 in Fahrenheit = 77.9 F",
+ "09": "push 1..10\nsize 10, capacity 16\npop: 10 9 8\npeek: 7\nsize 7",
+ "10": "1/2 + 1/3 = 5/6\n3/4 * 2/9 = 1/6\n2/-8 = -1/4\n6/3 = 2",
+ "11": "09:30 + 45 = 10:15\n23:50 + 20 = 00:10\n00:05 - 10 = 23:55\n12:00 + 1440 = 12:00",
+ "12": "team: [Ada, Linus]\nafter outside changes: [Ada, Linus]\nmembers() is read-only: true",
+ "13": "90 minutes\n120 minutes\n90 minutes\n45 minutes",
+ "14": "GET https://api.example.com/users timeout=30s headers={}\nPOST https://api.example.com/orders timeout=5s headers={Accept=application/json, X-Trace=abc}",
+ "15": "Widget: stock 10\nremoved 4 -> 6\nremove 9 refused: only 6 in stock\nadded 20 -> 26\nremoved 23 -> 3\nWidget low on stock: true",
+ "16": "Ada borrows Dune: ok\nLinus borrows Dune: already lent to Ada\nLinus borrows Neuromancer: ok\nAda returns Dune: ok\nLinus borrows Dune: ok\navailable: []",
+ "17": "a = (3.00, 4.00), |a| = 5.00\na + b = (4.00, 2.00)\n2a = (6.00, 8.00)\na . b = -5.00\nunit a = (0.60, 0.80)",
+ "18": "Apple x3 @ 0.40 = 1.20\nBread x1 @ 2.95 = 2.95\nMilk x2 @ 1.15 = 2.30\ntotal: 6.45 EUR (6 items)\nafter removing 2 apples and 1 bread:\nApple x1 @ 0.40 = 0.40\nMilk x2 @ 1.15 = 2.30\ntotal: 2.70 EUR (3 items)",
+ "19": "A x B =\n[19, 22]\n[43, 50]\nA x I = A? true\nrejected: cannot multiply 2x2 by 3x1",
+ "20": "transfer A->B 300: ok\ntransfer B->C 1000: insufficient funds in B\ntransfer A->A 10: same account\ntransfer A->X 10: unknown account X\ntransfer C->A 50: ok\nbalances: A=750 B=300 C=150\nhistory: [A->B 300, C->A 50]\ntotal money in bank: 1200",
+ "__hash__": "165d45517e55a0a91b617d3adc935c305451b9734424796fffcaa8500fc783d4"
+}

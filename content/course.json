@@ -1,0 +1,43 @@
+{
+  "title": "Java: Zero to Backend Pro",
+  "tagline": "Learn Java from your first line of code to production-grade Spring Boot backends, writing and running real code in your browser.",
+  "github_repo": "YOUR-GITHUB-USERNAME/javazero",
+  "parts": [
+    {"id": "I", "name": "Foundations"},
+    {"id": "II", "name": "Object-oriented Java"},
+    {"id": "III", "name": "Core APIs"},
+    {"id": "IV", "name": "Advanced Java"},
+    {"id": "V", "name": "Backend with Spring"},
+    {"id": "VI", "name": "Capstone"}
+  ],
+  "modules": [
+    {"n": 1,  "part": "I",   "kind": "core",   "title": "Your first program and how Java runs"},
+    {"n": 2,  "part": "I",   "kind": "core",   "title": "Variables, types, operators and strings"},
+    {"n": 3,  "part": "I",   "kind": "core",   "title": "Control flow"},
+    {"n": 4,  "part": "I",   "kind": "core",   "title": "Methods, arrays and recursion"},
+    {"n": 5,  "part": "II",  "kind": "core",   "title": "Classes, objects and encapsulation"},
+    {"n": 6,  "part": "II",  "kind": "core",   "title": "Inheritance, interfaces and polymorphism"},
+    {"n": 7,  "part": "II",  "kind": "core",   "title": "Records, enums, sealed types and pattern matching"},
+    {"n": 8,  "part": "II",  "kind": "core",   "title": "Exceptions and robust error handling"},
+    {"n": 9,  "part": "III", "kind": "core",   "title": "Generics"},
+    {"n": 10, "part": "III", "kind": "core",   "title": "Collections and complexity"},
+    {"n": 11, "part": "III", "kind": "core",   "title": "Lambdas, functional interfaces and Streams"},
+    {"n": 12, "part": "III", "kind": "core",   "title": "Text, regex, dates, times and money"},
+    {"n": 13, "part": "III", "kind": "core",   "title": "Files, I/O, NIO.2 and the HTTP Client"},
+    {"n": 14, "part": "IV",  "kind": "core",   "title": "Concurrency and virtual threads"},
+    {"n": 15, "part": "IV",  "kind": "core",   "title": "The JVM: memory, GC, JIT and troubleshooting"},
+    {"n": 16, "part": "IV",  "kind": "core",   "title": "Build tools, modules, annotations and reflection"},
+    {"n": 17, "part": "IV",  "kind": "core",   "title": "Testing: JUnit, AssertJ, Mockito and TDD"},
+    {"n": 18, "part": "IV",  "kind": "core",   "title": "Professional code: clean code, SOLID, patterns"},
+    {"n": 19, "part": "V",   "kind": "core",   "title": "Databases: SQL, JDBC, transactions and migrations"},
+    {"n": 20, "part": "V",   "kind": "spring", "title": "Spring core and Spring Boot 4"},
+    {"n": 21, "part": "V",   "kind": "spring", "title": "REST APIs with Spring MVC"},
+    {"n": 22, "part": "V",   "kind": "spring", "title": "Spring Data JPA and Hibernate"},
+    {"n": 23, "part": "V",   "kind": "spring", "title": "Security with Spring Security 7"},
+    {"n": 24, "part": "V",   "kind": "spring", "title": "Testing Spring apps and Testcontainers"},
+    {"n": 25, "part": "V",   "kind": "spring", "title": "Integrations: HTTP, resilience, caching, Kafka"},
+    {"n": 26, "part": "V",   "kind": "spring", "title": "Production: containers, observability, CI/CD"},
+    {"n": 27, "part": "V",   "kind": "spring", "title": "Architecture: modular monoliths, DDD, microservices"},
+    {"n": 28, "part": "VI",  "kind": "spring", "title": "Capstone: the Bookstall marketplace"}
+  ]
+}

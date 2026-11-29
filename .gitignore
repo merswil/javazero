@@ -1,0 +1,9 @@
+# generated site (built by GitHub Actions)
+docs/
+vendor/
+__pycache__/
+*.class
+target/
+.env
+.DS_Store
+.idea/

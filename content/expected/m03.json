@@ -1,0 +1,23 @@
+{
+ "01": "-7 is negative\n0 is zero\n42 is positive",
+ "02": "1 odd\n2 even\n3 odd\n4 even\n5 odd",
+ "03": "95 -> A\n80 -> B\n79 -> C\n61 -> D\n12 -> F",
+ "04": "1900 false\n2000 true\n2024 true\n2026 false",
+ "05": "5\n4\n3\n2\n1\nLiftoff!",
+ "06": "sum 1..100 = 5050\nsum of evens = 2550",
+ "07": "1\n2\nFizz\n4\nBuzz\nFizz\n7\n8\nFizz\nBuzz\n11\nFizz\n13\n14\nFizzBuzz",
+ "08": "MONDAY: workday\nSATURDAY: weekend\nSUNDAY: weekend\nWEDNESDAY: workday",
+ "09": "   1   2   3   4   5\n   2   4   6   8  10\n   3   6   9  12  15\n   4   8  12  16  20\n   5  10  15  20  25",
+ "10": "*\n**\n***\n****\n*****\n   *\n  ***\n *****\n*******",
+ "11": "primes below 40: 2 3 5 7 11 13 17 19 23 29 31 37",
+ "12": "digit sum of 0 = 0\ndigit sum of 7 = 7\ndigit sum of 9045 = 18\ndigit sum of 2147483647 = 46",
+ "13": "1 -> 0 steps\n6 -> 8 steps\n27 -> 111 steps\n97 -> 118 steps",
+ "14": "accepted 12\naccepted 40\naccepted 7\nalarm at reading 150, stopping\ntotal of accepted readings: 59",
+ "15": "guess 50: too high\nguess 25: too low\nguess 37: too high\nguess 31: too high\nguess 28: too high\nguess 26: too low\nguess 27: correct after 7 guesses",
+ "16": "> add 5\nvalue = 5\n> mul 4\nvalue = 20\n> sub 3\nvalue = 17\n> div 0\nerror: division by zero\n> pow 2\nerror: unknown command pow\n> quit\nbye, final value 17",
+ "17": "found 8^2 + 15^2 = 289\nchecked 119 pairs",
+ "18": "3 4 5: scalene, right-angled\n2 2 2: equilateral\n5 5 8: isosceles\n1 2 3: invalid\n0 4 4: invalid\n5 12 13: scalene, right-angled",
+ "19": "abc: score 1 weak\npassword1: score 3 medium\nPassword1: score 4 medium\nTr0ub4dor&3: score 5 strong\ncorrect-Horse-battery-9: score 6 strong",
+ "20": "0: zero\n7: seven\n15: fifteen\n42: forty-two\n100: one hundred\n115: one hundred fifteen\n300: three hundred\n999: nine hundred ninety-nine",
+ "__hash__": "f55758b60e755d86a2424fc5d89ee211b166d92c4a630882fa74eb72d1bf66e4"
+}

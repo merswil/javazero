@@ -1,0 +1,1671 @@
+### 01
+title: Your first class
+level: beginner
+@@task
+Complete the class `Point` with two fields `x` and `y`, a constructor, and a method `distanceToOrigin()`. Several classes can live in one file as long as only one is `public`.
+
+```text
+p = (3, 4)
+distance to origin = 5.0
+```
+@@starter
+class Point {
+    int x;
+    int y;
+
+    Point(int x, int y) {
+        // TODO: store the parameters in the fields
+    }
+
+    double distanceToOrigin() {
+        return 0; // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point p = new Point(3, 4);
+        System.out.println("p = (" + p.x + ", " + p.y + ")");
+        System.out.println("distance to origin = " + p.distanceToOrigin());
+    }
+}
+@@solution
+class Point {
+    int x;
+    int y;
+
+    Point(int x, int y) {
+        this.x = x;
+        this.y = y;
+    }
+
+    double distanceToOrigin() {
+        return Math.sqrt(x * x + y * y);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point p = new Point(3, 4);
+        System.out.println("p = (" + p.x + ", " + p.y + ")");
+        System.out.println("distance to origin = " + p.distanceToOrigin());
+    }
+}
+@@hint
+Inside the constructor, `this.x` is the field and `x` is the parameter.
+
+### 02
+title: toString
+level: beginner
+@@task
+Override `toString()` so that printing a `Book` shows its details:
+
+```text
+"Effective Java" by Joshua Bloch (2018)
+"Clean Code" by Robert C. Martin (2008)
+```
+@@starter
+class Book {
+    private final String title;
+    private final String author;
+    private final int year;
+
+    Book(String title, String author, int year) {
+        this.title = title;
+        this.author = author;
+        this.year = year;
+    }
+
+    // TODO: @Override public String toString()
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Book("Effective Java", "Joshua Bloch", 2018));
+        System.out.println(new Book("Clean Code", "Robert C. Martin", 2008));
+    }
+}
+@@solution
+class Book {
+    private final String title;
+    private final String author;
+    private final int year;
+
+    Book(String title, String author, int year) {
+        this.title = title;
+        this.author = author;
+        this.year = year;
+    }
+
+    @Override
+    public String toString() {
+        return "\"" + title + "\" by " + author + " (" + year + ")";
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Book("Effective Java", "Joshua Bloch", 2018));
+        System.out.println(new Book("Clean Code", "Robert C. Martin", 2008));
+    }
+}
+@@hint
+Without `toString`, Java prints something like `Book@1b6d3586`. `@Override` asks the compiler to check that you really override a method.
+
+### 03
+title: Encapsulated bank account
+level: beginner
+@@task
+Make the balance `private` and allow changes only through `deposit` and `withdraw`, which must reject invalid amounts by returning `false`:
+
+```text
+deposit 100: true
+withdraw 30: true
+withdraw 500: false
+deposit -5: false
+balance: 70
+```
+@@starter
+class Account {
+    private long balance;
+
+    boolean deposit(long amount) {
+        return false; // TODO: reject amount <= 0
+    }
+
+    boolean withdraw(long amount) {
+        return false; // TODO: reject amount <= 0 or more than the balance
+    }
+
+    long getBalance() {
+        return balance;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account();
+        System.out.println("deposit 100: " + a.deposit(100));
+        System.out.println("withdraw 30: " + a.withdraw(30));
+        System.out.println("withdraw 500: " + a.withdraw(500));
+        System.out.println("deposit -5: " + a.deposit(-5));
+        System.out.println("balance: " + a.getBalance());
+    }
+}
+@@solution
+class Account {
+    private long balance;
+
+    boolean deposit(long amount) {
+        if (amount <= 0) return false;
+        balance += amount;
+        return true;
+    }
+
+    boolean withdraw(long amount) {
+        if (amount <= 0 || amount > balance) return false;
+        balance -= amount;
+        return true;
+    }
+
+    long getBalance() {
+        return balance;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account a = new Account();
+        System.out.println("deposit 100: " + a.deposit(100));
+        System.out.println("withdraw 30: " + a.withdraw(30));
+        System.out.println("withdraw 500: " + a.withdraw(500));
+        System.out.println("deposit -5: " + a.deposit(-5));
+        System.out.println("balance: " + a.getBalance());
+    }
+}
+@@hint
+Because `balance` is private, no other class can set it to a negative number: the class protects its own rule (its **invariant**).
+
+### 04
+title: Static counter
+level: beginner
+@@task
+A `static` field belongs to the class, not to each object. Give every `Ticket` a unique number from a shared counter:
+
+```text
+Ticket #1 for Ada
+Ticket #2 for Linus
+Ticket #3 for Grace
+tickets issued: 3
+```
+@@starter
+class Ticket {
+    private static int issued = 0;
+    private final int number;
+    private final String holder;
+
+    Ticket(String holder) {
+        this.holder = holder;
+        this.number = 0; // TODO: increment the shared counter and use it
+    }
+
+    static int issued() { return issued; }
+
+    @Override
+    public String toString() { return "Ticket #" + number + " for " + holder; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Ticket("Ada"));
+        System.out.println(new Ticket("Linus"));
+        System.out.println(new Ticket("Grace"));
+        System.out.println("tickets issued: " + Ticket.issued());
+    }
+}
+@@solution
+class Ticket {
+    private static int issued = 0;
+    private final int number;
+    private final String holder;
+
+    Ticket(String holder) {
+        this.holder = holder;
+        this.number = ++issued;
+    }
+
+    static int issued() { return issued; }
+
+    @Override
+    public String toString() { return "Ticket #" + number + " for " + holder; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Ticket("Ada"));
+        System.out.println(new Ticket("Linus"));
+        System.out.println(new Ticket("Grace"));
+        System.out.println("tickets issued: " + Ticket.issued());
+    }
+}
+@@hint
+`++issued` increments the shared counter and returns the new value.
+
+### 05
+title: Constructor chaining
+level: intermediate
+@@task
+Provide three constructors for `Pizza`. The shorter ones must call the full one with `this(...)`, supplying defaults (size `"medium"`, no extra cheese):
+
+```text
+margherita, medium, extra cheese: false
+pepperoni, large, extra cheese: false
+funghi, small, extra cheese: true
+```
+@@starter
+class Pizza {
+    private final String name;
+    private final String size;
+    private final boolean extraCheese;
+
+    Pizza(String name, String size, boolean extraCheese) {
+        this.name = name;
+        this.size = size;
+        this.extraCheese = extraCheese;
+    }
+
+    // TODO: Pizza(String name) and Pizza(String name, String size) using this(...)
+
+    @Override
+    public String toString() { return name + ", " + size + ", extra cheese: " + extraCheese; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // System.out.println(new Pizza("margherita"));
+        // System.out.println(new Pizza("pepperoni", "large"));
+        System.out.println(new Pizza("funghi", "small", true));
+    }
+}
+@@solution
+class Pizza {
+    private final String name;
+    private final String size;
+    private final boolean extraCheese;
+
+    Pizza(String name, String size, boolean extraCheese) {
+        this.name = name;
+        this.size = size;
+        this.extraCheese = extraCheese;
+    }
+
+    Pizza(String name) {
+        this(name, "medium");
+    }
+
+    Pizza(String name, String size) {
+        this(name, size, false);
+    }
+
+    @Override
+    public String toString() { return name + ", " + size + ", extra cheese: " + extraCheese; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Pizza("margherita"));
+        System.out.println(new Pizza("pepperoni", "large"));
+        System.out.println(new Pizza("funghi", "small", true));
+    }
+}
+@@hint
+`this(...)` must be the first statement in a constructor. Uncomment the two lines in `main` once the constructors exist.
+
+### 06
+title: Validation in the constructor
+level: intermediate
+@@task
+An object should never exist in an invalid state. Make the `Email` constructor throw `IllegalArgumentException` when the address has no `@` or nothing before or after it:
+
+```text
+created ada@example.com
+rejected "ada.example.com": invalid email
+rejected "@example.com": invalid email
+rejected "ada@": invalid email
+```
+@@starter
+class Email {
+    private final String value;
+
+    Email(String value) {
+        // TODO: validate, throw new IllegalArgumentException("invalid email") if bad
+        this.value = value;
+    }
+
+    String value() { return value; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String s : new String[]{"ada@example.com", "ada.example.com", "@example.com", "ada@"}) {
+            try {
+                Email e = new Email(s);
+                System.out.println("created " + e.value());
+            } catch (IllegalArgumentException ex) {
+                System.out.println("rejected \"" + s + "\": " + ex.getMessage());
+            }
+        }
+    }
+}
+@@solution
+class Email {
+    private final String value;
+
+    Email(String value) {
+        int at = value.indexOf('@');
+        if (at <= 0 || at == value.length() - 1) {
+            throw new IllegalArgumentException("invalid email");
+        }
+        this.value = value;
+    }
+
+    String value() { return value; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String s : new String[]{"ada@example.com", "ada.example.com", "@example.com", "ada@"}) {
+            try {
+                Email e = new Email(s);
+                System.out.println("created " + e.value());
+            } catch (IllegalArgumentException ex) {
+                System.out.println("rejected \"" + s + "\": " + ex.getMessage());
+            }
+        }
+    }
+}
+@@hint
+`indexOf('@')` is -1 when missing, 0 when it is the first character, and `length() - 1` when it is the last.
+
+### 07
+title: equals and hashCode
+level: intermediate
+@@task
+Two `Money` objects with the same amount and currency should be **equal**. Implement `equals` and `hashCode` (use `java.util.Objects.hash`) so that sets and maps treat them as the same value:
+
+```text
+a == b: false
+a.equals(b): true
+a.equals(c): false
+set size: 2
+```
+@@starter
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+
+class Money {
+    private final long cents;
+    private final String currency;
+
+    Money(long cents, String currency) {
+        this.cents = cents;
+        this.currency = currency;
+    }
+
+    // TODO: equals and hashCode
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Money a = new Money(500, "EUR");
+        Money b = new Money(500, "EUR");
+        Money c = new Money(500, "USD");
+        System.out.println("a == b: " + (a == b));
+        System.out.println("a.equals(b): " + a.equals(b));
+        System.out.println("a.equals(c): " + a.equals(c));
+        Set<Money> set = new HashSet<>();
+        set.add(a); set.add(b); set.add(c);
+        System.out.println("set size: " + set.size());
+    }
+}
+@@solution
+import java.util.HashSet;
+import java.util.Objects;
+import java.util.Set;
+
+class Money {
+    private final long cents;
+    private final String currency;
+
+    Money(long cents, String currency) {
+        this.cents = cents;
+        this.currency = currency;
+    }
+
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Money other)) return false;
+        return cents == other.cents && currency.equals(other.currency);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(cents, currency);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Money a = new Money(500, "EUR");
+        Money b = new Money(500, "EUR");
+        Money c = new Money(500, "USD");
+        System.out.println("a == b: " + (a == b));
+        System.out.println("a.equals(b): " + a.equals(b));
+        System.out.println("a.equals(c): " + a.equals(c));
+        Set<Money> set = new HashSet<>();
+        set.add(a); set.add(b); set.add(c);
+        System.out.println("set size: " + set.size());
+    }
+}
+@@hint
+`equals` takes an `Object`. `if (!(o instanceof Money other)) return false;` checks the type and gives you a typed variable. Equal objects **must** have equal hash codes.
+
+### 08
+title: An immutable class
+level: intermediate
+@@task
+Make `Temperature` immutable: `final` fields, no setters, and "changing" methods return a **new** object. Complete `plus` and `toFahrenheit`:
+
+```text
+t1 = 20.0 C
+t2 = 25.5 C
+t1 is still 20.0 C
+t2 in Fahrenheit = 77.9 F
+```
+@@starter
+final class Temperature {
+    private final double celsius;
+
+    Temperature(double celsius) { this.celsius = celsius; }
+
+    Temperature plus(double delta) {
+        return this; // TODO: return a new Temperature
+    }
+
+    String toFahrenheit() {
+        return ""; // TODO: formatted with one decimal and " F"
+    }
+
+    @Override
+    public String toString() { return String.format("%.1f C", celsius); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Temperature t1 = new Temperature(20);
+        Temperature t2 = t1.plus(5.5);
+        System.out.println("t1 = " + t1);
+        System.out.println("t2 = " + t2);
+        System.out.println("t1 is still " + t1);
+        System.out.println("t2 in Fahrenheit = " + t2.toFahrenheit());
+    }
+}
+@@solution
+final class Temperature {
+    private final double celsius;
+
+    Temperature(double celsius) { this.celsius = celsius; }
+
+    Temperature plus(double delta) {
+        return new Temperature(celsius + delta);
+    }
+
+    String toFahrenheit() {
+        return String.format("%.1f F", celsius * 9 / 5 + 32);
+    }
+
+    @Override
+    public String toString() { return String.format("%.1f C", celsius); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Temperature t1 = new Temperature(20);
+        Temperature t2 = t1.plus(5.5);
+        System.out.println("t1 = " + t1);
+        System.out.println("t2 = " + t2);
+        System.out.println("t1 is still " + t1);
+        System.out.println("t2 in Fahrenheit = " + t2.toFahrenheit());
+    }
+}
+@@hint
+Immutable objects are safe to share between threads and as map keys. `String` works the same way: `toUpperCase()` returns a new string.
+
+### 09
+title: A stack class
+level: intermediate
+@@task
+Implement a stack of `int` backed by an array that **grows** when full (double the capacity). Hide the array from callers:
+
+```text
+push 1..10
+size 10, capacity 16
+pop: 10 9 8
+peek: 7
+size 7
+```
+@@starter
+import java.util.Arrays;
+
+class IntStack {
+    private int[] data = new int[4];
+    private int size = 0;
+
+    void push(int value) {
+        // TODO: grow with Arrays.copyOf when full
+    }
+
+    int pop() {
+        return 0; // TODO: throw IllegalStateException if empty
+    }
+
+    int peek() {
+        return 0; // TODO
+    }
+
+    int size() { return size; }
+    int capacity() { return data.length; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        IntStack s = new IntStack();
+        for (int i = 1; i <= 10; i++) s.push(i);
+        System.out.println("push 1..10");
+        System.out.println("size " + s.size() + ", capacity " + s.capacity());
+        System.out.println("pop: " + s.pop() + " " + s.pop() + " " + s.pop());
+        System.out.println("peek: " + s.peek());
+        System.out.println("size " + s.size());
+    }
+}
+@@solution
+import java.util.Arrays;
+
+class IntStack {
+    private int[] data = new int[4];
+    private int size = 0;
+
+    void push(int value) {
+        if (size == data.length) data = Arrays.copyOf(data, data.length * 2);
+        data[size++] = value;
+    }
+
+    int pop() {
+        if (size == 0) throw new IllegalStateException("stack is empty");
+        return data[--size];
+    }
+
+    int peek() {
+        if (size == 0) throw new IllegalStateException("stack is empty");
+        return data[size - 1];
+    }
+
+    int size() { return size; }
+    int capacity() { return data.length; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        IntStack s = new IntStack();
+        for (int i = 1; i <= 10; i++) s.push(i);
+        System.out.println("push 1..10");
+        System.out.println("size " + s.size() + ", capacity " + s.capacity());
+        System.out.println("pop: " + s.pop() + " " + s.pop() + " " + s.pop());
+        System.out.println("peek: " + s.peek());
+        System.out.println("size " + s.size());
+    }
+}
+@@hint
+`data[size++] = value` stores at the next free slot and then increments; `data[--size]` decrements first and then reads.
+
+### 10
+title: Fraction arithmetic
+level: intermediate
+@@task
+Implement an immutable `Fraction` that always stores itself in lowest terms with a positive denominator. Use the greatest common divisor (Euclid: `gcd(a, b) = b == 0 ? a : gcd(b, a % b)`):
+
+```text
+1/2 + 1/3 = 5/6
+3/4 * 2/9 = 1/6
+2/-8 = -1/4
+6/3 = 2
+```
+@@starter
+class Fraction {
+    private final long num;
+    private final long den;
+
+    Fraction(long num, long den) {
+        if (den == 0) throw new ArithmeticException("zero denominator");
+        // TODO: reduce by gcd, make the denominator positive
+        this.num = num;
+        this.den = den;
+    }
+
+    static long gcd(long a, long b) { return b == 0 ? Math.abs(a) : gcd(b, a % b); }
+
+    Fraction plus(Fraction o)  { return this; } // TODO
+    Fraction times(Fraction o) { return this; } // TODO
+
+    @Override
+    public String toString() { return den == 1 ? String.valueOf(num) : num + "/" + den; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("1/2 + 1/3 = " + new Fraction(1, 2).plus(new Fraction(1, 3)));
+        System.out.println("3/4 * 2/9 = " + new Fraction(3, 4).times(new Fraction(2, 9)));
+        System.out.println("2/-8 = " + new Fraction(2, -8));
+        System.out.println("6/3 = " + new Fraction(6, 3));
+    }
+}
+@@solution
+class Fraction {
+    private final long num;
+    private final long den;
+
+    Fraction(long num, long den) {
+        if (den == 0) throw new ArithmeticException("zero denominator");
+        long g = gcd(num, den);
+        if (den < 0) g = -g;
+        this.num = num / g;
+        this.den = den / g;
+    }
+
+    static long gcd(long a, long b) { return b == 0 ? Math.abs(a) : gcd(b, a % b); }
+
+    Fraction plus(Fraction o)  { return new Fraction(num * o.den + o.num * den, den * o.den); }
+    Fraction times(Fraction o) { return new Fraction(num * o.num, den * o.den); }
+
+    @Override
+    public String toString() { return den == 1 ? String.valueOf(num) : num + "/" + den; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("1/2 + 1/3 = " + new Fraction(1, 2).plus(new Fraction(1, 3)));
+        System.out.println("3/4 * 2/9 = " + new Fraction(3, 4).times(new Fraction(2, 9)));
+        System.out.println("2/-8 = " + new Fraction(2, -8));
+        System.out.println("6/3 = " + new Fraction(6, 3));
+    }
+}
+@@hint
+Divide both parts by their gcd. If the denominator is negative, divide by the negative gcd so both signs flip.
+
+### 11
+title: Time of day with wrap-around
+level: intermediate
+@@task
+`Clock` stores minutes since midnight in one field. `plusMinutes` must wrap around past midnight in both directions:
+
+```text
+09:30 + 45 = 10:15
+23:50 + 20 = 00:10
+00:05 - 10 = 23:55
+12:00 + 1440 = 12:00
+```
+@@starter
+class Clock {
+    private final int minutes; // 0..1439
+
+    Clock(int hours, int minutes) {
+        this.minutes = 0; // TODO
+    }
+
+    private Clock(int totalMinutes) {
+        this.minutes = 0; // TODO: normalise into 0..1439 (Math.floorMod)
+    }
+
+    Clock plusMinutes(int delta) { return this; } // TODO
+
+    @Override
+    public String toString() { return String.format("%02d:%02d", minutes / 60, minutes % 60); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("09:30 + 45 = " + new Clock(9, 30).plusMinutes(45));
+        System.out.println("23:50 + 20 = " + new Clock(23, 50).plusMinutes(20));
+        System.out.println("00:05 - 10 = " + new Clock(0, 5).plusMinutes(-10));
+        System.out.println("12:00 + 1440 = " + new Clock(12, 0).plusMinutes(1440));
+    }
+}
+@@solution
+class Clock {
+    private final int minutes; // 0..1439
+
+    Clock(int hours, int minutes) {
+        this(hours * 60 + minutes);
+    }
+
+    private Clock(int totalMinutes) {
+        this.minutes = Math.floorMod(totalMinutes, 24 * 60);
+    }
+
+    Clock plusMinutes(int delta) { return new Clock(minutes + delta); }
+
+    @Override
+    public String toString() { return String.format("%02d:%02d", minutes / 60, minutes % 60); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("09:30 + 45 = " + new Clock(9, 30).plusMinutes(45));
+        System.out.println("23:50 + 20 = " + new Clock(23, 50).plusMinutes(20));
+        System.out.println("00:05 - 10 = " + new Clock(0, 5).plusMinutes(-10));
+        System.out.println("12:00 + 1440 = " + new Clock(12, 0).plusMinutes(1440));
+    }
+}
+@@hint
+`-5 % 1440` is `-5` in Java, but `Math.floorMod(-5, 1440)` is `1435`, which is what wrap-around needs.
+
+### 12
+title: Defensive copies
+level: advanced
+@@task
+`Team` keeps a list of members. A caller that keeps a reference to the list it passed in (or to the one returned by `members()`) must not be able to change the team. Fix the class with copies:
+
+```text
+team: [Ada, Linus]
+after outside changes: [Ada, Linus]
+members() is read-only: true
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+class Team {
+    private final List<String> members;
+
+    Team(List<String> members) {
+        this.members = members; // TODO: copy
+    }
+
+    List<String> members() {
+        return members; // TODO: read-only view or copy
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> input = new ArrayList<>(List.of("Ada", "Linus"));
+        Team team = new Team(input);
+        System.out.println("team: " + team.members());
+        input.add("Mallory");
+        boolean readOnly;
+        try {
+            team.members().add("Eve");
+            readOnly = false;
+        } catch (UnsupportedOperationException e) {
+            readOnly = true;
+        }
+        System.out.println("after outside changes: " + team.members());
+        System.out.println("members() is read-only: " + readOnly);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+class Team {
+    private final List<String> members;
+
+    Team(List<String> members) {
+        this.members = List.copyOf(members);
+    }
+
+    List<String> members() {
+        return members;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> input = new ArrayList<>(List.of("Ada", "Linus"));
+        Team team = new Team(input);
+        System.out.println("team: " + team.members());
+        input.add("Mallory");
+        boolean readOnly;
+        try {
+            team.members().add("Eve");
+            readOnly = false;
+        } catch (UnsupportedOperationException e) {
+            readOnly = true;
+        }
+        System.out.println("after outside changes: " + team.members());
+        System.out.println("members() is read-only: " + readOnly);
+    }
+}
+@@hint
+`List.copyOf(list)` makes an unmodifiable copy. Once the field is unmodifiable, returning it directly is safe.
+@@explain
+`final` only stops the field from pointing to another list; it does not stop the list itself from changing. Copying on the way in and exposing an unmodifiable list on the way out keeps the object in control of its own state.
+
+### 13
+title: Static factory methods
+level: advanced
+@@task
+Instead of public constructors, offer named factory methods that make intent clear: `Duration.ofMinutes`, `ofHours`, and `parse("1h30m")`. Keep the constructor `private`:
+
+```text
+90 minutes
+120 minutes
+90 minutes
+45 minutes
+```
+@@starter
+class Duration {
+    private final int minutes;
+
+    private Duration(int minutes) { this.minutes = minutes; }
+
+    static Duration ofMinutes(int m) { return null; } // TODO
+    static Duration ofHours(int h)   { return null; } // TODO
+
+    // accepts "1h30m", "2h", "45m"
+    static Duration parse(String text) {
+        return null; // TODO
+    }
+
+    @Override
+    public String toString() { return minutes + " minutes"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Duration.ofMinutes(90));
+        System.out.println(Duration.ofHours(2));
+        System.out.println(Duration.parse("1h30m"));
+        System.out.println(Duration.parse("45m"));
+    }
+}
+@@solution
+class Duration {
+    private final int minutes;
+
+    private Duration(int minutes) { this.minutes = minutes; }
+
+    static Duration ofMinutes(int m) { return new Duration(m); }
+    static Duration ofHours(int h)   { return new Duration(h * 60); }
+
+    // accepts "1h30m", "2h", "45m"
+    static Duration parse(String text) {
+        int total = 0;
+        int h = text.indexOf('h');
+        if (h >= 0) {
+            total += Integer.parseInt(text.substring(0, h)) * 60;
+            text = text.substring(h + 1);
+        }
+        if (text.endsWith("m")) {
+            total += Integer.parseInt(text.substring(0, text.length() - 1));
+        }
+        return new Duration(total);
+    }
+
+    @Override
+    public String toString() { return minutes + " minutes"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(Duration.ofMinutes(90));
+        System.out.println(Duration.ofHours(2));
+        System.out.println(Duration.parse("1h30m"));
+        System.out.println(Duration.parse("45m"));
+    }
+}
+@@hint
+Split on the `h`: the part before it is hours; whatever remains, minus the trailing `m`, is minutes.
+
+### 14
+title: A builder
+level: advanced
+@@task
+Objects with many optional fields are awkward to construct. Write a nested static `Builder` for `HttpRequest` so code reads fluently. Defaults: method `GET`, timeout 30 s, no headers.
+
+```text
+GET https://api.example.com/users timeout=30s headers={}
+POST https://api.example.com/orders timeout=5s headers={Accept=application/json, X-Trace=abc}
+```
+@@starter
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+class HttpRequest {
+    private final String method;
+    private final String url;
+    private final int timeoutSeconds;
+    private final Map<String, String> headers;
+
+    private HttpRequest(Builder b) {
+        this.method = b.method;
+        this.url = b.url;
+        this.timeoutSeconds = b.timeoutSeconds;
+        this.headers = Map.copyOf(b.headers);
+    }
+
+    static Builder builder(String url) { return new Builder(url); }
+
+    static class Builder {
+        private String method = "GET";
+        private final String url;
+        private int timeoutSeconds = 30;
+        private final Map<String, String> headers = new LinkedHashMap<>();
+
+        Builder(String url) { this.url = url; }
+
+        // TODO: method(String), timeout(int), header(String, String) returning this
+        HttpRequest build() { return new HttpRequest(this); }
+    }
+
+    @Override
+    public String toString() {
+        return method + " " + url + " timeout=" + timeoutSeconds + "s headers=" + new java.util.TreeMap<>(headers);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(HttpRequest.builder("https://api.example.com/users").build());
+        // System.out.println(HttpRequest.builder("https://api.example.com/orders")
+        //         .method("POST").timeout(5).header("X-Trace", "abc").header("Accept", "application/json").build());
+    }
+}
+@@solution
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+class HttpRequest {
+    private final String method;
+    private final String url;
+    private final int timeoutSeconds;
+    private final Map<String, String> headers;
+
+    private HttpRequest(Builder b) {
+        this.method = b.method;
+        this.url = b.url;
+        this.timeoutSeconds = b.timeoutSeconds;
+        this.headers = Map.copyOf(b.headers);
+    }
+
+    static Builder builder(String url) { return new Builder(url); }
+
+    static class Builder {
+        private String method = "GET";
+        private final String url;
+        private int timeoutSeconds = 30;
+        private final Map<String, String> headers = new LinkedHashMap<>();
+
+        Builder(String url) { this.url = url; }
+
+        Builder method(String method) { this.method = method; return this; }
+        Builder timeout(int seconds) { this.timeoutSeconds = seconds; return this; }
+        Builder header(String name, String value) { headers.put(name, value); return this; }
+        HttpRequest build() { return new HttpRequest(this); }
+    }
+
+    @Override
+    public String toString() {
+        return method + " " + url + " timeout=" + timeoutSeconds + "s headers=" + new java.util.TreeMap<>(headers);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(HttpRequest.builder("https://api.example.com/users").build());
+        System.out.println(HttpRequest.builder("https://api.example.com/orders")
+                .method("POST").timeout(5).header("X-Trace", "abc").header("Accept", "application/json").build());
+    }
+}
+@@hint
+Each builder method sets one field and returns `this`, which is what makes chaining possible.
+
+### 15
+title: Inventory item with rules
+level: intermediate
+@@task
+An `Item` tracks stock. `remove` must refuse to go below zero, `add` must refuse non-positive amounts, and `isLow()` reports stock under the reorder level. Print the log:
+
+```text
+Widget: stock 10
+removed 4 -> 6
+remove 9 refused: only 6 in stock
+added 20 -> 26
+removed 23 -> 3
+Widget low on stock: true
+```
+@@starter
+class Item {
+    private final String name;
+    private final int reorderLevel;
+    private int stock;
+
+    Item(String name, int stock, int reorderLevel) {
+        this.name = name;
+        this.stock = stock;
+        this.reorderLevel = reorderLevel;
+    }
+
+    String add(int qty) { return ""; }    // TODO: "added 20 -> 26"
+    String remove(int qty) { return ""; } // TODO: "removed 4 -> 6" or "remove 9 refused: only 6 in stock"
+    boolean isLow() { return false; }     // TODO
+    String name() { return name; }
+    int stock() { return stock; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Item w = new Item("Widget", 10, 5);
+        System.out.println(w.name() + ": stock " + w.stock());
+        System.out.println(w.remove(4));
+        System.out.println(w.remove(9));
+        System.out.println(w.add(20));
+        System.out.println(w.remove(23));
+        System.out.println(w.name() + " low on stock: " + w.isLow());
+    }
+}
+@@solution
+class Item {
+    private final String name;
+    private final int reorderLevel;
+    private int stock;
+
+    Item(String name, int stock, int reorderLevel) {
+        this.name = name;
+        this.stock = stock;
+        this.reorderLevel = reorderLevel;
+    }
+
+    String add(int qty) {
+        if (qty <= 0) return "add " + qty + " refused: quantity must be positive";
+        stock += qty;
+        return "added " + qty + " -> " + stock;
+    }
+
+    String remove(int qty) {
+        if (qty <= 0) return "remove " + qty + " refused: quantity must be positive";
+        if (qty > stock) return "remove " + qty + " refused: only " + stock + " in stock";
+        stock -= qty;
+        return "removed " + qty + " -> " + stock;
+    }
+
+    boolean isLow() { return stock < reorderLevel; }
+    String name() { return name; }
+    int stock() { return stock; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Item w = new Item("Widget", 10, 5);
+        System.out.println(w.name() + ": stock " + w.stock());
+        System.out.println(w.remove(4));
+        System.out.println(w.remove(9));
+        System.out.println(w.add(20));
+        System.out.println(w.remove(23));
+        System.out.println(w.name() + " low on stock: " + w.isLow());
+    }
+}
+@@hint
+Check the refusal conditions first and return early; only change `stock` when the operation is allowed.
+
+### 16
+title: Objects working together
+level: intermediate
+@@task
+A `Library` holds `Book`s; members borrow and return them. A book can only be lent to one member at a time:
+
+```text
+Ada borrows Dune: ok
+Linus borrows Dune: already lent to Ada
+Linus borrows Neuromancer: ok
+Ada returns Dune: ok
+Linus borrows Dune: ok
+available: []
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+class Book {
+    final String title;
+    String borrower; // null when available
+
+    Book(String title) { this.title = title; }
+}
+
+class Library {
+    private final List<Book> books = new ArrayList<>();
+
+    void add(Book b) { books.add(b); }
+
+    private Book find(String title) {
+        for (Book b : books) if (b.title.equals(title)) return b;
+        throw new IllegalArgumentException("no such book: " + title);
+    }
+
+    String borrow(String member, String title) {
+        return ""; // TODO
+    }
+
+    String giveBack(String member, String title) {
+        return ""; // TODO: only the borrower can return it
+    }
+
+    List<String> available() {
+        return List.of(); // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Library lib = new Library();
+        lib.add(new Book("Dune"));
+        lib.add(new Book("Neuromancer"));
+        System.out.println("Ada borrows Dune: " + lib.borrow("Ada", "Dune"));
+        System.out.println("Linus borrows Dune: " + lib.borrow("Linus", "Dune"));
+        System.out.println("Linus borrows Neuromancer: " + lib.borrow("Linus", "Neuromancer"));
+        System.out.println("Ada returns Dune: " + lib.giveBack("Ada", "Dune"));
+        System.out.println("Linus borrows Dune: " + lib.borrow("Linus", "Dune"));
+        System.out.println("available: " + lib.available());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+class Book {
+    final String title;
+    String borrower; // null when available
+
+    Book(String title) { this.title = title; }
+}
+
+class Library {
+    private final List<Book> books = new ArrayList<>();
+
+    void add(Book b) { books.add(b); }
+
+    private Book find(String title) {
+        for (Book b : books) if (b.title.equals(title)) return b;
+        throw new IllegalArgumentException("no such book: " + title);
+    }
+
+    String borrow(String member, String title) {
+        Book b = find(title);
+        if (b.borrower != null) return "already lent to " + b.borrower;
+        b.borrower = member;
+        return "ok";
+    }
+
+    String giveBack(String member, String title) {
+        Book b = find(title);
+        if (!member.equals(b.borrower)) return "not borrowed by " + member;
+        b.borrower = null;
+        return "ok";
+    }
+
+    List<String> available() {
+        List<String> result = new ArrayList<>();
+        for (Book b : books) if (b.borrower == null) result.add(b.title);
+        return result;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Library lib = new Library();
+        lib.add(new Book("Dune"));
+        lib.add(new Book("Neuromancer"));
+        System.out.println("Ada borrows Dune: " + lib.borrow("Ada", "Dune"));
+        System.out.println("Linus borrows Dune: " + lib.borrow("Linus", "Dune"));
+        System.out.println("Linus borrows Neuromancer: " + lib.borrow("Linus", "Neuromancer"));
+        System.out.println("Ada returns Dune: " + lib.giveBack("Ada", "Dune"));
+        System.out.println("Linus borrows Dune: " + lib.borrow("Linus", "Dune"));
+        System.out.println("available: " + lib.available());
+    }
+}
+@@hint
+Write `member.equals(b.borrower)` rather than `b.borrower.equals(member)`: the borrower may be `null`, and calling a method on `null` throws `NullPointerException`.
+
+### 17
+title: Vector maths
+level: advanced
+@@task
+Implement an immutable 2D vector with `plus`, `scale`, `dot`, `length` and `normalized`. Print with two decimals:
+
+```text
+a = (3.00, 4.00), |a| = 5.00
+a + b = (4.00, 2.00)
+2a = (6.00, 8.00)
+a . b = -5.00
+unit a = (0.60, 0.80)
+```
+@@starter
+final class Vec {
+    final double x, y;
+    Vec(double x, double y) { this.x = x; this.y = y; }
+
+    Vec plus(Vec o)      { return this; } // TODO
+    Vec scale(double k)  { return this; } // TODO
+    double dot(Vec o)    { return 0; }    // TODO
+    double length()      { return 0; }    // TODO
+    Vec normalized()     { return this; } // TODO
+
+    @Override
+    public String toString() { return String.format("(%.2f, %.2f)", x, y); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Vec a = new Vec(3, 4), b = new Vec(1, -2);
+        System.out.printf("a = %s, |a| = %.2f%n", a, a.length());
+        System.out.println("a + b = " + a.plus(b));
+        System.out.println("2a = " + a.scale(2));
+        System.out.printf("a . b = %.2f%n", a.dot(b));
+        System.out.println("unit a = " + a.normalized());
+    }
+}
+@@solution
+final class Vec {
+    final double x, y;
+    Vec(double x, double y) { this.x = x; this.y = y; }
+
+    Vec plus(Vec o)      { return new Vec(x + o.x, y + o.y); }
+    Vec scale(double k)  { return new Vec(x * k, y * k); }
+    double dot(Vec o)    { return x * o.x + y * o.y; }
+    double length()      { return Math.sqrt(dot(this)); }
+    Vec normalized()     { return scale(1 / length()); }
+
+    @Override
+    public String toString() { return String.format("(%.2f, %.2f)", x, y); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Vec a = new Vec(3, 4), b = new Vec(1, -2);
+        System.out.printf("a = %s, |a| = %.2f%n", a, a.length());
+        System.out.println("a + b = " + a.plus(b));
+        System.out.println("2a = " + a.scale(2));
+        System.out.printf("a . b = %.2f%n", a.dot(b));
+        System.out.println("unit a = " + a.normalized());
+    }
+}
+@@hint
+Reuse methods: the length is the square root of the vector's dot product with itself, and normalising is scaling by `1 / length`.
+
+### 18
+title: A shopping cart
+level: advanced
+@@task
+Build a `Cart` of `Line`s (product name, unit price in cents, quantity). Adding the same product again increases the quantity. Removing a quantity down to 0 removes the line. Print totals in euros:
+
+```text
+Apple x3 @ 0.40 = 1.20
+Bread x1 @ 2.95 = 2.95
+Milk x2 @ 1.15 = 2.30
+total: 6.45 EUR (6 items)
+after removing 2 apples and 1 bread:
+Apple x1 @ 0.40 = 0.40
+Milk x2 @ 1.15 = 2.30
+total: 2.70 EUR (3 items)
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+class Line {
+    final String product;
+    final long unitCents;
+    int qty;
+    Line(String product, long unitCents, int qty) { this.product = product; this.unitCents = unitCents; this.qty = qty; }
+    long totalCents() { return unitCents * qty; }
+}
+
+class Cart {
+    private final List<Line> lines = new ArrayList<>();
+
+    void add(String product, long unitCents, int qty) {
+        // TODO: merge with an existing line for the same product
+    }
+
+    void remove(String product, int qty) {
+        // TODO: decrease, delete the line at 0
+    }
+
+    long totalCents() { return 0; } // TODO
+    int itemCount() { return 0; }   // TODO
+
+    void print() {
+        for (Line l : lines) {
+            System.out.printf("%s x%d @ %.2f = %.2f%n", l.product, l.qty, l.unitCents / 100.0, l.totalCents() / 100.0);
+        }
+        System.out.printf("total: %.2f EUR (%d items)%n", totalCents() / 100.0, itemCount());
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Cart c = new Cart();
+        c.add("Apple", 40, 2);
+        c.add("Bread", 295, 1);
+        c.add("Milk", 115, 2);
+        c.add("Apple", 40, 1);
+        c.print();
+        System.out.println("after removing 2 apples and 1 bread:");
+        c.remove("Apple", 2);
+        c.remove("Bread", 1);
+        c.print();
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+class Line {
+    final String product;
+    final long unitCents;
+    int qty;
+    Line(String product, long unitCents, int qty) { this.product = product; this.unitCents = unitCents; this.qty = qty; }
+    long totalCents() { return unitCents * qty; }
+}
+
+class Cart {
+    private final List<Line> lines = new ArrayList<>();
+
+    void add(String product, long unitCents, int qty) {
+        for (Line l : lines) {
+            if (l.product.equals(product)) { l.qty += qty; return; }
+        }
+        lines.add(new Line(product, unitCents, qty));
+    }
+
+    void remove(String product, int qty) {
+        for (int i = 0; i < lines.size(); i++) {
+            Line l = lines.get(i);
+            if (l.product.equals(product)) {
+                l.qty -= qty;
+                if (l.qty <= 0) lines.remove(i);
+                return;
+            }
+        }
+    }
+
+    long totalCents() {
+        long t = 0;
+        for (Line l : lines) t += l.totalCents();
+        return t;
+    }
+
+    int itemCount() {
+        int n = 0;
+        for (Line l : lines) n += l.qty;
+        return n;
+    }
+
+    void print() {
+        for (Line l : lines) {
+            System.out.printf("%s x%d @ %.2f = %.2f%n", l.product, l.qty, l.unitCents / 100.0, l.totalCents() / 100.0);
+        }
+        System.out.printf("total: %.2f EUR (%d items)%n", totalCents() / 100.0, itemCount());
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Cart c = new Cart();
+        c.add("Apple", 40, 2);
+        c.add("Bread", 295, 1);
+        c.add("Milk", 115, 2);
+        c.add("Apple", 40, 1);
+        c.print();
+        System.out.println("after removing 2 apples and 1 bread:");
+        c.remove("Apple", 2);
+        c.remove("Bread", 1);
+        c.print();
+    }
+}
+@@hint
+Storing money as whole cents in a `long` avoids floating-point rounding errors; convert to euros only when printing.
+
+### 19
+title: Matrix class
+level: challenge
+@@task
+Write an immutable `Matrix` with `times(Matrix)` (matrix multiplication, rejecting incompatible sizes) and `identity(n)`. Use a defensive copy of the input array:
+
+```text
+A x B =
+[19, 22]
+[43, 50]
+A x I = A? true
+rejected: cannot multiply 2x2 by 3x1
+```
+@@starter
+import java.util.Arrays;
+
+final class Matrix {
+    private final int[][] m;
+
+    Matrix(int[][] values) {
+        this.m = values; // TODO: deep copy
+    }
+
+    static Matrix identity(int n) {
+        return null; // TODO
+    }
+
+    Matrix times(Matrix o) {
+        return this; // TODO
+    }
+
+    boolean sameAs(Matrix o) { return Arrays.deepEquals(m, o.m); }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        for (int[] row : m) sb.append(Arrays.toString(row)).append('\n');
+        return sb.toString().trim();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Matrix a = new Matrix(new int[][]{{1, 2}, {3, 4}});
+        Matrix b = new Matrix(new int[][]{{5, 6}, {7, 8}});
+        System.out.println("A x B =\n" + a.times(b));
+        System.out.println("A x I = A? " + a.times(Matrix.identity(2)).sameAs(a));
+        try {
+            a.times(new Matrix(new int[][]{{1}, {2}, {3}}));
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+@@solution
+import java.util.Arrays;
+
+final class Matrix {
+    private final int[][] m;
+
+    Matrix(int[][] values) {
+        this.m = new int[values.length][];
+        for (int i = 0; i < values.length; i++) this.m[i] = values[i].clone();
+    }
+
+    static Matrix identity(int n) {
+        int[][] v = new int[n][n];
+        for (int i = 0; i < n; i++) v[i][i] = 1;
+        return new Matrix(v);
+    }
+
+    Matrix times(Matrix o) {
+        int rows = m.length, inner = m[0].length, cols = o.m[0].length;
+        if (inner != o.m.length) {
+            throw new IllegalArgumentException("cannot multiply " + rows + "x" + inner + " by " + o.m.length + "x" + cols);
+        }
+        int[][] r = new int[rows][cols];
+        for (int i = 0; i < rows; i++)
+            for (int j = 0; j < cols; j++)
+                for (int k = 0; k < inner; k++)
+                    r[i][j] += m[i][k] * o.m[k][j];
+        return new Matrix(r);
+    }
+
+    boolean sameAs(Matrix o) { return Arrays.deepEquals(m, o.m); }
+
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+        for (int[] row : m) sb.append(Arrays.toString(row)).append('\n');
+        return sb.toString().trim();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Matrix a = new Matrix(new int[][]{{1, 2}, {3, 4}});
+        Matrix b = new Matrix(new int[][]{{5, 6}, {7, 8}});
+        System.out.println("A x B =\n" + a.times(b));
+        System.out.println("A x I = A? " + a.times(Matrix.identity(2)).sameAs(a));
+        try {
+            a.times(new Matrix(new int[][]{{1}, {2}, {3}}));
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+@@hint
+Element `r[i][j]` is the dot product of row `i` of the first matrix and column `j` of the second. A 2D array is an array of arrays, so `values.clone()` alone would share the rows.
+
+### 20
+title: Bank with transfers and history
+level: challenge
+@@task
+Combine everything: a `Bank` holds accounts by id; `transfer(from, to, cents)` must be all-or-nothing and record a history entry for each successful transfer. Refuse unknown accounts, non-positive amounts, transfers to the same account and insufficient funds:
+
+```text
+transfer A->B 300: ok
+transfer B->C 1000: insufficient funds in B
+transfer A->A 10: same account
+transfer A->X 10: unknown account X
+transfer C->A 50: ok
+balances: A=750 B=300 C=150
+history: [A->B 300, C->A 50]
+total money in bank: 1200
+```
+@@starter
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+class Bank {
+    private final Map<String, Long> balances = new LinkedHashMap<>();
+    private final List<String> history = new ArrayList<>();
+
+    void open(String id, long initial) { balances.put(id, initial); }
+
+    String transfer(String from, String to, long cents) {
+        return ""; // TODO: validate, then move the money, then record history
+    }
+
+    String balances() {
+        StringBuilder sb = new StringBuilder();
+        for (var e : balances.entrySet()) sb.append(sb.length() == 0 ? "" : " ").append(e.getKey()).append('=').append(e.getValue());
+        return sb.toString();
+    }
+
+    List<String> history() { return List.copyOf(history); }
+
+    long total() {
+        long t = 0;
+        for (long b : balances.values()) t += b;
+        return t;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Bank bank = new Bank();
+        bank.open("A", 1000);
+        bank.open("B", 0);
+        bank.open("C", 200);
+        String[][] ops = {{"A", "B", "300"}, {"B", "C", "1000"}, {"A", "A", "10"}, {"A", "X", "10"}, {"C", "A", "50"}};
+        for (String[] op : ops) {
+            System.out.println("transfer " + op[0] + "->" + op[1] + " " + op[2] + ": " + bank.transfer(op[0], op[1], Long.parseLong(op[2])));
+        }
+        System.out.println("balances: " + bank.balances());
+        System.out.println("history: " + bank.history());
+        System.out.println("total money in bank: " + bank.total());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+class Bank {
+    private final Map<String, Long> balances = new LinkedHashMap<>();
+    private final List<String> history = new ArrayList<>();
+
+    void open(String id, long initial) { balances.put(id, initial); }
+
+    String transfer(String from, String to, long cents) {
+        if (!balances.containsKey(from)) return "unknown account " + from;
+        if (!balances.containsKey(to)) return "unknown account " + to;
+        if (from.equals(to)) return "same account";
+        if (cents <= 0) return "amount must be positive";
+        if (balances.get(from) < cents) return "insufficient funds in " + from;
+        balances.put(from, balances.get(from) - cents);
+        balances.put(to, balances.get(to) + cents);
+        history.add(from + "->" + to + " " + cents);
+        return "ok";
+    }
+
+    String balances() {
+        StringBuilder sb = new StringBuilder();
+        for (var e : balances.entrySet()) sb.append(sb.length() == 0 ? "" : " ").append(e.getKey()).append('=').append(e.getValue());
+        return sb.toString();
+    }
+
+    List<String> history() { return List.copyOf(history); }
+
+    long total() {
+        long t = 0;
+        for (long b : balances.values()) t += b;
+        return t;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Bank bank = new Bank();
+        bank.open("A", 1000);
+        bank.open("B", 0);
+        bank.open("C", 200);
+        String[][] ops = {{"A", "B", "300"}, {"B", "C", "1000"}, {"A", "A", "10"}, {"A", "X", "10"}, {"C", "A", "50"}};
+        for (String[] op : ops) {
+            System.out.println("transfer " + op[0] + "->" + op[1] + " " + op[2] + ": " + bank.transfer(op[0], op[1], Long.parseLong(op[2])));
+        }
+        System.out.println("balances: " + bank.balances());
+        System.out.println("history: " + bank.history());
+        System.out.println("total money in bank: " + bank.total());
+    }
+}
+@@hint
+Do **all** validation before changing anything: that is what makes the transfer all-or-nothing. The total amount of money must never change.
+@@explain
+"Validate everything, then mutate" is the in-memory version of a database transaction (Module 19). The final invariant check, that the total is unchanged, is a cheap way to catch bugs in money-moving code.

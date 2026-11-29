@@ -1,0 +1,235 @@
+### p01
+title: Generate and run your first Boot app
+level: beginner
+@@task
+Create a Spring Boot project from Spring Initializr (the official project generator at start.spring.io) from the Codespace terminal, run it, and see it answer on port 8080.
+@@steps
+1. In the terminal: `curl https://start.spring.io/starter.zip -d type=maven-project -d javaVersion=25 -d groupId=dev.javazero -d artifactId=hello -d dependencies=web,actuator -o hello.zip && unzip hello.zip -d hello && cd hello`
+2. Run `./mvnw spring-boot:run`. Maven (the build tool) downloads dependencies the first time; that takes a minute.
+3. When the log says `Tomcat started on port 8080`, open the **Ports** tab in Codespaces and click the globe next to 8080, or run `curl localhost:8080/actuator/health` in a second terminal.
+4. Stop the app with Ctrl+C.
+@@accept
+- [ ] `curl localhost:8080/actuator/health` prints `{"status":"UP"}`
+- [ ] You can point at the `@SpringBootApplication` class and the `pom.xml` and say what each one does
+@@hint
+Leaving out `-d bootVersion=...` gives you Initializr's current default Spring Boot version, which is what you want. Browse `https://start.spring.io/dependencies` for the list of dependency ids.
+@@solution
+`@SpringBootApplication` combines three annotations: `@Configuration` (this class may declare beans), `@EnableAutoConfiguration` (Boot configures things based on the jars on the classpath, for example an embedded Tomcat because `spring-boot-starter-webmvc` is there) and `@ComponentScan` (find `@Component` classes in this package and below). `SpringApplication.run(...)` creates the application context, the container that builds and wires every bean.
+
+The `pom.xml` inherits from `spring-boot-starter-parent`, which pins compatible versions of hundreds of libraries, so starters are listed without versions.
+
+### p02
+title: Your first controller
+level: beginner
+@@task
+Add a `GreetingController` with `GET /hello?name=Ada` returning `Hello, Ada!`, defaulting to `World` when `name` is missing.
+@@steps
+1. Create `src/main/java/dev/javazero/hello/GreetingController.java`.
+2. Annotate it with `@RestController`, add a method with `@GetMapping("/hello")` and a `@RequestParam(defaultValue = "World") String name` parameter.
+3. Restart and call `curl 'localhost:8080/hello?name=Ada'`.
+@@accept
+- [ ] `/hello` returns `Hello, World!`
+- [ ] `/hello?name=Ada` returns `Hello, Ada!`
+@@solution
+```java
+package dev.javazero.hello;
+
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+class GreetingController {
+    @GetMapping("/hello")
+    String hello(@RequestParam(defaultValue = "World") String name) {
+        return "Hello, " + name + "!";
+    }
+}
+```
+The controller lives in the same package as the application class (or below), so component scanning finds it.
+
+### p03
+title: Constructor injection
+level: beginner
+@@task
+Move the greeting logic into a `GreetingService` bean and inject it into the controller through the constructor. Then write a plain unit test for the service that needs no Spring at all.
+@@steps
+1. Create `GreetingService` annotated with `@Service`, with `String greet(String name)`.
+2. Give the controller a `private final GreetingService service;` field and a constructor taking it. No `@Autowired` needed with a single constructor.
+3. In `src/test/java`, write a JUnit test that does `new GreetingService().greet("Ada")`.
+4. Run `./mvnw test`.
+@@accept
+- [ ] The controller has no `new GreetingService()` anywhere
+- [ ] The unit test runs in milliseconds and passes
+@@hint
+Constructor injection makes dependencies explicit and `final`, and lets tests pass in a fake by just calling the constructor.
+@@solution
+```java
+@Service
+class GreetingService {
+    String greet(String name) { return "Hello, " + name + "!"; }
+}
+
+@RestController
+class GreetingController {
+    private final GreetingService service;
+    GreetingController(GreetingService service) { this.service = service; }
+
+    @GetMapping("/hello")
+    String hello(@RequestParam(defaultValue = "World") String name) { return service.greet(name); }
+}
+
+class GreetingServiceTest {
+    @org.junit.jupiter.api.Test
+    void greets() {
+        org.junit.jupiter.api.Assertions.assertEquals("Hello, Ada!", new GreetingService().greet("Ada"));
+    }
+}
+```
+
+### p04
+title: Typed configuration properties
+level: intermediate
+@@task
+Make the greeting template configurable with a typed, validated properties record bound from `application.yml`, for example `greeting.template: "Hei, %s!"` and `greeting.max-name-length: 20`.
+@@steps
+1. Add `-d dependencies=validation` to a new project, or add `spring-boot-starter-validation` to the pom.
+2. Create `@ConfigurationProperties("greeting") @Validated record GreetingProperties(@NotBlank String template, @Min(1) int maxNameLength) {}`.
+3. Enable it with `@ConfigurationPropertiesScan` on the application class.
+4. Inject it into `GreetingService` and use `template.formatted(name)`; truncate names longer than the limit.
+5. Rename `application.properties` to `application.yml` and set the values.
+@@accept
+- [ ] Changing the YAML and restarting changes the greeting
+- [ ] Setting `template: ""` makes startup fail with a clear binding error
+@@solution
+```java
+@ConfigurationProperties("greeting")
+@Validated
+record GreetingProperties(@NotBlank String template, @Min(1) int maxNameLength) {}
+
+@Service
+class GreetingService {
+    private final GreetingProperties props;
+    GreetingService(GreetingProperties props) { this.props = props; }
+
+    String greet(String name) {
+        String n = name.length() > props.maxNameLength() ? name.substring(0, props.maxNameLength()) : name;
+        return props.template().formatted(n);
+    }
+}
+```
+```yaml
+greeting:
+  template: "Hei, %s!"
+  max-name-length: 20
+```
+Relaxed binding maps `max-name-length` to `maxNameLength`. Failing fast at startup is much better than failing on the first request.
+
+### p05
+title: Profiles for dev and prod
+level: intermediate
+@@task
+Use Spring profiles so the app greets in English by default, in Finnish with the `fi` profile, and logs at DEBUG only in `dev`.
+@@steps
+1. Create `application-fi.yml` overriding `greeting.template`.
+2. Create `application-dev.yml` with `logging.level.dev.javazero: DEBUG`.
+3. Run with `./mvnw spring-boot:run -Dspring-boot.run.profiles=fi,dev`.
+4. Also try an environment variable: `GREETING_TEMPLATE='Moi %s' ./mvnw spring-boot:run`.
+@@accept
+- [ ] Each profile combination produces the expected greeting
+- [ ] You can explain why the environment variable wins over the YAML file
+@@hint
+Spring Boot's externalized configuration has a documented order; environment variables and command-line arguments override files packaged in the jar, which is how the same jar is configured differently per environment.
+
+### p06
+title: Write your own bean configuration
+level: intermediate
+@@task
+Declare a `java.time.Clock` bean in a `@Configuration` class and inject it into a service that greets "Good morning" before noon and "Good afternoon" after. Test it with a fixed clock.
+@@steps
+1. `@Configuration class TimeConfig { @Bean Clock clock() { return Clock.systemDefaultZone(); } }`
+2. `TimeGreetingService(Clock clock)` uses `LocalTime.now(clock)`.
+3. Unit test with `Clock.fixed(Instant.parse("2026-01-01T09:00:00Z"), ZoneOffset.UTC)`.
+@@accept
+- [ ] Both branches are tested without waiting for the real time of day
+@@solution
+```java
+@Configuration
+class TimeConfig {
+    @Bean Clock clock() { return Clock.systemDefaultZone(); }
+}
+
+@Service
+class TimeGreetingService {
+    private final Clock clock;
+    TimeGreetingService(Clock clock) { this.clock = clock; }
+    String greet() { return LocalTime.now(clock).isBefore(LocalTime.NOON) ? "Good morning" : "Good afternoon"; }
+}
+
+class TimeGreetingServiceTest {
+    @Test void morning() {
+        var s = new TimeGreetingService(Clock.fixed(Instant.parse("2026-01-01T09:00:00Z"), ZoneOffset.UTC));
+        assertEquals("Good morning", s.greet());
+    }
+    @Test void afternoon() {
+        var s = new TimeGreetingService(Clock.fixed(Instant.parse("2026-01-01T15:00:00Z"), ZoneOffset.UTC));
+        assertEquals("Good afternoon", s.greet());
+    }
+}
+```
+
+### p07
+title: Choosing between two implementations
+level: intermediate
+@@task
+Define a `Notifier` interface with `EmailNotifier` and `ConsoleNotifier` implementations. Choose which one is active with a property `notifier.type=console|email`, using `@ConditionalOnProperty`.
+@@steps
+1. Annotate each implementation with `@Component` and `@ConditionalOnProperty(name = "notifier.type", havingValue = "...")`.
+2. Make `console` the default with `matchIfMissing = true`.
+3. Inject `Notifier` into a controller endpoint `POST /notify` that calls it.
+@@accept
+- [ ] Startup never fails with "expected single matching bean but found 2"
+- [ ] Switching the property switches the implementation
+@@hint
+Without a condition, two beans of the same type make injection ambiguous. Alternatives are `@Primary`, `@Qualifier`, or injecting `List<Notifier>` to use all of them.
+
+### p08
+title: Lifecycle and startup tasks
+level: intermediate
+@@task
+Seed some in-memory data when the application starts with an `ApplicationRunner`, and log a message on shutdown with `@PreDestroy`. Observe the order in the log.
+@@steps
+1. Create an `InMemoryBookStore` bean with a `List<String>`.
+2. Add `@Bean ApplicationRunner seed(InMemoryBookStore store)` that adds three titles.
+3. Add a `@PreDestroy void close()` method that logs how many books were stored.
+4. Start, then stop with Ctrl+C.
+@@accept
+- [ ] "seeded 3 books" appears after context startup and the shutdown message appears on Ctrl+C
+
+### p09
+title: Explore with Actuator
+level: intermediate
+@@task
+Expose more Actuator endpoints and use them to inspect your running app: the bean list, the effective configuration, and the condition evaluation report that explains which auto-configurations applied.
+@@steps
+1. Set `management.endpoints.web.exposure.include: health,info,beans,conditions,env,configprops`.
+2. `curl -s localhost:8080/actuator/beans | head -c 2000`
+3. Look up `DataSourceAutoConfiguration` in `/actuator/conditions` and read why it did or didn't match.
+4. Add `info.app.name` and enable `management.info.env.enabled: true`, then check `/actuator/info`.
+@@accept
+- [ ] You can explain from the conditions report why there is no `DataSource` bean
+- [ ] You know never to expose `env` publicly in production
+@@hint
+`env` and `configprops` can reveal secrets. In production expose only `health`, `info` and metrics, ideally on a separate management port.
+
+### p10
+title: Package and run the jar
+level: intermediate
+@@task
+Build an executable jar and run it with plain `java`, overriding configuration on the command line, as you would on a server.
+@@steps
+1. `./mvnw clean package`
+2. `java -jar target/hello-0.0.1-SNAPSHOT.jar --server.port=9090 --greeting.template='Hi %s'`
+3. `curl 'localhost:9090/hello?name=Ada'`
+4. Unzip the jar with `unzip -l target/*.jar | head -40` and find `BOOT-INF/classes` and `BOOT-INF/lib`.
+@@accept
+- [ ] The app runs on port 9090 with the overridden template
+- [ ] You can describe what a Spring Boot "fat jar" contains

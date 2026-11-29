@@ -1,0 +1,1156 @@
+### 01
+title: Catch a StackOverflowError
+level: beginner
+@@task
+Each method call uses a stack frame; runaway recursion exhausts the thread's stack. Catch the `StackOverflowError` and report that it happened (the exact depth depends on the machine, so do not print it):
+
+```text
+caught StackOverflowError: true
+depth was large: true
+```
+@@starter
+public class Main {
+    static int depth = 0;
+
+    static void recurse() {
+        depth++;
+        recurse();
+    }
+
+    public static void main(String[] args) {
+        boolean caught = false;
+        // TODO: try { recurse(); } catch (StackOverflowError e) { caught = true; }
+        System.out.println("caught StackOverflowError: " + caught);
+        System.out.println("depth was large: " + (depth > 1000));
+    }
+}
+@@solution
+public class Main {
+    static int depth = 0;
+
+    static void recurse() {
+        depth++;
+        recurse();
+    }
+
+    public static void main(String[] args) {
+        boolean caught = false;
+        try {
+            recurse();
+        } catch (StackOverflowError e) {
+            caught = true;
+        }
+        System.out.println("caught StackOverflowError: " + caught);
+        System.out.println("depth was large: " + (depth > 1000));
+    }
+}
+@@hint
+`StackOverflowError` is an `Error`, not an `Exception`. Catching it is fine for a demonstration; in real code, fix the recursion instead.
+
+### 02
+title: Recursion to iteration
+level: intermediate
+@@task
+Summing a linked chain of 200,000 nodes recursively overflows the stack. Rewrite it as a loop with an explicit `ArrayDeque` stack (which lives on the heap):
+
+```text
+nodes: 200000
+sum: 20000100000
+```
+@@starter
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+class Node {
+    final long value; final Node next;
+    Node(long value, Node next) { this.value = value; this.next = next; }
+}
+
+public class Main {
+    static long sumRecursive(Node n) { return n == null ? 0 : n.value + sumRecursive(n.next); }
+
+    static long sumIterative(Node head) {
+        return sumRecursive(head); // TODO: replace with a loop (a simple loop works; or push nodes onto a Deque)
+    }
+
+    public static void main(String[] args) {
+        Node head = null;
+        for (int i = 200_000; i >= 1; i--) head = new Node(i, head);
+        int count = 0;
+        for (Node n = head; n != null; n = n.next) count++;
+        System.out.println("nodes: " + count);
+        System.out.println("sum: " + sumIterative(head));
+    }
+}
+@@solution
+import java.util.ArrayDeque;
+import java.util.Deque;
+
+class Node {
+    final long value; final Node next;
+    Node(long value, Node next) { this.value = value; this.next = next; }
+}
+
+public class Main {
+    static long sumRecursive(Node n) { return n == null ? 0 : n.value + sumRecursive(n.next); }
+
+    static long sumIterative(Node head) {
+        Deque<Node> stack = new ArrayDeque<>();
+        for (Node n = head; n != null; n = n.next) stack.push(n);
+        long sum = 0;
+        while (!stack.isEmpty()) sum += stack.pop().value;
+        return sum;
+    }
+
+    public static void main(String[] args) {
+        Node head = null;
+        for (int i = 200_000; i >= 1; i--) head = new Node(i, head);
+        int count = 0;
+        for (Node n = head; n != null; n = n.next) count++;
+        System.out.println("nodes: " + count);
+        System.out.println("sum: " + sumIterative(head));
+    }
+}
+@@hint
+The explicit stack mirrors exactly what the recursion would push on the call stack, but heap memory is much larger. For a list, a plain loop is enough; the deque pattern generalises to trees.
+
+### 03
+title: Fix a memory leak
+level: intermediate
+@@task
+`LeakyService` caches a response for every request id in a static `HashMap` that never shrinks: a classic leak. Replace it with a bounded LRU cache of 1,000 entries (a `LinkedHashMap` with `removeEldestEntry`):
+
+```text
+handled 50000 requests
+cache size: 1000
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static final Map<String, byte[]> CACHE = new HashMap<>(); // TODO: bounded LRU (access order, max 1000)
+
+    static byte[] handle(String requestId) {
+        return CACHE.computeIfAbsent(requestId, id -> new byte[100]);
+    }
+
+    public static void main(String[] args) {
+        for (int i = 0; i < 50_000; i++) handle("req-" + i);
+        System.out.println("handled 50000 requests");
+        System.out.println("cache size: " + CACHE.size());
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static final Map<String, byte[]> CACHE = new LinkedHashMap<>(16, 0.75f, true) {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, byte[]> eldest) {
+            return size() > 1000;
+        }
+    };
+
+    static byte[] handle(String requestId) {
+        return CACHE.computeIfAbsent(requestId, id -> new byte[100]);
+    }
+
+    public static void main(String[] args) {
+        for (int i = 0; i < 50_000; i++) handle("req-" + i);
+        System.out.println("handled 50000 requests");
+        System.out.println("cache size: " + CACHE.size());
+    }
+}
+@@hint
+An anonymous subclass of `LinkedHashMap` can override `removeEldestEntry` inline. In Spring you would use a Caffeine cache with a maximum size (Module 25).
+
+### 04
+title: String identity and interning
+level: beginner
+@@task
+Predict, then confirm. String literals are **interned** (shared in a pool); `new String` creates a separate object; compile-time constant expressions are folded:
+
+```text
+"java" == "java": true
+"java" == new String("java"): false
+new String("java").intern() == "java": true
+"ja" + "va" == "java": true
+runtime concat == "java": false
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String lit = "java";
+        String part = "ja";
+        System.out.println("\"java\" == \"java\": " + false);                         // TODO
+        System.out.println("\"java\" == new String(\"java\"): " + true);              // TODO
+        System.out.println("new String(\"java\").intern() == \"java\": " + false);    // TODO
+        System.out.println("\"ja\" + \"va\" == \"java\": " + false);                  // TODO
+        System.out.println("runtime concat == \"java\": " + true);                     // TODO: (part + "va") == lit
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String lit = "java";
+        String part = "ja";
+        System.out.println("\"java\" == \"java\": " + ("java" == lit));
+        System.out.println("\"java\" == new String(\"java\"): " + (new String("java") == lit));
+        System.out.println("new String(\"java\").intern() == \"java\": " + (new String("java").intern() == lit));
+        System.out.println("\"ja\" + \"va\" == \"java\": " + (("ja" + "va") == lit));
+        System.out.println("runtime concat == \"java\": " + ((part + "va") == lit));
+    }
+}
+@@hint
+`part` is not a compile-time constant (it is not `final`), so `part + "va"` creates a new string at run time. This is why you always compare strings with `equals`.
+
+### 05
+title: The Integer cache
+level: intermediate
+refactor: yes
+@@task
+Autoboxing uses `Integer.valueOf`, which caches values from -128 to 127. Comparing boxed numbers with `==` therefore "works" for small values and fails for large ones. This is an observation exercise: the starter already runs correctly.
+
+```text
+127 == 127 (boxed): true
+128 == 128 (boxed): false
+128 equals 128: true
+sum of boxed list with ==: 1000 matches out of 1000? false
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Integer a = 127, b = 127, c = 128, d = 128;
+        System.out.println("127 == 127 (boxed): " + (a == b));
+        System.out.println("128 == 128 (boxed): " + (c == d));
+        System.out.println("128 equals 128: " + c.equals(d));
+        List<Integer> xs = new ArrayList<>(), ys = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) { xs.add(i); ys.add(i); }
+        int matches = 0;
+        for (int i = 0; i < 1000; i++) if (xs.get(i) == ys.get(i)) matches++; // compares references!
+        System.out.println("sum of boxed list with ==: 1000 matches out of 1000? " + (matches == 1000));
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Integer a = 127, b = 127, c = 128, d = 128;
+        System.out.println("127 == 127 (boxed): " + (a == b));
+        System.out.println("128 == 128 (boxed): " + (c == d));
+        System.out.println("128 equals 128: " + c.equals(d));
+        List<Integer> xs = new ArrayList<>(), ys = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) { xs.add(i); ys.add(i); }
+        int matches = 0;
+        for (int i = 0; i < 1000; i++) if (xs.get(i) == ys.get(i)) matches++; // compares references!
+        System.out.println("sum of boxed list with ==: 1000 matches out of 1000? " + (matches == 1000));
+    }
+}
+@@hint
+This is an observation exercise: run it, read the output, and make sure you can explain every line. Then change the loop to use `equals` and see the last line become `true`.
+
+### 06
+title: Class initialisation order
+level: intermediate
+@@task
+A class is initialised (static fields and `static {}` blocks run, in source order) the first time it is actively used, not when the program starts. Add `System.out.println` calls to reproduce this order:
+
+```text
+main starts
+Config static block
+Config.VERSION = 7
+creating Service
+Service static block
+Service constructor
+main ends
+```
+@@starter
+class Config {
+    static final int BASE = 5;
+    static int VERSION;
+    static {
+        VERSION = BASE + 2;
+        // TODO: print "Config static block"
+    }
+}
+
+class Service {
+    static {
+        // TODO: print "Service static block"
+    }
+    Service() {
+        // TODO: print "Service constructor"
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("main starts");
+        System.out.println("Config.VERSION = " + Config.VERSION);
+        System.out.println("creating Service");
+        new Service();
+        System.out.println("main ends");
+    }
+}
+@@solution
+class Config {
+    static final int BASE = 5;
+    static int VERSION;
+    static {
+        VERSION = BASE + 2;
+        System.out.println("Config static block");
+    }
+}
+
+class Service {
+    static {
+        System.out.println("Service static block");
+    }
+    Service() {
+        System.out.println("Service constructor");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("main starts");
+        System.out.println("Config.VERSION = " + Config.VERSION);
+        System.out.println("creating Service");
+        new Service();
+        System.out.println("main ends");
+    }
+}
+@@hint
+"Config static block" is printed **before** the line that reads `Config.VERSION`, because evaluating the expression triggers initialisation. Reading `Config.BASE` alone would not: it is a compile-time constant inlined by the compiler.
+
+### 07
+title: Class loaders
+level: intermediate
+@@task
+Core classes are loaded by the bootstrap loader (reported as `null`), your classes by an application loader. Print:
+
+```text
+String loaded by bootstrap: true
+Main loaded by an application loader: true
+same class object for String: true
+```
+@@starter
+public class Main {
+    public static void main(String[] args) throws Exception {
+        // TODO: String.class.getClassLoader() == null
+        // TODO: Main.class.getClassLoader() != null
+        // TODO: Class.forName("java.lang.String") == String.class
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) throws Exception {
+        System.out.println("String loaded by bootstrap: " + (String.class.getClassLoader() == null));
+        System.out.println("Main loaded by an application loader: " + (Main.class.getClassLoader() != null));
+        System.out.println("same class object for String: " + (Class.forName("java.lang.String") == String.class));
+    }
+}
+@@hint
+A class is identified by its name **and** its loader; that is why the same class loaded by two loaders gives "X cannot be cast to X" errors in application servers.
+
+### 08
+title: Runtime information
+level: beginner
+@@task
+Query the running JVM. Print checks rather than raw numbers, because those differ per machine:
+
+```text
+processors >= 1: true
+max heap > 0 MB: true
+used <= committed <= max: true
+java version >= 21: true
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        Runtime rt = Runtime.getRuntime();
+        long max = 0, committed = 0, used = 0; // TODO: maxMemory, totalMemory, totalMemory - freeMemory
+        // TODO: print the four checks
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        Runtime rt = Runtime.getRuntime();
+        long max = rt.maxMemory(), committed = rt.totalMemory(), used = rt.totalMemory() - rt.freeMemory();
+        System.out.println("processors >= 1: " + (rt.availableProcessors() >= 1));
+        System.out.println("max heap > 0 MB: " + (max / (1024 * 1024) > 0));
+        System.out.println("used <= committed <= max: " + (used <= committed && committed <= max));
+        System.out.println("java version >= 21: " + (Runtime.version().feature() >= 21));
+    }
+}
+@@hint
+**Committed** memory is what the JVM has reserved from the OS for the heap; it grows up to `maxMemory()` (`-Xmx`).
+
+### 09
+title: ArrayList growth cost
+level: intermediate
+@@task
+An `ArrayList` grows by about 50% when full, copying all elements into a new array. Simulate the growth (start capacity 10, `newCapacity = old + old / 2`) while adding 1,000,000 elements, counting resizes and copied elements. Then show the cost when the capacity is set up front:
+
+```text
+default: 29 resizes, 2430972 elements copied
+pre-sized: 0 resizes, 0 elements copied
+```
+@@starter
+public class Main {
+    static long[] simulate(int n, int initialCapacity) {
+        long resizes = 0, copied = 0;
+        int capacity = initialCapacity, size = 0;
+        // TODO: for each add: if size == capacity, copy `size` elements and grow; then size++
+        return new long[]{resizes, copied};
+    }
+
+    public static void main(String[] args) {
+        long[] a = simulate(1_000_000, 10);
+        System.out.println("default: " + a[0] + " resizes, " + a[1] + " elements copied");
+        long[] b = simulate(1_000_000, 1_000_000);
+        System.out.println("pre-sized: " + b[0] + " resizes, " + b[1] + " elements copied");
+    }
+}
+@@solution
+public class Main {
+    static long[] simulate(int n, int initialCapacity) {
+        long resizes = 0, copied = 0;
+        int capacity = initialCapacity, size = 0;
+        for (int i = 0; i < n; i++) {
+            if (size == capacity) {
+                copied += size;
+                capacity = capacity + capacity / 2;
+                resizes++;
+            }
+            size++;
+        }
+        return new long[]{resizes, copied};
+    }
+
+    public static void main(String[] args) {
+        long[] a = simulate(1_000_000, 10);
+        System.out.println("default: " + a[0] + " resizes, " + a[1] + " elements copied");
+        long[] b = simulate(1_000_000, 1_000_000);
+        System.out.println("pre-sized: " + b[0] + " resizes, " + b[1] + " elements copied");
+    }
+}
+@@hint
+The total copying stays proportional to n (amortised O(1) per add), but each resize allocates a new array: garbage the GC must collect. `new ArrayList<>(expectedSize)` avoids it.
+
+### 10
+title: Estimate object sizes
+level: advanced
+@@task
+On a 64-bit HotSpot JVM with compressed references: an object header is 12 bytes, a reference 4 bytes, an `int` 4, a `long`/`double` 8, and objects are padded to a multiple of 8. An array header is 16 bytes. Estimate:
+
+```text
+Point(int x, int y): 24 bytes
+Integer: 16 bytes
+int[1000]: 4016 bytes
+List<Integer> of 1000 (ArrayList + Object[] + boxes): 20040 bytes
+```
+
+(Assume the ArrayList's backing array holds exactly 1000 references and all 1000 `Integer`s are distinct objects; ArrayList itself is 24 bytes.)
+@@starter
+public class Main {
+    static long align(long bytes) { return (bytes + 7) / 8 * 8; }
+
+    public static void main(String[] args) {
+        long point = 0;   // TODO: header + 2 ints, aligned
+        long integer = 0; // TODO: header + 1 int, aligned
+        long ints = 0;    // TODO: array header + 1000 * 4, aligned
+        long list = 0;    // TODO: 24 + (16 + 1000 * 4 aligned) + 1000 * integer
+        System.out.println("Point(int x, int y): " + point + " bytes");
+        System.out.println("Integer: " + integer + " bytes");
+        System.out.println("int[1000]: " + ints + " bytes");
+        System.out.println("List<Integer> of 1000 (ArrayList + Object[] + boxes): " + list + " bytes");
+    }
+}
+@@solution
+public class Main {
+    static long align(long bytes) { return (bytes + 7) / 8 * 8; }
+
+    public static void main(String[] args) {
+        long point = align(12 + 4 + 4);
+        long integer = align(12 + 4);
+        long ints = align(16 + 1000 * 4);
+        long list = 24 + align(16 + 1000 * 4) + 1000 * integer;
+        System.out.println("Point(int x, int y): " + point + " bytes");
+        System.out.println("Integer: " + integer + " bytes");
+        System.out.println("int[1000]: " + ints + " bytes");
+        System.out.println("List<Integer> of 1000 (ArrayList + Object[] + boxes): " + list + " bytes");
+    }
+}
+@@hint
+A list of boxed integers uses about 5 times the memory of an `int[]`. Tools such as JOL (Java Object Layout) show exact layouts.
+
+### 11
+title: Mark and sweep
+level: advanced
+@@task
+Simulate the core of a garbage collector. Objects reference each other in a graph; starting from the **roots**, mark everything reachable (breadth-first), then "sweep" the rest. Note that a cycle of objects unreachable from the roots is still garbage:
+
+```text
+reachable: [A, B, C, D, F]
+collected: [E, G, H]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, List<String>> refs = new TreeMap<>(Map.of(
+                "A", List.of("B", "C"), "B", List.of("D"), "C", List.of(), "D", List.of("B"),
+                "E", List.of("F"), "F", List.of(), "G", List.of("H"), "H", List.of("G")));
+        List<String> roots = List.of("A", "F");
+        Set<String> marked = new TreeSet<>();
+        // TODO: BFS from roots over refs, adding to marked
+        Set<String> collected = new TreeSet<>(refs.keySet());
+        collected.removeAll(marked);
+        System.out.println("reachable: " + marked);
+        System.out.println("collected: " + collected);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, List<String>> refs = new TreeMap<>(Map.of(
+                "A", List.of("B", "C"), "B", List.of("D"), "C", List.of(), "D", List.of("B"),
+                "E", List.of("F"), "F", List.of(), "G", List.of("H"), "H", List.of("G")));
+        List<String> roots = List.of("A", "F");
+        Set<String> marked = new TreeSet<>();
+        Deque<String> queue = new ArrayDeque<>(roots);
+        while (!queue.isEmpty()) {
+            String o = queue.poll();
+            if (!marked.add(o)) continue;
+            queue.addAll(refs.getOrDefault(o, List.of()));
+        }
+        Set<String> collected = new TreeSet<>(refs.keySet());
+        collected.removeAll(marked);
+        System.out.println("reachable: " + marked);
+        System.out.println("collected: " + collected);
+    }
+}
+@@hint
+`E` points to `F`, but nothing reachable points to `E`, so `E` is garbage even though `F` survives. `G` and `H` form a cycle, which tracing collectors (unlike reference counting) handle correctly.
+
+### 12
+title: Generational GC simulation
+level: advanced
+@@task
+Most objects die young. Simulate allocations into a young generation that is collected every 10 allocations; objects that survive 2 young collections are promoted to the old generation. Each object has a lifetime in "allocations":
+
+```text
+young collections: 10
+objects freed young: 88
+objects promoted: 8
+promotion rate: 8.0%
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    record Obj(int id, int bornAt, int lifetime) { boolean aliveAt(int t) { return t < bornAt + lifetime; } }
+
+    public static void main(String[] args) {
+        int[] lifetimes = new int[100];
+        for (int i = 0; i < 100; i++) lifetimes[i] = (i % 12 == 0) ? 1000 : 1 + (i * 7) % 9; // most die quickly
+        List<Obj> young = new ArrayList<>();
+        Map<Obj, Integer> survived = new HashMap<>();
+        int collections = 0, freed = 0, promoted = 0;
+        for (int t = 0; t < 100; t++) {
+            young.add(new Obj(t, t, lifetimes[t]));
+            if ((t + 1) % 10 == 0) {
+                collections++;
+                // TODO: for each young object at time t+1: dead -> freed++; alive -> survived count +1;
+                //       if survived 2 collections -> promoted++ and remove from young
+            }
+        }
+        System.out.println("young collections: " + collections);
+        System.out.println("objects freed young: " + freed);
+        System.out.println("objects promoted: " + promoted);
+        System.out.printf("promotion rate: %.1f%%%n", promoted * 100.0 / 100);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    record Obj(int id, int bornAt, int lifetime) { boolean aliveAt(int t) { return t < bornAt + lifetime; } }
+
+    public static void main(String[] args) {
+        int[] lifetimes = new int[100];
+        for (int i = 0; i < 100; i++) lifetimes[i] = (i % 12 == 0) ? 1000 : 1 + (i * 7) % 9; // most die quickly
+        List<Obj> young = new ArrayList<>();
+        Map<Obj, Integer> survived = new HashMap<>();
+        int collections = 0, freed = 0, promoted = 0;
+        for (int t = 0; t < 100; t++) {
+            young.add(new Obj(t, t, lifetimes[t]));
+            if ((t + 1) % 10 == 0) {
+                collections++;
+                Iterator<Obj> it = young.iterator();
+                while (it.hasNext()) {
+                    Obj o = it.next();
+                    if (!o.aliveAt(t + 1)) {
+                        freed++;
+                        it.remove();
+                    } else if (survived.merge(o, 1, Integer::sum) >= 2) {
+                        promoted++;
+                        it.remove();
+                    }
+                }
+            }
+        }
+        System.out.println("young collections: " + collections);
+        System.out.println("objects freed young: " + freed);
+        System.out.println("objects promoted: " + promoted);
+        System.out.printf("promotion rate: %.1f%%%n", promoted * 100.0 / 100);
+    }
+}
+@@hint
+Use an `Iterator` to remove while looping. Promoted objects move to the old generation, which is collected rarely; a high promotion rate means more expensive old-generation work.
+
+### 13
+title: Parse a GC log
+level: intermediate
+@@task
+HotSpot's unified GC log (`-Xlog:gc`) prints one line per pause. Parse the lines with a regex and compute statistics:
+
+```text
+pauses: 5 (young 4, mixed 1)
+total pause: 21.50 ms
+longest: 9.12 ms (Pause Young (Mixed))
+heap after last GC: 41M of 256M
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String log = """
+                [0.061s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 27M->1M(98M) 0.787ms
+                [1.204s][info][gc] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 60M->12M(128M) 3.402ms
+                [2.950s][info][gc] GC(2) Pause Young (Concurrent Start) (G1 Humongous Allocation) 90M->30M(256M) 4.110ms
+                [3.100s][info][gc] GC(3) Concurrent Mark Cycle 12.004ms
+                [5.420s][info][gc] GC(4) Pause Young (Normal) (G1 Evacuation Pause) 140M->38M(256M) 4.081ms
+                [7.880s][info][gc] GC(5) Pause Young (Mixed) (G1 Evacuation Pause) 160M->41M(256M) 9.120ms
+                """;
+        Pattern p = Pattern.compile("(Pause Young \\((\\w+(?: \\w+)?)\\)).* (\\d+)M->(\\d+)M\\((\\d+)M\\) ([\\d.]+)ms");
+        // TODO: count pauses (concurrent cycles are not pauses), young vs mixed, total and longest, last heap after/committed
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String log = """
+                [0.061s][info][gc] GC(0) Pause Young (Normal) (G1 Evacuation Pause) 27M->1M(98M) 0.787ms
+                [1.204s][info][gc] GC(1) Pause Young (Normal) (G1 Evacuation Pause) 60M->12M(128M) 3.402ms
+                [2.950s][info][gc] GC(2) Pause Young (Concurrent Start) (G1 Humongous Allocation) 90M->30M(256M) 4.110ms
+                [3.100s][info][gc] GC(3) Concurrent Mark Cycle 12.004ms
+                [5.420s][info][gc] GC(4) Pause Young (Normal) (G1 Evacuation Pause) 140M->38M(256M) 4.081ms
+                [7.880s][info][gc] GC(5) Pause Young (Mixed) (G1 Evacuation Pause) 160M->41M(256M) 9.120ms
+                """;
+        Pattern p = Pattern.compile("(Pause Young \\((\\w+(?: \\w+)?)\\)).* (\\d+)M->(\\d+)M\\((\\d+)M\\) ([\\d.]+)ms");
+        int pauses = 0, young = 0, mixed = 0;
+        double total = 0, longest = 0;
+        String longestKind = "", lastHeap = "";
+        for (String line : log.strip().split("\n")) {
+            Matcher m = p.matcher(line);
+            if (!m.find()) continue;
+            pauses++;
+            if (m.group(2).equals("Mixed")) mixed++; else young++;
+            double ms = Double.parseDouble(m.group(6));
+            total += ms;
+            if (ms > longest) { longest = ms; longestKind = m.group(1); }
+            lastHeap = m.group(4) + "M of " + m.group(5) + "M";
+        }
+        System.out.println("pauses: " + pauses + " (young " + young + ", mixed " + mixed + ")");
+        System.out.printf("total pause: %.2f ms%n", total);
+        System.out.printf("longest: %.2f ms (%s)%n", longest, longestKind);
+        System.out.println("heap after last GC: " + lastHeap);
+    }
+}
+@@hint
+`27M->1M(98M)` means "heap occupancy before -> after (committed size)". Concurrent cycles run alongside the application and are not stop-the-world pauses.
+
+### 14
+title: Diff two class histograms
+level: intermediate
+@@task
+`jcmd <pid> GC.class_histogram` prints instance counts and bytes per class. Compare two snapshots taken a few seconds apart and list classes whose bytes grew, largest growth first. The biggest grower is your leak suspect:
+
+```text
+[B +118551640 bytes (+227673 instances)
+java.util.HashMap$Node +3564320 bytes (+111385 instances)
+java.lang.String +2673240 bytes (+111385 instances)
+leak suspect: [B
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    record Row(long instances, long bytes) {}
+
+    static Map<String, Row> parse(String histogram) {
+        Map<String, Row> m = new HashMap<>();
+        // TODO: lines look like "   1:        143798       72248784  [B (java.base@21)"; skip headers
+        return m;
+    }
+
+    public static void main(String[] args) {
+        String before = """
+                 num     #instances         #bytes  class name (module)
+                -------------------------------------------------------
+                   1:        143798       72248784  [B (java.base@21)
+                   2:         68181        2181792  java.util.HashMap$Node (java.base@21)
+                   3:         76713        1841112  java.lang.String (java.base@21)
+                   4:           520         410000  java.lang.Class (java.base@21)
+                """;
+        String after = """
+                 num     #instances         #bytes  class name (module)
+                -------------------------------------------------------
+                   1:        371471      190800424  [B (java.base@21)
+                   2:        179566        5746112  java.util.HashMap$Node (java.base@21)
+                   3:        188098        4514352  java.lang.String (java.base@21)
+                   4:           520         410000  java.lang.Class (java.base@21)
+                """;
+        // TODO: compute growth per class, print those with positive byte growth sorted descending, then the suspect
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    record Row(long instances, long bytes) {}
+
+    static Map<String, Row> parse(String histogram) {
+        Map<String, Row> m = new HashMap<>();
+        for (String line : histogram.split("\n")) {
+            String[] f = line.trim().split("\\s+");
+            if (f.length < 4 || !f[0].endsWith(":")) continue;
+            m.put(f[3], new Row(Long.parseLong(f[1]), Long.parseLong(f[2])));
+        }
+        return m;
+    }
+
+    public static void main(String[] args) {
+        String before = """
+                 num     #instances         #bytes  class name (module)
+                -------------------------------------------------------
+                   1:        143798       72248784  [B (java.base@21)
+                   2:         68181        2181792  java.util.HashMap$Node (java.base@21)
+                   3:         76713        1841112  java.lang.String (java.base@21)
+                   4:           520         410000  java.lang.Class (java.base@21)
+                """;
+        String after = """
+                 num     #instances         #bytes  class name (module)
+                -------------------------------------------------------
+                   1:        371471      190800424  [B (java.base@21)
+                   2:        179566        5746112  java.util.HashMap$Node (java.base@21)
+                   3:        188098        4514352  java.lang.String (java.base@21)
+                   4:           520         410000  java.lang.Class (java.base@21)
+                """;
+        Map<String, Row> a = parse(before), b = parse(after);
+        List<Map.Entry<String, long[]>> growth = new ArrayList<>();
+        for (var e : b.entrySet()) {
+            Row old = a.getOrDefault(e.getKey(), new Row(0, 0));
+            long db = e.getValue().bytes() - old.bytes(), di = e.getValue().instances() - old.instances();
+            if (db > 0) growth.add(Map.entry(e.getKey(), new long[]{db, di}));
+        }
+        growth.sort((x, y) -> Long.compare(y.getValue()[0], x.getValue()[0]));
+        for (var g : growth) System.out.println(g.getKey() + " +" + g.getValue()[0] + " bytes (+" + g.getValue()[1] + " instances)");
+        System.out.println("leak suspect: " + growth.get(0).getKey());
+    }
+}
+@@hint
+`[B` is the JVM's name for `byte[]`. When `HashMap$Node` and `String` grow in lockstep, a map keyed by strings is growing: the same evidence chain as the lesson's diagnosis.
+
+### 15
+title: Find a deadlock in a thread dump
+level: advanced
+@@task
+A thread dump (`jcmd <pid> Thread.print`) shows each thread's state, the lock it waits for and the locks it holds. Parse this simplified dump and detect a cycle of threads waiting for each other:
+
+```text
+BLOCKED threads: [order-worker-1, order-worker-2]
+deadlock: order-worker-1 -> order-worker-2 -> order-worker-1
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String dump = """
+                "http-nio-1" RUNNABLE
+                "order-worker-1" BLOCKED
+                  - waiting to lock <0x01> (Account)
+                  - locked <0x02> (Account)
+                "order-worker-2" BLOCKED
+                  - waiting to lock <0x02> (Account)
+                  - locked <0x01> (Account)
+                "scheduler" TIMED_WAITING
+                """;
+        Map<String, String> waitsFor = new TreeMap<>();  // thread -> lock
+        Map<String, String> holder = new HashMap<>();    // lock -> thread
+        // TODO: parse; then from the first blocked thread follow thread -> lock -> holder until you return
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String dump = """
+                "http-nio-1" RUNNABLE
+                "order-worker-1" BLOCKED
+                  - waiting to lock <0x01> (Account)
+                  - locked <0x02> (Account)
+                "order-worker-2" BLOCKED
+                  - waiting to lock <0x02> (Account)
+                  - locked <0x01> (Account)
+                "scheduler" TIMED_WAITING
+                """;
+        Map<String, String> waitsFor = new TreeMap<>();  // thread -> lock
+        Map<String, String> holder = new HashMap<>();    // lock -> thread
+        List<String> blocked = new ArrayList<>();
+        String current = null;
+        Pattern threadLine = Pattern.compile("^\"([^\"]+)\" (\\w+)");
+        Pattern lockLine = Pattern.compile("- (waiting to lock|locked) <(\\w+)>");
+        for (String line : dump.split("\n")) {
+            Matcher t = threadLine.matcher(line);
+            if (t.find()) {
+                current = t.group(1);
+                if (t.group(2).equals("BLOCKED")) blocked.add(current);
+                continue;
+            }
+            Matcher l = lockLine.matcher(line.trim());
+            if (l.find()) {
+                if (l.group(1).startsWith("waiting")) waitsFor.put(current, l.group(2));
+                else holder.put(l.group(2), current);
+            }
+        }
+        System.out.println("BLOCKED threads: " + blocked);
+        String start = blocked.get(0);
+        List<String> path = new ArrayList<>(List.of(start));
+        String t = start;
+        while (true) {
+            String next = holder.get(waitsFor.get(t));
+            if (next == null) { System.out.println("no deadlock"); return; }
+            path.add(next);
+            if (next.equals(start)) break;
+            t = next;
+        }
+        System.out.println("deadlock: " + String.join(" -> ", path));
+    }
+}
+@@hint
+Build a "wait-for graph": thread → lock it wants → thread holding that lock. A deadlock is a cycle. The JVM's own thread dump prints "Found one Java-level deadlock" when it detects one.
+
+### 16
+title: Container heap sizing
+level: intermediate
+@@task
+In a container with a memory limit, the JVM sizes the heap as a percentage (`-XX:MaxRAMPercentage`). Compute the heap and the room left for non-heap memory (metaspace, thread stacks, code cache, direct buffers) and check whether the estimated non-heap usage fits:
+
+```text
+limit 1024 MB, MaxRAMPercentage 75 -> heap 768 MB, non-heap budget 256 MB
+estimated non-heap: 230 MB (metaspace 120, 50 threads x 1 MB, code cache 40, direct 20) -> fits: true
+limit 512 MB, MaxRAMPercentage 90 -> heap 460 MB, non-heap budget 52 MB
+estimated non-heap: 230 MB (metaspace 120, 50 threads x 1 MB, code cache 40, direct 20) -> fits: false
+```
+@@starter
+public class Main {
+    static void check(int limitMb, int percent) {
+        int heap = 0;   // TODO: limit * percent / 100
+        int budget = 0; // TODO
+        int metaspace = 120, threads = 50, stackMb = 1, codeCache = 40, direct = 20;
+        int nonHeap = 0; // TODO
+        System.out.println("limit " + limitMb + " MB, MaxRAMPercentage " + percent + " -> heap " + heap + " MB, non-heap budget " + budget + " MB");
+        System.out.println("estimated non-heap: " + nonHeap + " MB (metaspace " + metaspace + ", " + threads + " threads x " + stackMb
+                + " MB, code cache " + codeCache + ", direct " + direct + ") -> fits: " + (nonHeap <= budget));
+    }
+
+    public static void main(String[] args) {
+        check(1024, 75);
+        check(512, 90);
+    }
+}
+@@solution
+public class Main {
+    static void check(int limitMb, int percent) {
+        int heap = limitMb * percent / 100;
+        int budget = limitMb - heap;
+        int metaspace = 120, threads = 50, stackMb = 1, codeCache = 40, direct = 20;
+        int nonHeap = metaspace + threads * stackMb + codeCache + direct;
+        System.out.println("limit " + limitMb + " MB, MaxRAMPercentage " + percent + " -> heap " + heap + " MB, non-heap budget " + budget + " MB");
+        System.out.println("estimated non-heap: " + nonHeap + " MB (metaspace " + metaspace + ", " + threads + " threads x " + stackMb
+                + " MB, code cache " + codeCache + ", direct " + direct + ") -> fits: " + (nonHeap <= budget));
+    }
+
+    public static void main(String[] args) {
+        check(1024, 75);
+        check(512, 90);
+    }
+}
+@@hint
+If non-heap memory exceeds its budget, the container is killed by the OS ("OOMKilled"), with no Java `OutOfMemoryError` at all. That is why 90% is a dangerous setting.
+
+### 17
+title: Primitive arrays versus boxed lists
+level: intermediate
+@@task
+Compute the average of 1,000,000 numbers two ways and confirm they agree. Then use the size formulas from exercise 10 to estimate memory for each representation:
+
+```text
+average (int[]): 500000.5
+average (List<Integer>): 500000.5
+estimated memory int[]: 3.8 MB
+estimated memory List<Integer>: 19.1 MB
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int n = 1_000_000;
+        int[] arr = new int[n];
+        List<Integer> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) { arr[i] = i + 1; list.add(i + 1); }
+        // TODO: averages (use long sums), then estimates: int[] = 16 + 4n; list = 24 + (16 + 4n) + 16n bytes
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        int n = 1_000_000;
+        int[] arr = new int[n];
+        List<Integer> list = new ArrayList<>(n);
+        for (int i = 0; i < n; i++) { arr[i] = i + 1; list.add(i + 1); }
+        long s1 = 0;
+        for (int x : arr) s1 += x;
+        long s2 = 0;
+        for (int x : list) s2 += x;
+        System.out.println("average (int[]): " + (double) s1 / n);
+        System.out.println("average (List<Integer>): " + (double) s2 / n);
+        double mb = 1024 * 1024;
+        System.out.printf("estimated memory int[]: %.1f MB%n", (16 + 4.0 * n) / mb);
+        System.out.printf("estimated memory List<Integer>: %.1f MB%n", (24 + 16 + 4.0 * n + 16.0 * n) / mb);
+    }
+}
+@@hint
+Each `Integer` beyond the small-value cache is a separate 16-byte object plus a 4-byte reference. For large numeric data, prefer primitive arrays or `IntStream`.
+
+### 18
+title: Listener leak
+level: advanced
+@@task
+Objects registered as listeners stay reachable through the event source, even when nothing else uses them: a common leak in long-running services. Fix `Session.close()` so it unregisters itself, then verify the listener count returns to zero:
+
+```text
+listeners after opening 1000 sessions: 1000
+listeners after closing them: 0
+```
+@@starter
+import java.util.*;
+
+class EventSource {
+    private final List<Runnable> listeners = new ArrayList<>();
+    void register(Runnable l) { listeners.add(l); }
+    void unregister(Runnable l) { listeners.remove(l); }
+    int count() { return listeners.size(); }
+}
+
+class Session implements AutoCloseable {
+    private final EventSource source;
+    private final Runnable onEvent = () -> { /* refresh session */ };
+    Session(EventSource source) { this.source = source; source.register(onEvent); }
+    @Override public void close() {
+        // TODO: unregister the same listener object
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        EventSource source = new EventSource();
+        List<Session> sessions = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) sessions.add(new Session(source));
+        System.out.println("listeners after opening 1000 sessions: " + source.count());
+        for (Session s : sessions) s.close();
+        System.out.println("listeners after closing them: " + source.count());
+    }
+}
+@@solution
+import java.util.*;
+
+class EventSource {
+    private final List<Runnable> listeners = new ArrayList<>();
+    void register(Runnable l) { listeners.add(l); }
+    void unregister(Runnable l) { listeners.remove(l); }
+    int count() { return listeners.size(); }
+}
+
+class Session implements AutoCloseable {
+    private final EventSource source;
+    private final Runnable onEvent = () -> { /* refresh session */ };
+    Session(EventSource source) { this.source = source; source.register(onEvent); }
+    @Override public void close() {
+        source.unregister(onEvent);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        EventSource source = new EventSource();
+        List<Session> sessions = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) sessions.add(new Session(source));
+        System.out.println("listeners after opening 1000 sessions: " + source.count());
+        for (Session s : sessions) s.close();
+        System.out.println("listeners after closing them: " + source.count());
+    }
+}
+@@hint
+Keep a reference to the exact listener object you registered: a new lambda written in `close()` would be a different object, and `remove` would find nothing.
+
+### 19
+title: ThreadLocal leak in a thread pool
+level: advanced
+@@task
+Pool threads are reused, so a `ThreadLocal` value set by one task is still there for the next task on the same thread, leaking memory and even data between users. Fix the task by calling `remove()` in `finally`:
+
+```text
+task for ada sees user: ada
+task for linus sees user: linus
+task for anonymous sees user: none
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    static final ThreadLocal<String> CURRENT_USER = new ThreadLocal<>();
+
+    static String handle(String user) {
+        if (user != null) CURRENT_USER.set(user);
+        // TODO: wrap in try/finally and remove the value at the end
+        String seen = CURRENT_USER.get();
+        return "task for " + (user == null ? "anonymous" : user) + " sees user: " + (seen == null ? "none" : seen);
+    }
+
+    public static void main(String[] args) throws Exception {
+        ExecutorService single = Executors.newSingleThreadExecutor(); // one reused thread, like a pool
+        for (String u : Arrays.asList("ada", "linus", null)) {
+            System.out.println(single.submit(() -> handle(u)).get());
+        }
+        single.shutdown();
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    static final ThreadLocal<String> CURRENT_USER = new ThreadLocal<>();
+
+    static String handle(String user) {
+        try {
+            if (user != null) CURRENT_USER.set(user);
+            String seen = CURRENT_USER.get();
+            return "task for " + (user == null ? "anonymous" : user) + " sees user: " + (seen == null ? "none" : seen);
+        } finally {
+            CURRENT_USER.remove();
+        }
+    }
+
+    public static void main(String[] args) throws Exception {
+        ExecutorService single = Executors.newSingleThreadExecutor(); // one reused thread, like a pool
+        for (String u : Arrays.asList("ada", "linus", null)) {
+            System.out.println(single.submit(() -> handle(u)).get());
+        }
+        single.shutdown();
+    }
+}
+@@hint
+Without `remove()`, the anonymous request would see `linus`: a security bug. Java 25's scoped values (JEP 506) avoid this class of bug because a binding ends with its scope.
+
+### 20
+title: Heap budget for a cache
+level: challenge
+@@task
+You must size an in-memory product cache. Each entry is a `String` key (SKU of 10 Latin-1 characters) and a `Product` record (3 references + 1 long + 1 int). Using the layout rules from exercise 10 (String = 24-byte object + byte array of 16 + length, aligned; HashMap node = 32 bytes; the table holds one 4-byte reference per bucket at 0.75 load factor, rounded up to a power of two), estimate the bytes per entry and how many entries fit in 25% of a 2 GiB heap:
+
+```text
+String key: 56 bytes
+Product: 40 bytes
+HashMap node: 32 bytes
+per entry (excluding shared values): 128 bytes
+table for 4000000 entries: 33554448 bytes
+entries fitting in 512 MB: 3931136 (with table: 3931136 entries need 33554448 table bytes)
+```
+
+Treat the 3 references inside `Product` as pointing to shared objects that you do not count.
+@@starter
+public class Main {
+    static long align(long b) { return (b + 7) / 8 * 8; }
+
+    static long tableBytes(long entries) {
+        long buckets = Long.highestOneBit((long) Math.ceil(entries / 0.75) - 1) << 1;
+        return align(16 + 4 * buckets);
+    }
+
+    public static void main(String[] args) {
+        long key = 0;     // TODO: align(24) + align(16 + 10)
+        long product = 0; // TODO: align(12 + 3 * 4 + 8 + 4)
+        long node = 32;
+        long perEntry = key + product + node;
+        System.out.println("String key: " + key + " bytes");
+        System.out.println("Product: " + product + " bytes");
+        System.out.println("HashMap node: " + node + " bytes");
+        System.out.println("per entry (excluding shared values): " + perEntry + " bytes");
+        System.out.println("table for 4000000 entries: " + tableBytes(4_000_000) + " bytes");
+        long budget = 512L * 1024 * 1024;
+        long fit = 0; // TODO: largest n with n * perEntry + tableBytes(n) <= budget (search downwards from budget / perEntry in steps of 1024)
+        System.out.println("entries fitting in 512 MB: " + fit + " (with table: " + fit + " entries need " + tableBytes(fit) + " table bytes)");
+    }
+}
+@@solution
+public class Main {
+    static long align(long b) { return (b + 7) / 8 * 8; }
+
+    static long tableBytes(long entries) {
+        long buckets = Long.highestOneBit((long) Math.ceil(entries / 0.75) - 1) << 1;
+        return align(16 + 4 * buckets);
+    }
+
+    public static void main(String[] args) {
+        long key = align(24) + align(16 + 10);
+        long product = align(12 + 3 * 4 + 8 + 4);
+        long node = 32;
+        long perEntry = key + product + node;
+        System.out.println("String key: " + key + " bytes");
+        System.out.println("Product: " + product + " bytes");
+        System.out.println("HashMap node: " + node + " bytes");
+        System.out.println("per entry (excluding shared values): " + perEntry + " bytes");
+        System.out.println("table for 4000000 entries: " + tableBytes(4_000_000) + " bytes");
+        long budget = 512L * 1024 * 1024;
+        long fit = budget / perEntry;
+        while (fit * perEntry + tableBytes(fit) > budget) fit -= 1024;
+        System.out.println("entries fitting in 512 MB: " + fit + " (with table: " + fit + " entries need " + tableBytes(fit) + " table bytes)");
+    }
+}
+@@hint
+Estimates like this guide decisions (how big can the cache be?), but always confirm with a real measurement: a heap histogram after loading a known number of entries.

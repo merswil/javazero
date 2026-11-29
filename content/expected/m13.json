@@ -1,0 +1,23 @@
+{
+ "01": "lines: 4 (1 blank)\nlongest: \"Java runs on the JVM.\" (21 chars)",
+ "02": "# Report\nitem,qty\npen,3\npad,1\n---\n4 lines written",
+ "03": "\"Päivää! 👋\" has 10 chars but 9 code points\nUTF-8 bytes: 15\nUTF-16 bytes: 22\n\"Päivää\" decoded as ISO-8859-1: PÃ¤ivÃ¤Ã¤\nround trip OK: true",
+ "04": "bytes read: 43\ncrc32: 414fa339\nsha-256: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592",
+ "05": "file: report.csv\nparent: /data/2026/11\nextension: csv\nnormalized: /data/2026/archive/old.csv\nrelative: ../archive/old.csv",
+ "06": "written 3 lines\nafter append: [alpha, beta, gamma, delta]\nsize: 23 bytes\nexists after delete: false",
+ "07": "a.txt 5\nb-renamed.txt 6\nc-copy.txt 7\nc.txt 7",
+ "08": "files: 5\nby extension: {csv=19, java=30, md=8}\ndeepest: src/main/java/App.java (depth 4)",
+ "09": "product,total\nink,5\npad,7\npen,12",
+ "10": "url = jdbc:postgresql://localhost:5432/shop\npool.size = 10\ntimeout.seconds = 30 (default)\ndebug = true\ninvalid pool size rejected: abc",
+ "11": "Authorization: Basic YWRhOnMzY3JldD8+\ndecoded: ada:s3cret?>\nurl-safe: YWRhOnMzY3JldD8-",
+ "12": "https://api.example.com/v1/search?q=java+%26+spring&city=S%C3%A3o+Paulo&page=2\nscheme: https\nhost: api.example.com\npath: /v1/search\nparams: {city=São Paulo, page=2, q=java & spring}",
+ "13": "POST https://api.example.com/v1/orders\ntimeout: PT5S\nAccept: [application/json]\nContent-Type: [application/json]\nIdempotency-Key: [order-7f3a]\nbody length: 29",
+ "14": "id = 42\nname = Ada Lovelace\nbalance = 1250.75\nactive = true\nmissing field: email",
+ "15": "Ada: 91\nLinus: 78\nGrace: 88\naverage: 85.67",
+ "16": "zip size > 0: true\nhello.txt 11\ndata/numbers.csv 19",
+ "17": "id,name,city\n1,Ada,Helsinki\n2,\"Smith, John\",Espoo\n3,\"Dwayne \"\"The Rock\"\" J\",Tampere\nround trip equal: true",
+ "18": "25% (25000 bytes)\n50% (50000 bytes)\n75% (75000 bytes)\n100% (100000 bytes)\ncopy identical: true",
+ "19": "app.1.log: 3 lines, first: event 4\napp.2.log: 3 lines, first: event 7\napp.3.log: 1 lines, first: event 10\napp.log: 3 lines, first: event 1",
+ "20": "GET /rates attempt 1 -> IOException: connection reset\nGET /rates attempt 2 -> IOException: connection reset\nGET /rates attempt 3 -> 200 {\"EUR\":1,\"USD\":1.08}\nGET /health attempt 1 -> 200 {\"status\":\"UP\"}",
+ "__hash__": "7e6914e7406f0c2b37c72e5b2f15266298b3707875c7c4df0546683a62804d45"
+}

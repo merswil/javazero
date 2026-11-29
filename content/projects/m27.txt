@@ -1,0 +1,96 @@
+### p01
+title: Package by feature
+level: beginner
+@@task
+Reorganise Bookstall from layers (`controller`, `service`, `repository` packages) into feature packages: `catalog`, `orders`, `customers`, `notifications`. Make classes package-private where possible.
+@@accept
+- [ ] Each feature package exposes only a small public API (a service interface and DTOs)
+- [ ] `public` appears on far fewer classes than before
+@@hint
+Package-private (no modifier) is Java's tool for hiding a module's internals. Layered packages force everything to be public.
+
+### p02
+title: Verify modules with Spring Modulith
+level: intermediate
+@@task
+Add Spring Modulith and a test that verifies module boundaries: no module reaches into another's internal packages, and there are no cycles.
+@@steps
+1. Add the `modulith` Initializr dependency (Spring Modulith starter and test support).
+2. Test: `ApplicationModules.of(BookstallApplication.class).verify();`
+3. Move internals into sub-packages such as `orders.internal`; fix every violation the test reports.
+4. Generate documentation: `new Documenter(modules).writeDocumentation();` and look at the generated diagrams in `target/spring-modulith-docs`.
+@@accept
+- [ ] The verification test passes and fails if you add an illegal dependency
+
+### p03
+title: Communicate with application events
+level: intermediate
+@@task
+Remove the direct call from `orders` to `notifications`: publish an `OrderPlaced` application event and handle it with `@ApplicationModuleListener` (asynchronous, after the transaction commits).
+@@accept
+- [ ] `orders` has no dependency on `notifications`
+- [ ] A failing listener doesn't roll back the order
+@@hint
+Spring Modulith's event publication registry stores events in the database until listeners complete, giving the outbox guarantees from Module 25 p09 for in-process listeners.
+
+### p04
+title: Module integration tests
+level: intermediate
+@@task
+Test the `orders` module alone with `@ApplicationModuleTest`, and assert that placing an order publishes `OrderPlaced` using the `Scenario` API or `AssertablePublishedEvents`.
+@@accept
+- [ ] Only the `orders` module's beans (and its declared dependencies) start in the test
+
+### p05
+title: Value objects
+level: beginner
+@@task
+Replace primitive fields with value objects (small immutable types defined by their value, not identity): `Isbn` (validates the 13-digit check digit), `Money` (amount plus currency, rounding rules) and `Quantity` (positive). Map them with JPA `@Embeddable` or attribute converters.
+@@accept
+- [ ] It is impossible to construct an invalid `Isbn`
+- [ ] Adding two `Money` values of different currencies throws
+
+### p06
+title: An aggregate with invariants
+level: advanced
+@@task
+Model `Order` as an aggregate (a cluster of objects changed together through one root that guards the rules): lines can only be added while the order is `DRAFT`, an order can't be placed empty, and a placed order can only be paid or cancelled. Expose behaviour methods, not setters.
+@@accept
+- [ ] Unit tests for each invariant run without Spring or a database
+- [ ] Nothing outside the aggregate modifies `OrderLine` directly
+
+### p07
+title: Hexagonal ports and adapters
+level: advanced
+@@task
+In `catalog`, define a port `BookDetailsProvider` (an interface owned by the domain) with an adapter that uses the Open Library client from Module 25. The domain code must not import any HTTP or Spring Web classes.
+@@accept
+- [ ] An architecture test with ArchUnit (a library for writing tests about code structure) fails if `catalog.domain` imports `org.springframework.web..`
+
+### p08
+title: Extract a microservice
+level: challenge
+@@task
+Extract `notifications` into a separate Spring Boot service that consumes `OrderPlaced` from Kafka (Module 25), with its own database. Run both services and Kafka with Docker Compose.
+@@accept
+- [ ] Stopping the notifications service doesn't affect placing orders; emails catch up when it restarts
+- [ ] The services share no database tables and no Java code except a published event schema
+@@hint
+Before splitting, ask what you gain: independent deployment and scaling, at the cost of network failures, eventual consistency and harder debugging. A modular monolith is often the right answer.
+
+### p09
+title: Write an architecture decision record
+level: beginner
+@@task
+Write `docs/adr/0001-modular-monolith.md` using the classic ADR (architecture decision record) template: context, decision, status, consequences, explaining why Bookstall stays a modular monolith with one extracted service.
+@@accept
+- [ ] Someone joining the project in a year could understand the decision and its trade-offs
+
+### p10
+title: Mini-project: saga for payments
+level: challenge
+@@task
+Implement an order-payment saga (a sequence of local transactions, each with a compensating action that undoes it): place order → reserve stock → request payment from a fake payment service → confirm, or on payment failure release the stock and cancel the order.
+@@accept
+- [ ] A forced payment failure leaves stock exactly as before the order
+- [ ] Every step is idempotent and survives a restart in the middle (state is stored, not kept in memory)

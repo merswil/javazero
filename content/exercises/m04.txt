@@ -1,0 +1,1042 @@
+### 01
+title: A method that returns a value
+level: beginner
+@@task
+Complete `square` and `cube` (which should call `square`):
+
+```text
+square(7) = 49
+cube(3) = 27
+cube(-2) = -8
+```
+@@starter
+public class Main {
+    static int square(int x) {
+        return 0; // TODO
+    }
+
+    static int cube(int x) {
+        return 0; // TODO: use square
+    }
+
+    public static void main(String[] args) {
+        System.out.println("square(7) = " + square(7));
+        System.out.println("cube(3) = " + cube(3));
+        System.out.println("cube(-2) = " + cube(-2));
+    }
+}
+@@solution
+public class Main {
+    static int square(int x) {
+        return x * x;
+    }
+
+    static int cube(int x) {
+        return x * square(x);
+    }
+
+    public static void main(String[] args) {
+        System.out.println("square(7) = " + square(7));
+        System.out.println("cube(3) = " + cube(3));
+        System.out.println("cube(-2) = " + cube(-2));
+    }
+}
+@@hint
+A method's `return` value replaces the call wherever it is used.
+
+### 02
+title: Overloading
+level: beginner
+@@task
+Write two methods both named `area`: one for a square (one `double`) and one for a rectangle (two `double`s), plus `areaOfCircle(double r)`. A circle and a square both take one `double`, so they cannot share the name: overloading picks the method by the **parameter list**, not by meaning. Print:
+
+```text
+square 3.0 -> 9.0
+rectangle 2.0 x 5.0 -> 10.0
+circle r=1.0 -> 3.14159
+```
+@@starter
+public class Main {
+    // TODO: area(double side), area(double w, double h), areaOfCircle(double r)
+
+    public static void main(String[] args) {
+        // System.out.println("square 3.0 -> " + area(3.0));
+        // System.out.println("rectangle 2.0 x 5.0 -> " + area(2.0, 5.0));
+        // System.out.printf("circle r=1.0 -> %.5f%n", areaOfCircle(1.0));
+    }
+}
+@@solution
+public class Main {
+    static double area(double side) {
+        return side * side;
+    }
+
+    static double area(double w, double h) {
+        return w * h;
+    }
+
+    static double areaOfCircle(double r) {
+        return Math.PI * r * r;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("square 3.0 -> " + area(3.0));
+        System.out.println("rectangle 2.0 x 5.0 -> " + area(2.0, 5.0));
+        System.out.printf("circle r=1.0 -> %.5f%n", areaOfCircle(1.0));
+    }
+}
+@@hint
+Two methods can share a name if their parameter lists differ. Uncomment the lines in `main` once the methods exist.
+
+### 03
+title: Array basics
+level: beginner
+@@task
+Given the array of daily temperatures, print the count, the first and last element and the sum:
+
+```text
+days: 7
+first: 12
+last: 15
+sum: 98
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int[] temps = {12, 14, 9, 17, 16, 15, 15};
+        // TODO: use temps.length, temps[0], temps[temps.length - 1] and a loop for the sum
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int[] temps = {12, 14, 9, 17, 16, 15, 15};
+        System.out.println("days: " + temps.length);
+        System.out.println("first: " + temps[0]);
+        System.out.println("last: " + temps[temps.length - 1]);
+        int sum = 0;
+        for (int t : temps) sum += t;
+        System.out.println("sum: " + sum);
+    }
+}
+@@hint
+The enhanced `for (int t : temps)` loop visits each element in order.
+
+### 04
+title: Minimum, maximum and average
+level: beginner
+@@task
+Complete `min`, `max` and `average` for an `int[]`:
+
+```text
+min 3, max 42, average 17.25
+```
+@@starter
+public class Main {
+    static int min(int[] a) { return 0; }     // TODO
+    static int max(int[] a) { return 0; }     // TODO
+    static double average(int[] a) { return 0; } // TODO
+
+    public static void main(String[] args) {
+        int[] data = {17, 3, 42, 7};
+        System.out.println("min " + min(data) + ", max " + max(data) + ", average " + average(data));
+    }
+}
+@@solution
+public class Main {
+    static int min(int[] a) {
+        int m = a[0];
+        for (int x : a) if (x < m) m = x;
+        return m;
+    }
+
+    static int max(int[] a) {
+        int m = a[0];
+        for (int x : a) if (x > m) m = x;
+        return m;
+    }
+
+    static double average(int[] a) {
+        long sum = 0;
+        for (int x : a) sum += x;
+        return (double) sum / a.length;
+    }
+
+    public static void main(String[] args) {
+        int[] data = {17, 3, 42, 7};
+        System.out.println("min " + min(data) + ", max " + max(data) + ", average " + average(data));
+    }
+}
+@@hint
+Start `min` and `max` from the first element, not from 0: an array of negative numbers would otherwise give the wrong maximum.
+
+### 05
+title: Reverse an array in place
+level: beginner
+@@task
+Reverse the array **without creating a new one**: swap the first and last element, then the second and second-to-last, and so on. `Arrays.toString` prints arrays:
+
+```text
+[1, 2, 3, 4, 5, 6]
+[6, 5, 4, 3, 2, 1]
+```
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    static void reverse(int[] a) {
+        // TODO
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 3, 4, 5, 6};
+        System.out.println(Arrays.toString(a));
+        reverse(a);
+        System.out.println(Arrays.toString(a));
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    static void reverse(int[] a) {
+        for (int i = 0, j = a.length - 1; i < j; i++, j--) {
+            int tmp = a[i];
+            a[i] = a[j];
+            a[j] = tmp;
+        }
+    }
+
+    public static void main(String[] args) {
+        int[] a = {1, 2, 3, 4, 5, 6};
+        System.out.println(Arrays.toString(a));
+        reverse(a);
+        System.out.println(Arrays.toString(a));
+    }
+}
+@@hint
+Use two indexes, `i` from the start and `j` from the end, and stop when they meet.
+@@explain
+`reverse` changes the caller's array because the method receives a copy of the **reference**: both refer to the same array object.
+
+### 06
+title: Pass-by-value puzzle
+level: intermediate
+@@task
+Java always passes a **copy** of the argument. For an object such as an array, the copy is a copy of the reference. Complete the two methods so the program prints:
+
+```text
+after tryToChange: 5
+after changeElement: [99, 2, 3]
+after replaceArray: [99, 2, 3]
+```
+
+`tryToChange` sets its parameter to 42, `changeElement` sets element 0 to 99, `replaceArray` assigns a brand-new array to its parameter.
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    static void tryToChange(int x) { /* TODO */ }
+    static void changeElement(int[] a) { /* TODO */ }
+    static void replaceArray(int[] a) { /* TODO: a = new int[]{0, 0, 0}; */ }
+
+    public static void main(String[] args) {
+        int n = 5;
+        tryToChange(n);
+        System.out.println("after tryToChange: " + n);
+        int[] arr = {1, 2, 3};
+        changeElement(arr);
+        System.out.println("after changeElement: " + Arrays.toString(arr));
+        replaceArray(arr);
+        System.out.println("after replaceArray: " + Arrays.toString(arr));
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    static void tryToChange(int x) { x = 42; }
+    static void changeElement(int[] a) { a[0] = 99; }
+    static void replaceArray(int[] a) { a = new int[]{0, 0, 0}; }
+
+    public static void main(String[] args) {
+        int n = 5;
+        tryToChange(n);
+        System.out.println("after tryToChange: " + n);
+        int[] arr = {1, 2, 3};
+        changeElement(arr);
+        System.out.println("after changeElement: " + Arrays.toString(arr));
+        replaceArray(arr);
+        System.out.println("after replaceArray: " + Arrays.toString(arr));
+    }
+}
+@@hint
+Changing what the parameter variable points to never affects the caller; changing the object it points to does.
+
+### 07
+title: Varargs
+level: intermediate
+@@task
+A varargs parameter (`int... numbers`) accepts any number of arguments as an array. Complete `sum` and `joinAll`:
+
+```text
+sum() = 0
+sum(5) = 5
+sum(1, 2, 3, 4) = 10
+joinAll("-", "a", "b", "c") = a-b-c
+```
+@@starter
+public class Main {
+    static int sum(int... numbers) {
+        return 0; // TODO
+    }
+
+    static String joinAll(String separator, String... parts) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        System.out.println("sum() = " + sum());
+        System.out.println("sum(5) = " + sum(5));
+        System.out.println("sum(1, 2, 3, 4) = " + sum(1, 2, 3, 4));
+        System.out.println("joinAll(\"-\", \"a\", \"b\", \"c\") = " + joinAll("-", "a", "b", "c"));
+    }
+}
+@@solution
+public class Main {
+    static int sum(int... numbers) {
+        int total = 0;
+        for (int n : numbers) total += n;
+        return total;
+    }
+
+    static String joinAll(String separator, String... parts) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < parts.length; i++) {
+            if (i > 0) sb.append(separator);
+            sb.append(parts[i]);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println("sum() = " + sum());
+        System.out.println("sum(5) = " + sum(5));
+        System.out.println("sum(1, 2, 3, 4) = " + sum(1, 2, 3, 4));
+        System.out.println("joinAll(\"-\", \"a\", \"b\", \"c\") = " + joinAll("-", "a", "b", "c"));
+    }
+}
+@@hint
+Inside the method, `numbers` is an ordinary `int[]`. The varargs parameter must be the last one. (`String.join` exists too, but write the loop yourself.)
+
+### 08
+title: Count occurrences
+level: intermediate
+@@task
+Count how many times each die face (1–6) appears, using an `int[7]` as counters indexed by the face:
+
+```text
+1: 3
+2: 1
+3: 2
+4: 0
+5: 2
+6: 4
+most frequent: 6
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int[] rolls = {6, 1, 3, 6, 5, 1, 2, 6, 3, 5, 1, 6};
+        int[] counts = new int[7];
+        // TODO: count, print faces 1..6, then the most frequent face
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int[] rolls = {6, 1, 3, 6, 5, 1, 2, 6, 3, 5, 1, 6};
+        int[] counts = new int[7];
+        for (int r : rolls) counts[r]++;
+        int best = 1;
+        for (int face = 1; face <= 6; face++) {
+            System.out.println(face + ": " + counts[face]);
+            if (counts[face] > counts[best]) best = face;
+        }
+        System.out.println("most frequent: " + best);
+    }
+}
+@@hint
+`counts[r]++` adds one to the counter for face `r`. A new `int[]` is filled with zeros.
+
+### 09
+title: Sort and search
+level: intermediate
+@@task
+Use `Arrays.sort` and `Arrays.binarySearch` (which requires a sorted array):
+
+```text
+sorted: [2, 5, 8, 13, 21, 34]
+index of 13: 3
+contains 7? false
+```
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {21, 5, 34, 2, 13, 8};
+        // TODO
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        int[] a = {21, 5, 34, 2, 13, 8};
+        Arrays.sort(a);
+        System.out.println("sorted: " + Arrays.toString(a));
+        System.out.println("index of 13: " + Arrays.binarySearch(a, 13));
+        System.out.println("contains 7? " + (Arrays.binarySearch(a, 7) >= 0));
+    }
+}
+@@hint
+`binarySearch` returns a negative number when the value is not present.
+
+### 10
+title: Grade statistics tool
+level: intermediate
+@@task
+Given exam scores, print the count, average with one decimal, highest, lowest, the number of passes (≥ 50) and a histogram with one `#` per student in each 10-point bucket (100 goes in the 90s bucket):
+
+```text
+students: 10
+average: 65.7
+highest: 98, lowest: 31
+passed: 7
+ 30-39 | ##
+ 40-49 | #
+ 50-59 | #
+ 60-69 | #
+ 70-79 | ##
+ 80-89 | #
+ 90-99 | ##
+```
+
+Print only buckets from the lowest to the highest occupied one, including empty ones in between.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int[] scores = {72, 45, 98, 31, 66, 55, 90, 38, 84, 78};
+        // TODO
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int[] scores = {72, 45, 98, 31, 66, 55, 90, 38, 84, 78};
+        int sum = 0, hi = scores[0], lo = scores[0], passed = 0;
+        int[] buckets = new int[10];
+        for (int s : scores) {
+            sum += s;
+            hi = Math.max(hi, s);
+            lo = Math.min(lo, s);
+            if (s >= 50) passed++;
+            buckets[Math.min(s / 10, 9)]++;
+        }
+        System.out.println("students: " + scores.length);
+        System.out.printf("average: %.1f%n", (double) sum / scores.length);
+        System.out.println("highest: " + hi + ", lowest: " + lo);
+        System.out.println("passed: " + passed);
+        for (int b = Math.min(lo / 10, 9); b <= Math.min(hi / 10, 9); b++) {
+            System.out.printf("%3d-%d | %s%n", b * 10, b * 10 + 9, "#".repeat(buckets[b]));
+        }
+    }
+}
+@@hint
+The bucket index is `score / 10` (capped at 9 so that 100 goes into the last bucket). Format each row with `printf("%3d-%d | %s%n", ...)`.
+
+### 11
+title: Two-dimensional arrays
+level: intermediate
+@@task
+A 3×4 matrix of sales (rows are shops, columns are quarters). Print each shop's total and each quarter's total:
+
+```text
+shop 1: 100
+shop 2: 74
+shop 3: 140
+quarter totals: [70, 63, 98, 83]
+```
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        int[][] sales = {
+            {20, 25, 30, 25},
+            {10, 8, 28, 28},
+            {40, 30, 40, 30}
+        };
+        // TODO
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) {
+        int[][] sales = {
+            {20, 25, 30, 25},
+            {10, 8, 28, 28},
+            {40, 30, 40, 30}
+        };
+        int[] quarters = new int[sales[0].length];
+        for (int r = 0; r < sales.length; r++) {
+            int shop = 0;
+            for (int c = 0; c < sales[r].length; c++) {
+                shop += sales[r][c];
+                quarters[c] += sales[r][c];
+            }
+            System.out.println("shop " + (r + 1) + ": " + shop);
+        }
+        System.out.println("quarter totals: " + Arrays.toString(quarters));
+    }
+}
+@@hint
+`sales[r][c]` is row `r`, column `c`. `sales.length` is the number of rows, `sales[r].length` the number of columns.
+
+### 12
+title: Factorial, recursively
+level: beginner
+@@task
+Write `factorial` recursively: `0! = 1` and `n! = n × (n − 1)!`. Use `long`:
+
+```text
+0! = 1
+5! = 120
+20! = 2432902008176640000
+```
+@@starter
+public class Main {
+    static long factorial(int n) {
+        return 0; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 5, 20}) {
+            System.out.println(n + "! = " + factorial(n));
+        }
+    }
+}
+@@solution
+public class Main {
+    static long factorial(int n) {
+        if (n == 0) return 1;
+        return n * factorial(n - 1);
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 5, 20}) {
+            System.out.println(n + "! = " + factorial(n));
+        }
+    }
+}
+@@hint
+Every recursive method needs a **base case** that does not recurse (`n == 0`).
+
+### 13
+title: Recursive palindrome check
+level: intermediate
+@@task
+A palindrome reads the same forwards and backwards. Write `isPalindrome(s, i, j)` recursively, comparing the outer characters and recursing inwards. Ignore case and non-letters in the wrapper method:
+
+```text
+racecar: true
+Java: false
+A man, a plan, a canal: Panama: true
+: true
+```
+@@starter
+public class Main {
+    static boolean isPalindrome(String s, int i, int j) {
+        return false; // TODO
+    }
+
+    static boolean isPalindrome(String text) {
+        String letters = text.toLowerCase().replaceAll("[^a-z]", "");
+        return isPalindrome(letters, 0, letters.length() - 1);
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"racecar", "Java", "A man, a plan, a canal: Panama", ""}) {
+            System.out.println(s + ": " + isPalindrome(s));
+        }
+    }
+}
+@@solution
+public class Main {
+    static boolean isPalindrome(String s, int i, int j) {
+        if (i >= j) return true;
+        if (s.charAt(i) != s.charAt(j)) return false;
+        return isPalindrome(s, i + 1, j - 1);
+    }
+
+    static boolean isPalindrome(String text) {
+        String letters = text.toLowerCase().replaceAll("[^a-z]", "");
+        return isPalindrome(letters, 0, letters.length() - 1);
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"racecar", "Java", "A man, a plan, a canal: Panama", ""}) {
+            System.out.println(s + ": " + isPalindrome(s));
+        }
+    }
+}
+@@hint
+Base case: when `i >= j` there is nothing left to compare. Otherwise the outer characters must match and the inside must be a palindrome.
+
+### 14
+title: Fast power
+level: advanced
+@@task
+Compute `base^exp` with **exponentiation by squaring**: `x^n = (x^(n/2))²` for even `n`, and `x · x^(n−1)` for odd `n`. This needs only about log₂(n) multiplications. Count them:
+
+```text
+2^10 = 1024 (5 multiplications)
+3^13 = 1594323 (6 multiplications)
+2^62 = 4611686018427387904 (10 multiplications)
+```
+@@starter
+public class Main {
+    static int multiplications = 0;
+
+    static long power(long base, int exp) {
+        return 1; // TODO: recursive, increment multiplications for each *
+    }
+
+    public static void main(String[] args) {
+        long[][] cases = {{2, 10}, {3, 13}, {2, 62}};
+        for (long[] c : cases) {
+            multiplications = 0;
+            long r = power(c[0], (int) c[1]);
+            System.out.println(c[0] + "^" + c[1] + " = " + r + " (" + multiplications + " multiplications)");
+        }
+    }
+}
+@@solution
+public class Main {
+    static int multiplications = 0;
+
+    static long power(long base, int exp) {
+        if (exp == 0) return 1;
+        if (exp % 2 == 0) {
+            long half = power(base, exp / 2);
+            multiplications++;
+            return half * half;
+        }
+        multiplications++;
+        return base * power(base, exp - 1);
+    }
+
+    public static void main(String[] args) {
+        long[][] cases = {{2, 10}, {3, 13}, {2, 62}};
+        for (long[] c : cases) {
+            multiplications = 0;
+            long r = power(c[0], (int) c[1]);
+            System.out.println(c[0] + "^" + c[1] + " = " + r + " (" + multiplications + " multiplications)");
+        }
+    }
+}
+@@hint
+Compute `power(base, exp / 2)` **once**, store it, and multiply it by itself. Calling it twice would throw away the speed-up.
+
+### 15
+title: Fibonacci with memoisation
+level: advanced
+@@task
+The naive recursive Fibonacci recomputes the same values exponentially many times. Count calls for the naive version, then write a memoised version that stores results in a `long[]`:
+
+```text
+naive fib(25) = 75025 using 242785 calls
+memo  fib(25) = 75025 using 49 calls
+memo  fib(90) = 2880067194370816120
+```
+@@starter
+public class Main {
+    static long calls = 0;
+
+    static long fibNaive(int n) {
+        calls++;
+        return n < 2 ? n : fibNaive(n - 1) + fibNaive(n - 2);
+    }
+
+    static long fibMemo(int n, long[] memo) {
+        calls++;
+        return 0; // TODO: base cases, then look up or compute and store in memo[n]
+    }
+
+    public static void main(String[] args) {
+        calls = 0;
+        System.out.println("naive fib(25) = " + fibNaive(25) + " using " + calls + " calls");
+        calls = 0;
+        System.out.println("memo  fib(25) = " + fibMemo(25, new long[26]) + " using " + calls + " calls");
+        System.out.println("memo  fib(90) = " + fibMemo(90, new long[91]));
+    }
+}
+@@solution
+public class Main {
+    static long calls = 0;
+
+    static long fibNaive(int n) {
+        calls++;
+        return n < 2 ? n : fibNaive(n - 1) + fibNaive(n - 2);
+    }
+
+    static long fibMemo(int n, long[] memo) {
+        calls++;
+        if (n < 2) return n;
+        if (memo[n] != 0) return memo[n];
+        memo[n] = fibMemo(n - 1, memo) + fibMemo(n - 2, memo);
+        return memo[n];
+    }
+
+    public static void main(String[] args) {
+        calls = 0;
+        System.out.println("naive fib(25) = " + fibNaive(25) + " using " + calls + " calls");
+        calls = 0;
+        System.out.println("memo  fib(25) = " + fibMemo(25, new long[26]) + " using " + calls + " calls");
+        System.out.println("memo  fib(90) = " + fibMemo(90, new long[91]));
+    }
+}
+@@hint
+`memo[n] == 0` means "not computed yet" (every Fibonacci number from 2 on is positive).
+
+### 16
+title: Recursive binary search
+level: advanced
+@@task
+Implement binary search recursively on a sorted array, returning the index or -1, and print the indexes it inspects:
+
+```text
+search 23: looked at [4, 7, 5, 6] -> index 6
+search 4: looked at [4, 1, 0] -> index -1
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static List<Integer> visited = new ArrayList<>();
+
+    static int search(int[] a, int target, int lo, int hi) {
+        return -1; // TODO: add mid to visited
+    }
+
+    public static void main(String[] args) {
+        int[] a = {2, 5, 8, 12, 16, 20, 23, 38, 56, 72};
+        for (int t : new int[]{23, 4}) {
+            visited.clear();
+            int idx = search(a, t, 0, a.length - 1);
+            System.out.println("search " + t + ": looked at " + visited + " -> index " + idx);
+        }
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static List<Integer> visited = new ArrayList<>();
+
+    static int search(int[] a, int target, int lo, int hi) {
+        if (lo > hi) return -1;
+        int mid = (lo + hi) >>> 1;
+        visited.add(mid);
+        if (a[mid] == target) return mid;
+        if (a[mid] < target) return search(a, target, mid + 1, hi);
+        return search(a, target, lo, mid - 1);
+    }
+
+    public static void main(String[] args) {
+        int[] a = {2, 5, 8, 12, 16, 20, 23, 38, 56, 72};
+        for (int t : new int[]{23, 4}) {
+            visited.clear();
+            int idx = search(a, t, 0, a.length - 1);
+            System.out.println("search " + t + ": looked at " + visited + " -> index " + idx);
+        }
+    }
+}
+@@hint
+When `lo > hi` the range is empty. `(lo + hi) >>> 1` computes the middle without overflow for very large arrays.
+
+### 17
+title: Towers of Hanoi
+level: advanced
+@@task
+Move `n` discs from peg A to peg C using peg B, never placing a larger disc on a smaller one. To move `n` discs: move `n − 1` to the spare peg, move the largest, then move `n − 1` on top of it. Print the moves for 3 discs and the move count for 20:
+
+```text
+disc 1: A -> C
+disc 2: A -> B
+disc 1: C -> B
+disc 3: A -> C
+disc 1: B -> A
+disc 2: B -> C
+disc 1: A -> C
+moves for 20 discs: 1048575
+```
+@@starter
+public class Main {
+    static long moves = 0;
+    static boolean print = true;
+
+    static void hanoi(int n, char from, char to, char spare) {
+        // TODO
+    }
+
+    public static void main(String[] args) {
+        hanoi(3, 'A', 'C', 'B');
+        print = false;
+        moves = 0;
+        hanoi(20, 'A', 'C', 'B');
+        System.out.println("moves for 20 discs: " + moves);
+    }
+}
+@@solution
+public class Main {
+    static long moves = 0;
+    static boolean print = true;
+
+    static void hanoi(int n, char from, char to, char spare) {
+        if (n == 0) return;
+        hanoi(n - 1, from, spare, to);
+        moves++;
+        if (print) System.out.println("disc " + n + ": " + from + " -> " + to);
+        hanoi(n - 1, spare, to, from);
+    }
+
+    public static void main(String[] args) {
+        hanoi(3, 'A', 'C', 'B');
+        print = false;
+        moves = 0;
+        hanoi(20, 'A', 'C', 'B');
+        System.out.println("moves for 20 discs: " + moves);
+    }
+}
+@@hint
+Trust the recursion: assume `hanoi(n - 1, ...)` already works, and only describe what to do with the largest disc.
+
+### 18
+title: All permutations
+level: challenge
+@@task
+Print all orderings of the characters of `"ABC"` and count those of `"ABCDE"`, using recursion with backtracking: choose an unused character, recurse, then un-choose it.
+
+```text
+ABC
+ACB
+BAC
+BCA
+CAB
+CBA
+permutations of ABCDE: 120
+```
+@@starter
+public class Main {
+    static int count = 0;
+
+    static void permute(String chars, StringBuilder current, boolean[] used, boolean print) {
+        // TODO
+    }
+
+    public static void main(String[] args) {
+        permute("ABC", new StringBuilder(), new boolean[3], true);
+        count = 0;
+        permute("ABCDE", new StringBuilder(), new boolean[5], false);
+        System.out.println("permutations of ABCDE: " + count);
+    }
+}
+@@solution
+public class Main {
+    static int count = 0;
+
+    static void permute(String chars, StringBuilder current, boolean[] used, boolean print) {
+        if (current.length() == chars.length()) {
+            count++;
+            if (print) System.out.println(current);
+            return;
+        }
+        for (int i = 0; i < chars.length(); i++) {
+            if (used[i]) continue;
+            used[i] = true;
+            current.append(chars.charAt(i));
+            permute(chars, current, used, print);
+            current.deleteCharAt(current.length() - 1);
+            used[i] = false;
+        }
+    }
+
+    public static void main(String[] args) {
+        permute("ABC", new StringBuilder(), new boolean[3], true);
+        count = 0;
+        permute("ABCDE", new StringBuilder(), new boolean[5], false);
+        System.out.println("permutations of ABCDE: " + count);
+    }
+}
+@@hint
+When `current` is as long as the input, you have one complete permutation. After the recursive call, undo the choice (`deleteCharAt`, `used[i] = false`) before trying the next character.
+
+### 19
+title: Flood fill
+level: challenge
+@@task
+A paint-bucket tool: starting from a cell, recursively replace all connected cells (up, down, left, right) of the same character with a new one. Fill from row 1, column 1 with `~`:
+
+```text
+#########
+#~~~#~~~#
+#~~~#~~~#
+#~###~~~#
+#~~~~~#~#
+#########
+cells filled: 22
+```
+@@starter
+public class Main {
+    static int filled = 0;
+
+    static void fill(char[][] g, int r, int c, char target, char replacement) {
+        // TODO: stop at the border, at other characters, or at already-filled cells
+    }
+
+    public static void main(String[] args) {
+        String[] rows = {
+            "#########",
+            "#...#...#",
+            "#...#...#",
+            "#.###...#",
+            "#.....#.#",
+            "#########"
+        };
+        char[][] g = new char[rows.length][];
+        for (int i = 0; i < rows.length; i++) g[i] = rows[i].toCharArray();
+        fill(g, 1, 1, '.', '~');
+        for (char[] row : g) System.out.println(new String(row));
+        System.out.println("cells filled: " + filled);
+    }
+}
+@@solution
+public class Main {
+    static int filled = 0;
+
+    static void fill(char[][] g, int r, int c, char target, char replacement) {
+        if (r < 0 || r >= g.length || c < 0 || c >= g[r].length) return;
+        if (g[r][c] != target) return;
+        g[r][c] = replacement;
+        filled++;
+        fill(g, r + 1, c, target, replacement);
+        fill(g, r - 1, c, target, replacement);
+        fill(g, r, c + 1, target, replacement);
+        fill(g, r, c - 1, target, replacement);
+    }
+
+    public static void main(String[] args) {
+        String[] rows = {
+            "#########",
+            "#...#...#",
+            "#...#...#",
+            "#.###...#",
+            "#.....#.#",
+            "#########"
+        };
+        char[][] g = new char[rows.length][];
+        for (int i = 0; i < rows.length; i++) g[i] = rows[i].toCharArray();
+        fill(g, 1, 1, '.', '~');
+        for (char[] row : g) System.out.println(new String(row));
+        System.out.println("cells filled: " + filled);
+    }
+}
+@@hint
+Change the cell **before** recursing; that is what stops the recursion from visiting it again.
+@@explain
+The cell at row 4, column 7 is filled too: it is connected to the right-hand room through the cell above it. Deep recursion on a huge image could overflow the stack; Module 15 discusses converting such recursion into a loop with an explicit stack.
+
+### 20
+title: Matrix rotation
+level: challenge
+@@task
+Rotate an N×N matrix 90° clockwise **in place**: first transpose it (swap `m[i][j]` with `m[j][i]`), then reverse each row.
+
+```text
+ 1  2  3  4
+ 5  6  7  8
+ 9 10 11 12
+13 14 15 16
+rotated:
+13  9  5  1
+14 10  6  2
+15 11  7  3
+16 12  8  4
+```
+@@starter
+public class Main {
+    static void rotate(int[][] m) {
+        // TODO: transpose, then reverse each row
+    }
+
+    static void print(int[][] m) {
+        for (int[] row : m) {
+            StringBuilder sb = new StringBuilder();
+            for (int j = 0; j < row.length; j++) sb.append(j == 0 ? "" : " ").append(String.format("%2d", row[j]));
+            System.out.println(sb);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[][] m = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}, {13, 14, 15, 16}};
+        print(m);
+        rotate(m);
+        System.out.println("rotated:");
+        print(m);
+    }
+}
+@@solution
+public class Main {
+    static void rotate(int[][] m) {
+        int n = m.length;
+        for (int i = 0; i < n; i++) {
+            for (int j = i + 1; j < n; j++) {
+                int t = m[i][j];
+                m[i][j] = m[j][i];
+                m[j][i] = t;
+            }
+        }
+        for (int[] row : m) {
+            for (int a = 0, b = n - 1; a < b; a++, b--) {
+                int t = row[a];
+                row[a] = row[b];
+                row[b] = t;
+            }
+        }
+    }
+
+    static void print(int[][] m) {
+        for (int[] row : m) {
+            StringBuilder sb = new StringBuilder();
+            for (int j = 0; j < row.length; j++) sb.append(j == 0 ? "" : " ").append(String.format("%2d", row[j]));
+            System.out.println(sb);
+        }
+    }
+
+    public static void main(String[] args) {
+        int[][] m = {{1, 2, 3, 4}, {5, 6, 7, 8}, {9, 10, 11, 12}, {13, 14, 15, 16}};
+        print(m);
+        rotate(m);
+        System.out.println("rotated:");
+        print(m);
+    }
+}
+@@hint
+When transposing, only loop over `j > i`; swapping every pair twice would undo the transpose.

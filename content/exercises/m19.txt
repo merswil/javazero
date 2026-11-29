@@ -1,0 +1,1430 @@
+### 01
+title: See SQL injection happen
+level: beginner
+@@task
+Building SQL by concatenating user input lets an attacker change the query. Build the query both ways for a normal name and a malicious one. The safe version keeps the SQL fixed and sends the value separately, as a JDBC `PreparedStatement` does:
+
+```text
+unsafe: SELECT * FROM users WHERE name = 'ada'
+unsafe: SELECT * FROM users WHERE name = '' OR '1'='1'
+safe:   SELECT * FROM users WHERE name = ?  with params [ada]
+safe:   SELECT * FROM users WHERE name = ?  with params [' OR '1'='1]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static String unsafe(String name) {
+        return ""; // TODO: "SELECT * FROM users WHERE name = '" + name + "'"
+    }
+
+    record Query(String sql, List<Object> params) {}
+
+    static Query safe(String name) {
+        return new Query("", List.of()); // TODO
+    }
+
+    public static void main(String[] args) {
+        for (String n : new String[]{"ada", "' OR '1'='1"}) System.out.println("unsafe: " + unsafe(n));
+        for (String n : new String[]{"ada", "' OR '1'='1"}) {
+            Query q = safe(n);
+            System.out.println("safe:   " + q.sql() + "  with params " + q.params());
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static String unsafe(String name) {
+        return "SELECT * FROM users WHERE name = '" + name + "'";
+    }
+
+    record Query(String sql, List<Object> params) {}
+
+    static Query safe(String name) {
+        return new Query("SELECT * FROM users WHERE name = ?", List.of(name));
+    }
+
+    public static void main(String[] args) {
+        for (String n : new String[]{"ada", "' OR '1'='1"}) System.out.println("unsafe: " + unsafe(n));
+        for (String n : new String[]{"ada", "' OR '1'='1"}) {
+            Query q = safe(n);
+            System.out.println("safe:   " + q.sql() + "  with params " + q.params());
+        }
+    }
+}
+@@hint
+The injected `' OR '1'='1` closes the string and adds a condition that is always true, returning every user. With a placeholder, the database treats the whole input as one value, never as SQL. In real code: `ps = conn.prepareStatement(sql); ps.setString(1, name);`.
+
+### 02
+title: A table in memory
+level: beginner
+@@task
+Model a table as a list of records and implement the equivalent of `SELECT name, price FROM products WHERE price < 10 ORDER BY price DESC`:
+
+```text
+name | price
+Notebook | 4.50
+Pen | 1.20
+Eraser | 0.80
+```
+@@starter
+import java.util.*;
+
+record Product(int id, String name, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> products = List.of(new Product(1, "Pen", 1.20), new Product(2, "Lamp", 35.00),
+                new Product(3, "Notebook", 4.50), new Product(4, "Eraser", 0.80), new Product(5, "Chair", 89.00));
+        System.out.println("name | price");
+        // TODO: filter (WHERE), sort (ORDER BY ... DESC), print the two columns (projection)
+    }
+}
+@@solution
+import java.util.*;
+
+record Product(int id, String name, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> products = List.of(new Product(1, "Pen", 1.20), new Product(2, "Lamp", 35.00),
+                new Product(3, "Notebook", 4.50), new Product(4, "Eraser", 0.80), new Product(5, "Chair", 89.00));
+        System.out.println("name | price");
+        products.stream()
+                .filter(p -> p.price() < 10)
+                .sorted(Comparator.comparingDouble(Product::price).reversed())
+                .forEach(p -> System.out.printf("%s | %.2f%n", p.name(), p.price()));
+    }
+}
+@@hint
+SQL is declarative ("what"), streams are similar; a database executes the clauses in the order FROM, WHERE, SELECT, ORDER BY.
+
+### 03
+title: Normalise a spreadsheet
+level: intermediate
+@@task
+A spreadsheet repeats customer data on every order row. Normalise it into a `customers` table (one row per email, with a generated id) and an `orders` table that references the customer id:
+
+```text
+customers:
+1 ada@example.com Ada Lovelace
+2 linus@example.com Linus T
+orders:
+101 customer 1 59.90
+102 customer 2 12.00
+103 customer 1 7.50
+```
+@@starter
+import java.util.*;
+
+record FlatRow(int orderId, String email, String name, double total) {}
+record Customer(int id, String email, String name) {}
+record Order(int id, int customerId, double total) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<FlatRow> rows = List.of(new FlatRow(101, "ada@example.com", "Ada Lovelace", 59.90),
+                new FlatRow(102, "linus@example.com", "Linus T", 12.00), new FlatRow(103, "ada@example.com", "Ada Lovelace", 7.50));
+        Map<String, Customer> byEmail = new LinkedHashMap<>();
+        List<Order> orders = new ArrayList<>();
+        // TODO: create customers on first sight of an email; add orders with the customer id
+        System.out.println("customers:");
+        byEmail.values().forEach(c -> System.out.println(c.id() + " " + c.email() + " " + c.name()));
+        System.out.println("orders:");
+        orders.forEach(o -> System.out.printf("%d customer %d %.2f%n", o.id(), o.customerId(), o.total()));
+    }
+}
+@@solution
+import java.util.*;
+
+record FlatRow(int orderId, String email, String name, double total) {}
+record Customer(int id, String email, String name) {}
+record Order(int id, int customerId, double total) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<FlatRow> rows = List.of(new FlatRow(101, "ada@example.com", "Ada Lovelace", 59.90),
+                new FlatRow(102, "linus@example.com", "Linus T", 12.00), new FlatRow(103, "ada@example.com", "Ada Lovelace", 7.50));
+        Map<String, Customer> byEmail = new LinkedHashMap<>();
+        List<Order> orders = new ArrayList<>();
+        for (FlatRow r : rows) {
+            Customer c = byEmail.computeIfAbsent(r.email(), e -> new Customer(byEmail.size() + 1, e, r.name()));
+            orders.add(new Order(r.orderId(), c.id(), r.total()));
+        }
+        System.out.println("customers:");
+        byEmail.values().forEach(c -> System.out.println(c.id() + " " + c.email() + " " + c.name()));
+        System.out.println("orders:");
+        orders.forEach(o -> System.out.printf("%d customer %d %.2f%n", o.id(), o.customerId(), o.total()));
+    }
+}
+@@hint
+Normalisation removes duplication: changing Ada's name now touches one row instead of every order. The `customerId` column becomes a **foreign key**.
+
+### 04
+title: Nested-loop join versus hash join
+level: intermediate
+@@task
+Implement `SELECT o.id, c.name FROM orders o JOIN customers c ON o.customer_id = c.id` twice: a nested-loop join (compare every pair) and a hash join (build a map of customers by id, then probe). Count comparisons or lookups:
+
+```text
+nested loop: [101 Ada, 102 Linus, 103 Ada, 104 Grace] using 12 comparisons
+hash join:   [101 Ada, 102 Linus, 103 Ada, 104 Grace] using 4 lookups
+```
+@@starter
+import java.util.*;
+
+record Customer(int id, String name) {}
+record Order(int id, int customerId) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Customer> customers = List.of(new Customer(1, "Ada"), new Customer(2, "Linus"), new Customer(3, "Grace"));
+        List<Order> orders = List.of(new Order(101, 1), new Order(102, 2), new Order(103, 1), new Order(104, 3));
+        List<String> nl = new ArrayList<>(), hj = new ArrayList<>();
+        int comparisons = 0, lookups = 0;
+        // TODO: nested loop over orders x customers
+        // TODO: build Map<Integer, Customer>; probe once per order
+        System.out.println("nested loop: " + nl + " using " + comparisons + " comparisons");
+        System.out.println("hash join:   " + hj + " using " + lookups + " lookups");
+    }
+}
+@@solution
+import java.util.*;
+
+record Customer(int id, String name) {}
+record Order(int id, int customerId) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Customer> customers = List.of(new Customer(1, "Ada"), new Customer(2, "Linus"), new Customer(3, "Grace"));
+        List<Order> orders = List.of(new Order(101, 1), new Order(102, 2), new Order(103, 1), new Order(104, 3));
+        List<String> nl = new ArrayList<>(), hj = new ArrayList<>();
+        int comparisons = 0, lookups = 0;
+        for (Order o : orders) {
+            for (Customer c : customers) {
+                comparisons++;
+                if (o.customerId() == c.id()) nl.add(o.id() + " " + c.name());
+            }
+        }
+        Map<Integer, Customer> byId = new HashMap<>();
+        for (Customer c : customers) byId.put(c.id(), c);
+        for (Order o : orders) {
+            lookups++;
+            Customer c = byId.get(o.customerId());
+            if (c != null) hj.add(o.id() + " " + c.name());
+        }
+        System.out.println("nested loop: " + nl + " using " + comparisons + " comparisons");
+        System.out.println("hash join:   " + hj + " using " + lookups + " lookups");
+    }
+}
+@@hint
+Nested loops cost O(n × m); a hash join costs O(n + m). PostgreSQL's planner chooses between these (and merge joins); `EXPLAIN` shows its choice.
+
+### 05
+title: GROUP BY and HAVING
+level: intermediate
+@@task
+Translate this SQL into Java and print the same result:
+
+```sql
+SELECT category, COUNT(*) AS n, SUM(price) AS total
+FROM products GROUP BY category HAVING COUNT(*) >= 2 ORDER BY total DESC
+```
+
+```text
+furniture 2 124.00
+office 3 6.50
+```
+@@starter
+import java.util.*;
+import java.util.stream.*;
+
+record Product(String name, String category, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> ps = List.of(new Product("Pen", "office", 1.20), new Product("Chair", "furniture", 89.00),
+                new Product("Notebook", "office", 4.50), new Product("Lamp", "furniture", 35.00),
+                new Product("Eraser", "office", 0.80), new Product("Mug", "kitchen", 8.00));
+        // TODO: group by category; keep groups with count >= 2; sort by total desc; print "category n total"
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.*;
+
+record Product(String name, String category, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> ps = List.of(new Product("Pen", "office", 1.20), new Product("Chair", "furniture", 89.00),
+                new Product("Notebook", "office", 4.50), new Product("Lamp", "furniture", 35.00),
+                new Product("Eraser", "office", 0.80), new Product("Mug", "kitchen", 8.00));
+        record Group(String category, long n, double total) {}
+        ps.stream()
+                .collect(Collectors.groupingBy(Product::category))
+                .entrySet().stream()
+                .map(e -> new Group(e.getKey(), e.getValue().size(), e.getValue().stream().mapToDouble(Product::price).sum()))
+                .filter(g -> g.n() >= 2)
+                .sorted(Comparator.comparingDouble(Group::total).reversed())
+                .forEach(g -> System.out.printf("%s %d %.2f%n", g.category(), g.n(), g.total()));
+    }
+}
+@@hint
+`WHERE` filters rows before grouping; `HAVING` filters groups after aggregation, which is why it can use `COUNT(*)`.
+
+### 06
+title: What an index does
+level: intermediate
+@@task
+Without an index, finding rows means scanning the whole table. A sorted index (like a B-tree, here a `TreeMap`) jumps straight to the range. Compare rows examined for `WHERE created BETWEEN 5000 AND 5009` on 100,000 rows:
+
+```text
+full scan: 10 rows found, 100000 rows examined
+index range scan: 10 rows found, 10 rows examined
+```
+@@starter
+import java.util.*;
+
+record Row(int id, int created) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Row> table = new ArrayList<>();
+        for (int i = 0; i < 100_000; i++) table.add(new Row(i, i));
+        int found = 0, examined = 0;
+        // TODO: full scan
+        System.out.println("full scan: " + found + " rows found, " + examined + " rows examined");
+        TreeMap<Integer, Row> index = new TreeMap<>();
+        for (Row r : table) index.put(r.created(), r);
+        found = 0; examined = 0;
+        // TODO: index.subMap(5000, true, 5009, true) and count
+        System.out.println("index range scan: " + found + " rows found, " + examined + " rows examined");
+    }
+}
+@@solution
+import java.util.*;
+
+record Row(int id, int created) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Row> table = new ArrayList<>();
+        for (int i = 0; i < 100_000; i++) table.add(new Row(i, i));
+        int found = 0, examined = 0;
+        for (Row r : table) {
+            examined++;
+            if (r.created() >= 5000 && r.created() <= 5009) found++;
+        }
+        System.out.println("full scan: " + found + " rows found, " + examined + " rows examined");
+        TreeMap<Integer, Row> index = new TreeMap<>();
+        for (Row r : table) index.put(r.created(), r);
+        found = 0; examined = 0;
+        for (Row r : index.subMap(5000, true, 5009, true).values()) {
+            examined++;
+            found++;
+        }
+        System.out.println("index range scan: " + found + " rows found, " + examined + " rows examined");
+    }
+}
+@@hint
+Indexes make reads fast but cost space and slow down writes (every insert must also update the index). Index the columns your `WHERE`, `JOIN` and `ORDER BY` clauses use.
+
+### 07
+title: Transactions: commit or roll back
+level: intermediate
+@@task
+Implement a tiny transactional key-value store: `begin()` takes a snapshot, changes go to a working copy, `commit()` makes them visible, `rollback()` discards them:
+
+```text
+committed: {A=70, B=30}
+during tx: {A=0, B=100}
+after rollback: {A=70, B=30}
+```
+@@starter
+import java.util.*;
+
+class Store {
+    private Map<String, Integer> committed = new TreeMap<>();
+    private Map<String, Integer> working; // null when no transaction is active
+
+    void begin() { /* TODO: working = copy of committed */ }
+    void put(String k, int v) { /* TODO: write to working if active, else committed */ }
+    Map<String, Integer> view() { return working != null ? working : committed; }
+    void commit() { /* TODO */ }
+    void rollback() { /* TODO */ }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Store s = new Store();
+        s.begin(); s.put("A", 70); s.put("B", 30); s.commit();
+        System.out.println("committed: " + s.view());
+        s.begin(); s.put("A", 0); s.put("B", 100);
+        System.out.println("during tx: " + s.view());
+        s.rollback();
+        System.out.println("after rollback: " + s.view());
+    }
+}
+@@solution
+import java.util.*;
+
+class Store {
+    private Map<String, Integer> committed = new TreeMap<>();
+    private Map<String, Integer> working; // null when no transaction is active
+
+    void begin() { working = new TreeMap<>(committed); }
+    void put(String k, int v) { (working != null ? working : committed).put(k, v); }
+    Map<String, Integer> view() { return working != null ? working : committed; }
+    void commit() { committed = working; working = null; }
+    void rollback() { working = null; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Store s = new Store();
+        s.begin(); s.put("A", 70); s.put("B", 30); s.commit();
+        System.out.println("committed: " + s.view());
+        s.begin(); s.put("A", 0); s.put("B", 100);
+        System.out.println("during tx: " + s.view());
+        s.rollback();
+        System.out.println("after rollback: " + s.view());
+    }
+}
+@@hint
+This gives **atomicity**: either all changes become visible or none do. With JDBC: `conn.setAutoCommit(false); ...; conn.commit();` and `conn.rollback()` in the `catch`.
+
+### 08
+title: The lost update
+level: intermediate
+@@task
+Two users read the same stock (10), each subtract their order, and each write back. The second write overwrites the first: a **lost update**. Reproduce the anomaly, then fix it with an atomic `UPDATE stock = stock - ? WHERE stock >= ?` style operation:
+
+```text
+naive read-modify-write: final stock 8 (expected 5)
+atomic conditional update: final stock 5
+third order of 6 rejected: true
+```
+@@starter
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        // naive: both "transactions" read before either writes
+        int stock = 10;
+        int readByA = stock, readByB = stock;
+        stock = readByA - 3;   // A writes
+        stock = readByB - 2;   // B writes, overwriting A's update
+        System.out.println("naive read-modify-write: final stock " + stock + " (expected 5)");
+
+        AtomicInteger row = new AtomicInteger(10);
+        // TODO: reserve(row, 3); reserve(row, 2); print; then try reserve(row, 6) and print whether it was rejected
+    }
+
+    // like: UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty  (returns rows affected)
+    static boolean reserve(AtomicInteger stock, int qty) {
+        return false; // TODO: loop with compareAndSet, refuse when stock < qty
+    }
+}
+@@solution
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        // naive: both "transactions" read before either writes
+        int stock = 10;
+        int readByA = stock, readByB = stock;
+        stock = readByA - 3;   // A writes
+        stock = readByB - 2;   // B writes, overwriting A's update
+        System.out.println("naive read-modify-write: final stock " + stock + " (expected 5)");
+
+        AtomicInteger row = new AtomicInteger(10);
+        reserve(row, 3);
+        reserve(row, 2);
+        System.out.println("atomic conditional update: final stock " + row.get());
+        System.out.println("third order of 6 rejected: " + !reserve(row, 6));
+    }
+
+    // like: UPDATE products SET stock = stock - :qty WHERE id = :id AND stock >= :qty  (returns rows affected)
+    static boolean reserve(AtomicInteger stock, int qty) {
+        while (true) {
+            int current = stock.get();
+            if (current < qty) return false;
+            if (stock.compareAndSet(current, current - qty)) return true;
+        }
+    }
+}
+@@hint
+In SQL the fix is to let the database do the arithmetic in one statement and check the number of affected rows (0 means "not enough stock").
+
+### 09
+title: Optimistic locking with versions
+level: advanced
+@@task
+Each row carries a `version`. An update succeeds only if the version is unchanged since it was read (`UPDATE ... SET ..., version = version + 1 WHERE id = ? AND version = ?`). The second of two concurrent edits fails and must retry:
+
+```text
+Ada read v1, Linus read v1
+Ada saves price 1.30: ok, now v2
+Linus saves price 1.25: conflict (row is v2)
+Linus re-reads v2 and saves price 1.25: ok, now v3
+final: Product[id=1, price=1.25, version=3]
+```
+@@starter
+import java.util.*;
+
+record Product(int id, double price, int version) {}
+
+class Table {
+    private final Map<Integer, Product> rows = new HashMap<>();
+    void insert(Product p) { rows.put(p.id(), p); }
+    Product find(int id) { return rows.get(id); }
+
+    // returns rows affected (0 or 1)
+    int update(int id, double newPrice, int expectedVersion) {
+        return 0; // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Table t = new Table();
+        t.insert(new Product(1, 1.20, 1));
+        Product ada = t.find(1), linus = t.find(1);
+        System.out.println("Ada read v" + ada.version() + ", Linus read v" + linus.version());
+        // TODO: Ada updates to 1.30; Linus tries 1.25 with his stale version; then re-reads and retries
+        System.out.println("final: " + t.find(1));
+    }
+}
+@@solution
+import java.util.*;
+
+record Product(int id, double price, int version) {}
+
+class Table {
+    private final Map<Integer, Product> rows = new HashMap<>();
+    void insert(Product p) { rows.put(p.id(), p); }
+    Product find(int id) { return rows.get(id); }
+
+    // returns rows affected (0 or 1)
+    int update(int id, double newPrice, int expectedVersion) {
+        Product cur = rows.get(id);
+        if (cur == null || cur.version() != expectedVersion) return 0;
+        rows.put(id, new Product(id, newPrice, cur.version() + 1));
+        return 1;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Table t = new Table();
+        t.insert(new Product(1, 1.20, 1));
+        Product ada = t.find(1), linus = t.find(1);
+        System.out.println("Ada read v" + ada.version() + ", Linus read v" + linus.version());
+        if (t.update(1, 1.30, ada.version()) == 1) System.out.println("Ada saves price 1.30: ok, now v" + t.find(1).version());
+        if (t.update(1, 1.25, linus.version()) == 0) System.out.println("Linus saves price 1.25: conflict (row is v" + t.find(1).version() + ")");
+        Product fresh = t.find(1);
+        if (t.update(1, 1.25, fresh.version()) == 1)
+            System.out.println("Linus re-reads v" + fresh.version() + " and saves price 1.25: ok, now v" + t.find(1).version());
+        System.out.println("final: " + t.find(1));
+    }
+}
+@@hint
+JPA's `@Version` (Module 22) generates exactly this `WHERE version = ?` clause and throws `OptimisticLockException` when 0 rows are affected.
+
+### 10
+title: A migration runner
+level: advanced
+@@task
+Tools like Flyway apply versioned scripts in order, record each in a history table with a checksum, skip already-applied ones, and refuse to run if an applied script was edited afterwards:
+
+```text
+run 1: applied [V1__create_users, V2__add_email, V3__create_orders]
+run 2: applied [] (up to date at V3)
+run 3: applied [V4__add_index]
+run 4: FAILED checksum mismatch for V2__add_email
+```
+@@starter
+import java.util.*;
+
+record Migration(int version, String name, String sql) {
+    int checksum() { return sql.hashCode(); }
+    String id() { return "V" + version + "__" + name; }
+}
+
+class Migrator {
+    private final Map<Integer, Integer> history = new TreeMap<>(); // version -> checksum
+
+    List<String> migrate(List<Migration> scripts) {
+        List<String> applied = new ArrayList<>();
+        // TODO: sort by version; validate checksums of applied ones (throw IllegalStateException); apply new ones
+        return applied;
+    }
+
+    int current() { return history.isEmpty() ? 0 : ((TreeMap<Integer, Integer>) history).lastKey(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Migrator m = new Migrator();
+        List<Migration> scripts = new ArrayList<>(List.of(
+                new Migration(2, "add_email", "ALTER TABLE users ADD email TEXT"),
+                new Migration(1, "create_users", "CREATE TABLE users (id BIGINT)"),
+                new Migration(3, "create_orders", "CREATE TABLE orders (id BIGINT)")));
+        System.out.println("run 1: applied " + m.migrate(scripts));
+        System.out.println("run 2: applied " + m.migrate(scripts) + " (up to date at V" + m.current() + ")");
+        scripts.add(new Migration(4, "add_index", "CREATE INDEX ON orders(id)"));
+        System.out.println("run 3: applied " + m.migrate(scripts));
+        scripts.set(0, new Migration(2, "add_email", "ALTER TABLE users ADD email VARCHAR(255)")); // someone edited an applied script!
+        try {
+            m.migrate(scripts);
+        } catch (IllegalStateException e) {
+            System.out.println("run 4: FAILED " + e.getMessage());
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+record Migration(int version, String name, String sql) {
+    int checksum() { return sql.hashCode(); }
+    String id() { return "V" + version + "__" + name; }
+}
+
+class Migrator {
+    private final Map<Integer, Integer> history = new TreeMap<>(); // version -> checksum
+
+    List<String> migrate(List<Migration> scripts) {
+        List<Migration> sorted = new ArrayList<>(scripts);
+        sorted.sort(Comparator.comparingInt(Migration::version));
+        for (Migration s : sorted) {
+            Integer recorded = history.get(s.version());
+            if (recorded != null && recorded != s.checksum()) {
+                throw new IllegalStateException("checksum mismatch for " + s.id());
+            }
+        }
+        List<String> applied = new ArrayList<>();
+        for (Migration s : sorted) {
+            if (history.containsKey(s.version())) continue;
+            // a real runner executes s.sql() inside a transaction here
+            history.put(s.version(), s.checksum());
+            applied.add(s.id());
+        }
+        return applied;
+    }
+
+    int current() { return history.isEmpty() ? 0 : ((TreeMap<Integer, Integer>) history).lastKey(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Migrator m = new Migrator();
+        List<Migration> scripts = new ArrayList<>(List.of(
+                new Migration(2, "add_email", "ALTER TABLE users ADD email TEXT"),
+                new Migration(1, "create_users", "CREATE TABLE users (id BIGINT)"),
+                new Migration(3, "create_orders", "CREATE TABLE orders (id BIGINT)")));
+        System.out.println("run 1: applied " + m.migrate(scripts));
+        System.out.println("run 2: applied " + m.migrate(scripts) + " (up to date at V" + m.current() + ")");
+        scripts.add(new Migration(4, "add_index", "CREATE INDEX ON orders(id)"));
+        System.out.println("run 3: applied " + m.migrate(scripts));
+        scripts.set(0, new Migration(2, "add_email", "ALTER TABLE users ADD email VARCHAR(255)")); // someone edited an applied script!
+        try {
+            m.migrate(scripts);
+        } catch (IllegalStateException e) {
+            System.out.println("run 4: FAILED " + e.getMessage());
+        }
+    }
+}
+@@hint
+Validate **before** applying anything. Applied migrations are history: never edit them; add a new migration instead.
+
+### 11
+title: A connection pool
+level: advanced
+@@task
+Opening database connections is slow, so applications borrow them from a **pool**. Implement a pool with a maximum size: borrow reuses an idle connection or opens a new one up to the limit, otherwise fails after a timeout:
+
+```text
+borrowed conn-1
+borrowed conn-2
+borrow failed: pool exhausted (max 2)
+returned conn-1
+borrowed conn-1 (reused)
+connections opened in total: 2
+```
+@@starter
+import java.util.*;
+
+class Pool {
+    private final int max;
+    private final Deque<String> idle = new ArrayDeque<>();
+    private final Set<String> inUse = new HashSet<>();
+    int opened = 0;
+    Pool(int max) { this.max = max; }
+
+    String borrow() {
+        return null; // TODO: reuse idle; else open "conn-N" if under max; else throw IllegalStateException("pool exhausted (max N)")
+    }
+
+    void giveBack(String c) { /* TODO: move from inUse to idle */ }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Pool p = new Pool(2);
+        String a = p.borrow(); System.out.println("borrowed " + a);
+        String b = p.borrow(); System.out.println("borrowed " + b);
+        try { p.borrow(); } catch (IllegalStateException e) { System.out.println("borrow failed: " + e.getMessage()); }
+        p.giveBack(a); System.out.println("returned " + a);
+        String c = p.borrow(); System.out.println("borrowed " + c + (c != null && c.equals(a) ? " (reused)" : ""));
+        System.out.println("connections opened in total: " + p.opened);
+    }
+}
+@@solution
+import java.util.*;
+
+class Pool {
+    private final int max;
+    private final Deque<String> idle = new ArrayDeque<>();
+    private final Set<String> inUse = new HashSet<>();
+    int opened = 0;
+    Pool(int max) { this.max = max; }
+
+    synchronized String borrow() {
+        String c = idle.poll();
+        if (c == null) {
+            if (opened >= max) throw new IllegalStateException("pool exhausted (max " + max + ")");
+            c = "conn-" + (++opened);
+        }
+        inUse.add(c);
+        return c;
+    }
+
+    synchronized void giveBack(String c) {
+        if (inUse.remove(c)) idle.push(c);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Pool p = new Pool(2);
+        String a = p.borrow(); System.out.println("borrowed " + a);
+        String b = p.borrow(); System.out.println("borrowed " + b);
+        try { p.borrow(); } catch (IllegalStateException e) { System.out.println("borrow failed: " + e.getMessage()); }
+        p.giveBack(a); System.out.println("returned " + a);
+        String c = p.borrow(); System.out.println("borrowed " + c + (c != null && c.equals(a) ? " (reused)" : ""));
+        System.out.println("connections opened in total: " + p.opened);
+    }
+}
+@@hint
+HikariCP (Spring Boot's default pool) waits up to `connectionTimeout` (30 s) before failing. A connection that is never returned is a **leak**: always close JDBC connections in try-with-resources.
+
+### 12
+title: Map rows to objects
+level: intermediate
+@@task
+JDBC returns rows through a `ResultSet` that you read column by column. Using a simulated result set (a list of column maps), write a generic `query(rows, RowMapper<T>)` and a mapper for `Customer`, handling a nullable column:
+
+```text
+Customer[id=1, name=Ada, email=ada@example.com]
+Customer[id=2, name=Linus, email=null]
+```
+@@starter
+import java.util.*;
+
+record Customer(long id, String name, String email) {}
+
+interface RowMapper<T> { T map(Map<String, Object> row); }
+
+public class Main {
+    static <T> List<T> query(List<Map<String, Object>> resultSet, RowMapper<T> mapper) {
+        return List.of(); // TODO
+    }
+
+    public static void main(String[] args) {
+        Map<String, Object> r1 = new HashMap<>(Map.of("id", 1L, "name", "Ada", "email", "ada@example.com"));
+        Map<String, Object> r2 = new HashMap<>(Map.of("id", 2L, "name", "Linus"));
+        r2.put("email", null);
+        RowMapper<Customer> mapper = row -> null; // TODO
+        query(List.of(r1, r2), mapper).forEach(System.out::println);
+    }
+}
+@@solution
+import java.util.*;
+
+record Customer(long id, String name, String email) {}
+
+interface RowMapper<T> { T map(Map<String, Object> row); }
+
+public class Main {
+    static <T> List<T> query(List<Map<String, Object>> resultSet, RowMapper<T> mapper) {
+        List<T> out = new ArrayList<>();
+        for (Map<String, Object> row : resultSet) out.add(mapper.map(row));
+        return out;
+    }
+
+    public static void main(String[] args) {
+        Map<String, Object> r1 = new HashMap<>(Map.of("id", 1L, "name", "Ada", "email", "ada@example.com"));
+        Map<String, Object> r2 = new HashMap<>(Map.of("id", 2L, "name", "Linus"));
+        r2.put("email", null);
+        RowMapper<Customer> mapper = row -> new Customer((Long) row.get("id"), (String) row.get("name"), (String) row.get("email"));
+        query(List.of(r1, r2), mapper).forEach(System.out::println);
+    }
+}
+@@hint
+In real JDBC: `while (rs.next()) list.add(new Customer(rs.getLong("id"), rs.getString("name"), rs.getString("email")));`. Spring's `JdbcClient` and `RowMapper` remove this boilerplate.
+
+### 13
+title: The N+1 query problem
+level: advanced
+@@task
+Loading 50 orders and then their lines **one query per order** runs 51 queries. Count queries against a fake database, then rewrite with one query using `WHERE order_id IN (...)`:
+
+```text
+N+1 approach: 51 queries, 150 lines loaded
+batched approach: 2 queries, 150 lines loaded
+```
+@@starter
+import java.util.*;
+
+class FakeDb {
+    int queries = 0;
+    List<Integer> orderIds() { queries++; List<Integer> ids = new ArrayList<>(); for (int i = 1; i <= 50; i++) ids.add(i); return ids; }
+    List<String> linesFor(int orderId) { queries++; return List.of(orderId + "-a", orderId + "-b", orderId + "-c"); }
+    Map<Integer, List<String>> linesForAll(Collection<Integer> orderIds) {
+        queries++;
+        Map<Integer, List<String>> m = new HashMap<>();
+        for (int id : orderIds) m.put(id, List.of(id + "-a", id + "-b", id + "-c"));
+        return m;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        FakeDb db = new FakeDb();
+        int lines = 0;
+        // TODO: N+1: orderIds(), then linesFor(id) for each
+        System.out.println("N+1 approach: " + db.queries + " queries, " + lines + " lines loaded");
+        FakeDb db2 = new FakeDb();
+        int lines2 = 0;
+        // TODO: orderIds(), then one linesForAll(ids)
+        System.out.println("batched approach: " + db2.queries + " queries, " + lines2 + " lines loaded");
+    }
+}
+@@solution
+import java.util.*;
+
+class FakeDb {
+    int queries = 0;
+    List<Integer> orderIds() { queries++; List<Integer> ids = new ArrayList<>(); for (int i = 1; i <= 50; i++) ids.add(i); return ids; }
+    List<String> linesFor(int orderId) { queries++; return List.of(orderId + "-a", orderId + "-b", orderId + "-c"); }
+    Map<Integer, List<String>> linesForAll(Collection<Integer> orderIds) {
+        queries++;
+        Map<Integer, List<String>> m = new HashMap<>();
+        for (int id : orderIds) m.put(id, List.of(id + "-a", id + "-b", id + "-c"));
+        return m;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        FakeDb db = new FakeDb();
+        int lines = 0;
+        for (int id : db.orderIds()) lines += db.linesFor(id).size();
+        System.out.println("N+1 approach: " + db.queries + " queries, " + lines + " lines loaded");
+        FakeDb db2 = new FakeDb();
+        int lines2 = 0;
+        List<Integer> ids = db2.orderIds();
+        for (List<String> l : db2.linesForAll(ids).values()) lines2 += l.size();
+        System.out.println("batched approach: " + db2.queries + " queries, " + lines2 + " lines loaded");
+    }
+}
+@@hint
+Each query is a network round trip, often 1 ms or more. With JPA, the N+1 problem hides inside lazy loading; Module 22 fixes it with fetch joins and entity graphs.
+
+### 14
+title: Keyset pagination
+level: advanced
+@@task
+`LIMIT 10 OFFSET 100000` makes the database read and discard 100,000 rows. **Keyset** pagination remembers the last id seen and asks for `WHERE id > :last ORDER BY id LIMIT 10`, reading only what it returns. Compare rows read for page 10,001:
+
+```text
+offset pagination: page starts at id 100001, rows read 100010
+keyset pagination: page starts at id 100001, rows read 10
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static final int ROWS = 200_000;
+
+    public static void main(String[] args) {
+        TreeMap<Integer, String> table = new TreeMap<>();
+        for (int id = 1; id <= ROWS; id++) table.put(id, "row" + id);
+        int pageSize = 10, page = 10_001;
+        int read = 0, firstId = -1;
+        // TODO: offset: iterate from the start, counting reads, skip (page-1)*pageSize rows, then take pageSize
+        System.out.println("offset pagination: page starts at id " + firstId + ", rows read " + read);
+        int lastSeenId = (page - 1) * pageSize; // returned by the previous page
+        read = 0; firstId = -1;
+        // TODO: keyset: table.tailMap(lastSeenId, false), take pageSize
+        System.out.println("keyset pagination: page starts at id " + firstId + ", rows read " + read);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static final int ROWS = 200_000;
+
+    public static void main(String[] args) {
+        TreeMap<Integer, String> table = new TreeMap<>();
+        for (int id = 1; id <= ROWS; id++) table.put(id, "row" + id);
+        int pageSize = 10, page = 10_001;
+        int read = 0, firstId = -1;
+        int skip = (page - 1) * pageSize, taken = 0;
+        for (Map.Entry<Integer, String> e : table.entrySet()) {
+            read++;
+            if (skip > 0) { skip--; continue; }
+            if (firstId < 0) firstId = e.getKey();
+            if (++taken == pageSize) break;
+        }
+        System.out.println("offset pagination: page starts at id " + firstId + ", rows read " + read);
+        int lastSeenId = (page - 1) * pageSize; // returned by the previous page
+        read = 0; firstId = -1;
+        for (Map.Entry<Integer, String> e : table.tailMap(lastSeenId, false).entrySet()) {
+            read++;
+            if (firstId < 0) firstId = e.getKey();
+            if (read == pageSize) break;
+        }
+        System.out.println("keyset pagination: page starts at id " + firstId + ", rows read " + read);
+    }
+}
+@@hint
+Keyset pagination needs a unique, indexed sort key and gives stable pages even when rows are inserted meanwhile. The trade-off: you cannot jump directly to page 10,001 without knowing the last key of page 10,000.
+
+### 15
+title: A safe SQL builder
+level: advanced
+@@task
+Write a small fluent query builder that produces **parameterized** SQL: values never appear in the SQL text, only in the parameter list. Column names are checked against an allow-list (they cannot be parameters):
+
+```text
+SELECT id, name FROM customers WHERE city = ? AND age >= ? ORDER BY name LIMIT 20
+params: [Helsinki, 18]
+rejected column: name; DROP TABLE customers
+```
+@@starter
+import java.util.*;
+
+class Select {
+    private static final Set<String> ALLOWED = Set.of("id", "name", "city", "age");
+    private final List<String> columns;
+    private final String table;
+    private final List<String> where = new ArrayList<>();
+    private final List<Object> params = new ArrayList<>();
+    private String orderBy;
+    private Integer limit;
+
+    Select(String table, String... columns) {
+        this.table = table;
+        this.columns = List.of(columns);
+        // TODO: check each column
+    }
+
+    static String check(String column) {
+        return column; // TODO: throw IllegalArgumentException("rejected column: " + column) if not allowed
+    }
+
+    Select where(String column, String op, Object value) { return this; } // TODO
+    Select orderBy(String column) { return this; }                       // TODO
+    Select limit(int n) { this.limit = n; return this; }
+
+    String sql() { return ""; } // TODO
+    List<Object> params() { return params; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Select q = new Select("customers", "id", "name").where("city", "=", "Helsinki").where("age", ">=", 18).orderBy("name").limit(20);
+        System.out.println(q.sql());
+        System.out.println("params: " + q.params());
+        try {
+            new Select("customers", "id").orderBy("name; DROP TABLE customers");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+class Select {
+    private static final Set<String> ALLOWED = Set.of("id", "name", "city", "age");
+    private static final Set<String> OPERATORS = Set.of("=", "<>", "<", "<=", ">", ">=");
+    private final List<String> columns;
+    private final String table;
+    private final List<String> where = new ArrayList<>();
+    private final List<Object> params = new ArrayList<>();
+    private String orderBy;
+    private Integer limit;
+
+    Select(String table, String... columns) {
+        this.table = table;
+        this.columns = List.of(columns);
+        for (String c : columns) check(c);
+    }
+
+    static String check(String column) {
+        if (!ALLOWED.contains(column)) throw new IllegalArgumentException("rejected column: " + column);
+        return column;
+    }
+
+    Select where(String column, String op, Object value) {
+        if (!OPERATORS.contains(op)) throw new IllegalArgumentException("rejected operator: " + op);
+        where.add(check(column) + " " + op + " ?");
+        params.add(value);
+        return this;
+    }
+
+    Select orderBy(String column) { this.orderBy = check(column); return this; }
+    Select limit(int n) { this.limit = n; return this; }
+
+    String sql() {
+        StringBuilder sb = new StringBuilder("SELECT ").append(String.join(", ", columns)).append(" FROM ").append(table);
+        if (!where.isEmpty()) sb.append(" WHERE ").append(String.join(" AND ", where));
+        if (orderBy != null) sb.append(" ORDER BY ").append(orderBy);
+        if (limit != null) sb.append(" LIMIT ").append(limit);
+        return sb.toString();
+    }
+
+    List<Object> params() { return params; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Select q = new Select("customers", "id", "name").where("city", "=", "Helsinki").where("age", ">=", 18).orderBy("name").limit(20);
+        System.out.println(q.sql());
+        System.out.println("params: " + q.params());
+        try {
+            new Select("customers", "id").orderBy("name; DROP TABLE customers");
+        } catch (IllegalArgumentException e) {
+            System.out.println(e.getMessage());
+        }
+    }
+}
+@@hint
+Placeholders can stand for **values** only, not for identifiers such as column names or `ORDER BY` targets. Those must be validated against an allow-list, a common source of injection bugs in sortable APIs.
+
+### 16
+title: Unit of work with dirty checking
+level: advanced
+@@task
+ORMs track loaded entities and, at commit, write only those that changed (**dirty checking**). Implement a `UnitOfWork` that snapshots entities when loaded and generates `UPDATE` statements only for changed fields:
+
+```text
+UPDATE products SET price = ? WHERE id = ?  [1.35, 1]
+UPDATE products SET name = ?, stock = ? WHERE id = ?  [Big pad, 40, 2]
+statements: 2 (product 3 unchanged)
+```
+@@starter
+import java.util.*;
+
+class Product {
+    final long id; String name; double price; int stock;
+    Product(long id, String name, double price, int stock) { this.id = id; this.name = name; this.price = price; this.stock = stock; }
+    Map<String, Object> state() { Map<String, Object> m = new LinkedHashMap<>(); m.put("name", name); m.put("price", price); m.put("stock", stock); return m; }
+}
+
+class UnitOfWork {
+    private final Map<Long, Product> managed = new LinkedHashMap<>();
+    private final Map<Long, Map<String, Object>> snapshots = new HashMap<>();
+
+    Product load(Product p) { managed.put(p.id, p); snapshots.put(p.id, p.state()); return p; }
+
+    List<String> flush() {
+        List<String> statements = new ArrayList<>();
+        // TODO: for each managed entity compare state() with its snapshot; build "UPDATE products SET a = ?, b = ? WHERE id = ?  [values..., id]"
+        return statements;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        UnitOfWork uow = new UnitOfWork();
+        Product p1 = uow.load(new Product(1, "Pen", 1.20, 100));
+        Product p2 = uow.load(new Product(2, "Pad", 4.50, 30));
+        uow.load(new Product(3, "Ink", 7.50, 10));
+        p1.price = 1.35;
+        p2.name = "Big pad";
+        p2.stock = 40;
+        List<String> stmts = uow.flush();
+        stmts.forEach(System.out::println);
+        System.out.println("statements: " + stmts.size() + " (product 3 unchanged)");
+    }
+}
+@@solution
+import java.util.*;
+
+class Product {
+    final long id; String name; double price; int stock;
+    Product(long id, String name, double price, int stock) { this.id = id; this.name = name; this.price = price; this.stock = stock; }
+    Map<String, Object> state() { Map<String, Object> m = new LinkedHashMap<>(); m.put("name", name); m.put("price", price); m.put("stock", stock); return m; }
+}
+
+class UnitOfWork {
+    private final Map<Long, Product> managed = new LinkedHashMap<>();
+    private final Map<Long, Map<String, Object>> snapshots = new HashMap<>();
+
+    Product load(Product p) { managed.put(p.id, p); snapshots.put(p.id, p.state()); return p; }
+
+    List<String> flush() {
+        List<String> statements = new ArrayList<>();
+        for (Product p : managed.values()) {
+            Map<String, Object> before = snapshots.get(p.id), now = p.state();
+            List<String> sets = new ArrayList<>();
+            List<Object> values = new ArrayList<>();
+            for (var e : now.entrySet()) {
+                if (!Objects.equals(e.getValue(), before.get(e.getKey()))) {
+                    sets.add(e.getKey() + " = ?");
+                    values.add(e.getValue());
+                }
+            }
+            if (sets.isEmpty()) continue;
+            values.add(p.id);
+            statements.add("UPDATE products SET " + String.join(", ", sets) + " WHERE id = ?  " + values);
+            snapshots.put(p.id, now);
+        }
+        return statements;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        UnitOfWork uow = new UnitOfWork();
+        Product p1 = uow.load(new Product(1, "Pen", 1.20, 100));
+        Product p2 = uow.load(new Product(2, "Pad", 4.50, 30));
+        uow.load(new Product(3, "Ink", 7.50, 10));
+        p1.price = 1.35;
+        p2.name = "Big pad";
+        p2.stock = 40;
+        List<String> stmts = uow.flush();
+        stmts.forEach(System.out::println);
+        System.out.println("statements: " + stmts.size() + " (product 3 unchanged)");
+    }
+}
+@@hint
+This is what Hibernate's persistence context does at flush time, which is why changing a managed entity inside `@Transactional` is saved without calling `save()` (Module 22).
+
+### 17
+title: Upsert by unique key
+level: intermediate
+@@task
+Importing a product feed must insert new SKUs and update existing ones, like PostgreSQL's `INSERT ... ON CONFLICT (sku) DO UPDATE`. Report inserted, updated and unchanged counts:
+
+```text
+inserted 2, updated 1, unchanged 1
+{INK=7.50, PAD=4.20, PEN=1.20, TAPE=2.00}
+```
+@@starter
+import java.math.BigDecimal;
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, BigDecimal> table = new TreeMap<>(Map.of("PEN", new BigDecimal("1.20"), "PAD", new BigDecimal("4.50")));
+        String[][] feed = {{"PEN", "1.20"}, {"PAD", "4.20"}, {"INK", "7.50"}, {"TAPE", "2.00"}};
+        int inserted = 0, updated = 0, unchanged = 0;
+        // TODO
+        System.out.println("inserted " + inserted + ", updated " + updated + ", unchanged " + unchanged);
+        System.out.println(table);
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, BigDecimal> table = new TreeMap<>(Map.of("PEN", new BigDecimal("1.20"), "PAD", new BigDecimal("4.50")));
+        String[][] feed = {{"PEN", "1.20"}, {"PAD", "4.20"}, {"INK", "7.50"}, {"TAPE", "2.00"}};
+        int inserted = 0, updated = 0, unchanged = 0;
+        for (String[] row : feed) {
+            BigDecimal price = new BigDecimal(row[1]);
+            BigDecimal old = table.put(row[0], price);
+            if (old == null) inserted++;
+            else if (old.compareTo(price) != 0) updated++;
+            else unchanged++;
+        }
+        System.out.println("inserted " + inserted + ", updated " + updated + ", unchanged " + unchanged);
+        System.out.println(table);
+    }
+}
+@@hint
+`Map.put` returns the previous value (or `null`), which tells you whether it was an insert or an update in one operation, just as a single `ON CONFLICT` statement avoids a racy "select, then insert or update".
+
+### 18
+title: Isolation levels: dirty reads
+level: advanced
+@@task
+Simulate two isolation levels. Transaction T1 changes a balance but has not committed; T2 reads it. Under READ UNCOMMITTED T2 sees the uncommitted value (a **dirty read**); under READ COMMITTED it sees the last committed value. T1 then rolls back:
+
+```text
+READ UNCOMMITTED: T2 reads 0 (dirty: T1 later rolls back to 100)
+READ COMMITTED: T2 reads 100
+```
+@@starter
+import java.util.*;
+
+class Db {
+    int committed = 100;
+    Integer uncommittedByT1 = null;
+
+    int read(String isolation) {
+        return committed; // TODO: under READ UNCOMMITTED return the uncommitted value if present
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String level : List.of("READ UNCOMMITTED", "READ COMMITTED")) {
+            Db db = new Db();
+            db.uncommittedByT1 = 0;         // T1: UPDATE accounts SET balance = 0 (not committed)
+            int seen = db.read(level);      // T2 reads
+            db.uncommittedByT1 = null;      // T1: ROLLBACK
+            System.out.println(level + ": T2 reads " + seen + (seen != db.committed ? " (dirty: T1 later rolls back to " + db.committed + ")" : ""));
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+class Db {
+    int committed = 100;
+    Integer uncommittedByT1 = null;
+
+    int read(String isolation) {
+        if (isolation.equals("READ UNCOMMITTED") && uncommittedByT1 != null) return uncommittedByT1;
+        return committed;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String level : List.of("READ UNCOMMITTED", "READ COMMITTED")) {
+            Db db = new Db();
+            db.uncommittedByT1 = 0;         // T1: UPDATE accounts SET balance = 0 (not committed)
+            int seen = db.read(level);      // T2 reads
+            db.uncommittedByT1 = null;      // T1: ROLLBACK
+            System.out.println(level + ": T2 reads " + seen + (seen != db.committed ? " (dirty: T1 later rolls back to " + db.committed + ")" : ""));
+        }
+    }
+}
+@@hint
+PostgreSQL never allows dirty reads (its READ UNCOMMITTED behaves like READ COMMITTED). Higher levels (REPEATABLE READ, SERIALIZABLE) also prevent non-repeatable reads and phantoms.
+
+### 19
+title: Job queue with SKIP LOCKED
+level: challenge
+@@task
+`SELECT ... FOR UPDATE SKIP LOCKED` lets several workers take jobs from a table without taking the same job twice: each worker locks some rows and skips rows locked by others. Simulate three workers each claiming up to 2 jobs per round from 10 pending jobs:
+
+```text
+round 1: w1 [1, 2], w2 [3, 4], w3 [5, 6]
+round 2: w1 [7, 8], w2 [9, 10], w3 []
+every job processed exactly once: true
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static final TreeMap<Integer, String> jobs = new TreeMap<>(); // id -> status: PENDING, LOCKED, DONE
+    static final Map<Integer, Integer> processedCount = new HashMap<>();
+
+    // like: SELECT id FROM jobs WHERE status = 'PENDING' ORDER BY id LIMIT :n FOR UPDATE SKIP LOCKED
+    static List<Integer> claim(int n) {
+        return List.of(); // TODO: take up to n PENDING ids in order, mark them LOCKED
+    }
+
+    static void complete(List<Integer> ids) {
+        for (int id : ids) { jobs.put(id, "DONE"); processedCount.merge(id, 1, Integer::sum); }
+    }
+
+    public static void main(String[] args) {
+        for (int i = 1; i <= 10; i++) jobs.put(i, "PENDING");
+        for (int round = 1; round <= 2; round++) {
+            List<Integer> a = claim(2), b = claim(2), c = claim(2); // all claim before any completes: rows stay locked
+            System.out.println("round " + round + ": w1 " + a + ", w2 " + b + ", w3 " + c);
+            complete(a); complete(b); complete(c);
+        }
+        boolean once = processedCount.size() == 10 && processedCount.values().stream().allMatch(n -> n == 1);
+        System.out.println("every job processed exactly once: " + once);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static final TreeMap<Integer, String> jobs = new TreeMap<>(); // id -> status: PENDING, LOCKED, DONE
+    static final Map<Integer, Integer> processedCount = new HashMap<>();
+
+    // like: SELECT id FROM jobs WHERE status = 'PENDING' ORDER BY id LIMIT :n FOR UPDATE SKIP LOCKED
+    static List<Integer> claim(int n) {
+        List<Integer> claimed = new ArrayList<>();
+        for (Map.Entry<Integer, String> e : jobs.entrySet()) {
+            if (claimed.size() == n) break;
+            if (e.getValue().equals("PENDING")) {
+                e.setValue("LOCKED");
+                claimed.add(e.getKey());
+            }
+        }
+        return claimed;
+    }
+
+    static void complete(List<Integer> ids) {
+        for (int id : ids) { jobs.put(id, "DONE"); processedCount.merge(id, 1, Integer::sum); }
+    }
+
+    public static void main(String[] args) {
+        for (int i = 1; i <= 10; i++) jobs.put(i, "PENDING");
+        for (int round = 1; round <= 2; round++) {
+            List<Integer> a = claim(2), b = claim(2), c = claim(2); // all claim before any completes: rows stay locked
+            System.out.println("round " + round + ": w1 " + a + ", w2 " + b + ", w3 " + c);
+            complete(a); complete(b); complete(c);
+        }
+        boolean once = processedCount.size() == 10 && processedCount.values().stream().allMatch(n -> n == 1);
+        System.out.println("every job processed exactly once: " + once);
+    }
+}
+@@hint
+Without `SKIP LOCKED`, the second worker would **wait** for the first worker's locked rows. The transactional outbox relay in Module 27 uses exactly this query.
+
+### 20
+title: A tiny SQL engine
+level: challenge
+@@task
+Parse and execute a small subset of SQL on an in-memory table: `SELECT col, col FROM t [WHERE col op value] [ORDER BY col [DESC]] [LIMIT n]`, where `op` is `=`, `>` or `<` and values are numbers or quoted strings:
+
+```text
+> SELECT name, price FROM products WHERE price > 3 ORDER BY price DESC LIMIT 2
+name=Chair price=89
+name=Lamp price=35
+> SELECT name FROM products WHERE category = 'office' ORDER BY name
+name=Eraser
+name=Notebook
+name=Pen
+> SELECT name FROM products WHERE weight > 1
+error: unknown column weight
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static final List<Map<String, Object>> PRODUCTS = List.of(
+            Map.of("name", "Pen", "category", "office", "price", 1),
+            Map.of("name", "Chair", "category", "furniture", "price", 89),
+            Map.of("name", "Notebook", "category", "office", "price", 4),
+            Map.of("name", "Lamp", "category", "furniture", "price", 35),
+            Map.of("name", "Eraser", "category", "office", "price", 1));
+
+    static final Pattern SQL = Pattern.compile(
+            "SELECT (?<cols>[\\w, ]+) FROM (?<table>\\w+)" +
+            "(?: WHERE (?<wcol>\\w+) (?<op>[=<>]) (?<val>'[^']*'|\\d+))?" +
+            "(?: ORDER BY (?<ocol>\\w+)(?<desc> DESC)?)?" +
+            "(?: LIMIT (?<limit>\\d+))?");
+
+    static List<String> execute(String sql) {
+        return List.of(); // TODO: match; validate columns; filter; sort; limit; format "col=value col=value"
+    }
+
+    public static void main(String[] args) {
+        for (String q : List.of(
+                "SELECT name, price FROM products WHERE price > 3 ORDER BY price DESC LIMIT 2",
+                "SELECT name FROM products WHERE category = 'office' ORDER BY name",
+                "SELECT name FROM products WHERE weight > 1")) {
+            System.out.println("> " + q);
+            try {
+                execute(q).forEach(System.out::println);
+            } catch (IllegalArgumentException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static final List<Map<String, Object>> PRODUCTS = List.of(
+            Map.of("name", "Pen", "category", "office", "price", 1),
+            Map.of("name", "Chair", "category", "furniture", "price", 89),
+            Map.of("name", "Notebook", "category", "office", "price", 4),
+            Map.of("name", "Lamp", "category", "furniture", "price", 35),
+            Map.of("name", "Eraser", "category", "office", "price", 1));
+
+    static final Pattern SQL = Pattern.compile(
+            "SELECT (?<cols>[\\w, ]+) FROM (?<table>\\w+)" +
+            "(?: WHERE (?<wcol>\\w+) (?<op>[=<>]) (?<val>'[^']*'|\\d+))?" +
+            "(?: ORDER BY (?<ocol>\\w+)(?<desc> DESC)?)?" +
+            "(?: LIMIT (?<limit>\\d+))?");
+
+    static final Set<String> COLUMNS = Set.of("name", "category", "price");
+
+    static String col(String c) {
+        if (!COLUMNS.contains(c)) throw new IllegalArgumentException("unknown column " + c);
+        return c;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static int compare(Object a, Object b) { return ((Comparable) a).compareTo(b); }
+
+    static List<String> execute(String sql) {
+        Matcher m = SQL.matcher(sql);
+        if (!m.matches()) throw new IllegalArgumentException("syntax error");
+        if (!m.group("table").equals("products")) throw new IllegalArgumentException("unknown table " + m.group("table"));
+        List<String> cols = new ArrayList<>();
+        for (String c : m.group("cols").split(",")) cols.add(col(c.trim()));
+        List<Map<String, Object>> rows = new ArrayList<>(PRODUCTS);
+        if (m.group("wcol") != null) {
+            String wcol = col(m.group("wcol")), op = m.group("op"), raw = m.group("val");
+            Object value = raw.startsWith("'") ? raw.substring(1, raw.length() - 1) : Integer.valueOf(raw);
+            rows.removeIf(r -> {
+                int c = compare(r.get(wcol), value);
+                return !(op.equals("=") ? c == 0 : op.equals(">") ? c > 0 : c < 0);
+            });
+        }
+        if (m.group("ocol") != null) {
+            String ocol = col(m.group("ocol"));
+            Comparator<Map<String, Object>> cmp = (a, b) -> compare(a.get(ocol), b.get(ocol));
+            rows.sort(m.group("desc") != null ? cmp.reversed() : cmp);
+        }
+        if (m.group("limit") != null) rows = rows.subList(0, Math.min(rows.size(), Integer.parseInt(m.group("limit"))));
+        List<String> out = new ArrayList<>();
+        for (Map<String, Object> r : rows) {
+            StringJoiner j = new StringJoiner(" ");
+            for (String c : cols) j.add(c + "=" + r.get(c));
+            out.add(j.toString());
+        }
+        return out;
+    }
+
+    public static void main(String[] args) {
+        for (String q : List.of(
+                "SELECT name, price FROM products WHERE price > 3 ORDER BY price DESC LIMIT 2",
+                "SELECT name FROM products WHERE category = 'office' ORDER BY name",
+                "SELECT name FROM products WHERE weight > 1")) {
+            System.out.println("> " + q);
+            try {
+                execute(q).forEach(System.out::println);
+            } catch (IllegalArgumentException e) {
+                System.out.println("error: " + e.getMessage());
+            }
+        }
+    }
+}
+@@hint
+Execute the clauses in SQL's logical order: FROM, WHERE, SELECT (validate columns), ORDER BY, LIMIT. A real database first builds a query **plan** and may choose indexes, but the logical result is the same.

@@ -1,0 +1,1270 @@
+### 01
+title: Read lines from a Reader
+level: beginner
+@@task
+`BufferedReader` reads text line by line from any `Reader`. Here the "file" is a `StringReader`, so the code works anywhere. Count non-empty lines and the longest line:
+
+```text
+lines: 4 (1 blank)
+longest: "Java runs on the JVM." (21 chars)
+```
+@@starter
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        String text = "Hello\nJava runs on the JVM.\n\nBye";
+        int lines = 0, blank = 0;
+        String longest = "";
+        try (BufferedReader r = new BufferedReader(new StringReader(text))) {
+            // TODO: String line; while ((line = r.readLine()) != null) { ... }
+        }
+        System.out.println("lines: " + lines + " (" + blank + " blank)");
+        System.out.println("longest: \"" + longest + "\" (" + longest.length() + " chars)");
+    }
+}
+@@solution
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        String text = "Hello\nJava runs on the JVM.\n\nBye";
+        int lines = 0, blank = 0;
+        String longest = "";
+        try (BufferedReader r = new BufferedReader(new StringReader(text))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                lines++;
+                if (line.isBlank()) blank++;
+                if (line.length() > longest.length()) longest = line;
+            }
+        }
+        System.out.println("lines: " + lines + " (" + blank + " blank)");
+        System.out.println("longest: \"" + longest + "\" (" + longest.length() + " chars)");
+    }
+}
+@@hint
+`readLine()` returns `null` at the end of input. The same loop works with `Files.newBufferedReader(path)`.
+
+### 02
+title: Write with PrintWriter
+level: beginner
+@@task
+Write a small report to a `StringWriter` through a `PrintWriter` (the same API you would use for a file), then print what was written:
+
+```text
+# Report
+item,qty
+pen,3
+pad,1
+---
+4 lines written
+```
+@@starter
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) {
+        StringWriter out = new StringWriter();
+        try (PrintWriter w = new PrintWriter(out)) {
+            // TODO: println the four lines
+        }
+        String written = out.toString();
+        System.out.print(written);
+        System.out.println("---");
+        System.out.println(written.lines().count() + " lines written");
+    }
+}
+@@solution
+import java.io.*;
+
+public class Main {
+    public static void main(String[] args) {
+        StringWriter out = new StringWriter();
+        try (PrintWriter w = new PrintWriter(out)) {
+            w.println("# Report");
+            w.println("item,qty");
+            w.println("pen,3");
+            w.println("pad,1");
+        }
+        String written = out.toString();
+        System.out.print(written);
+        System.out.println("---");
+        System.out.println(written.lines().count() + " lines written");
+    }
+}
+@@hint
+Programming against `Writer`/`Reader` instead of files makes code easy to test: production passes a file writer, tests pass a `StringWriter`.
+
+### 03
+title: Bytes and character encodings
+level: beginner
+@@task
+Text becomes bytes through an **encoding**. Compare UTF-8 and UTF-16 sizes, count the characters of a string with an emoji, and show what happens when UTF-8 bytes are decoded with the wrong encoding:
+
+```text
+"Päivää! 👋" has 10 chars but 9 code points
+UTF-8 bytes: 15
+UTF-16 bytes: 22
+"Päivää" decoded as ISO-8859-1: PÃ¤ivÃ¤Ã¤
+round trip OK: true
+```
+@@starter
+import java.nio.charset.StandardCharsets;
+
+public class Main {
+    public static void main(String[] args) {
+        String s = "Päivää! 👋";
+        System.out.println("\"" + s + "\" has " + s.length() + " chars but " + 0 + " code points"); // TODO: s.codePointCount(0, s.length())
+        // TODO: getBytes(UTF_8).length, getBytes(UTF_16).length
+        // TODO: decode the UTF-8 bytes of "Päivää" with ISO_8859_1; then a correct UTF-8 round trip of s
+    }
+}
+@@solution
+import java.nio.charset.StandardCharsets;
+
+public class Main {
+    public static void main(String[] args) {
+        String s = "Päivää! 👋";
+        System.out.println("\"" + s + "\" has " + s.length() + " chars but " + s.codePointCount(0, s.length()) + " code points");
+        byte[] utf8 = s.getBytes(StandardCharsets.UTF_8);
+        System.out.println("UTF-8 bytes: " + utf8.length);
+        System.out.println("UTF-16 bytes: " + s.getBytes(StandardCharsets.UTF_16).length);
+        byte[] word = "Päivää".getBytes(StandardCharsets.UTF_8);
+        System.out.println("\"Päivää\" decoded as ISO-8859-1: " + new String(word, StandardCharsets.ISO_8859_1));
+        System.out.println("round trip OK: " + new String(utf8, StandardCharsets.UTF_8).equals(s));
+    }
+}
+@@hint
+Always pass the charset explicitly; the default can differ between machines. The emoji is **two** Java `char`s (a surrogate pair) but one code point. In UTF-8, `ä` takes 2 bytes and the emoji 4.
+@@explain
+The garbled `PÃ¤ivÃ¤Ã¤` ("mojibake") is what users see when a system decodes UTF-8 bytes with the wrong charset. UTF-16 output also starts with a 2-byte byte-order mark, which is why it is 22 bytes rather than 20.
+
+### 04
+title: Byte streams and checksums
+level: intermediate
+@@task
+Read a byte stream in chunks, counting bytes and computing a CRC32 checksum, then compute a SHA-256 digest as hex:
+
+```text
+bytes read: 43
+crc32: 414fa339
+sha-256: d7a8fbb307d7809469ca9abcb0082e4f8d5651e46d3cdb762d02d0bf37c9e592
+```
+@@starter
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.zip.CRC32;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        byte[] data = "The quick brown fox jumps over the lazy dog".getBytes(StandardCharsets.UTF_8);
+        CRC32 crc = new CRC32();
+        long total = 0;
+        try (InputStream in = new ByteArrayInputStream(data)) {
+            byte[] buf = new byte[8];
+            // TODO: int n; while ((n = in.read(buf)) != -1) { crc.update(buf, 0, n); total += n; }
+        }
+        System.out.println("bytes read: " + total);
+        System.out.println("crc32: " + Long.toHexString(crc.getValue()));
+        // TODO: MessageDigest.getInstance("SHA-256").digest(data), print with HexFormat.of().formatHex
+    }
+}
+@@solution
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.zip.CRC32;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        byte[] data = "The quick brown fox jumps over the lazy dog".getBytes(StandardCharsets.UTF_8);
+        CRC32 crc = new CRC32();
+        long total = 0;
+        try (InputStream in = new ByteArrayInputStream(data)) {
+            byte[] buf = new byte[8];
+            int n;
+            while ((n = in.read(buf)) != -1) {
+                crc.update(buf, 0, n);
+                total += n;
+            }
+        }
+        System.out.println("bytes read: " + total);
+        System.out.println("crc32: " + Long.toHexString(crc.getValue()));
+        byte[] hash = MessageDigest.getInstance("SHA-256").digest(data);
+        System.out.println("sha-256: " + HexFormat.of().formatHex(hash));
+    }
+}
+@@hint
+`read(buf)` may return fewer bytes than the buffer size; only use the first `n` bytes. Checksums verify downloads and detect corruption.
+
+### 05
+title: Path manipulation
+level: beginner
+@@task
+`java.nio.file.Path` represents a path without touching the disk. Use `resolve`, `getFileName`, `getParent`, `normalize` and `relativize`:
+
+```text
+file: report.csv
+parent: /data/2026/11
+extension: csv
+normalized: /data/2026/archive/old.csv
+relative: ../archive/old.csv
+```
+@@starter
+import java.nio.file.Path;
+
+public class Main {
+    public static void main(String[] args) {
+        Path base = Path.of("/data/2026/11");
+        Path file = base.resolve("report.csv");
+        // TODO: print file name, parent, extension
+        Path messy = Path.of("/data/2026/11/../archive/./old.csv");
+        // TODO: normalized, and base.relativize(normalized)
+    }
+}
+@@solution
+import java.nio.file.Path;
+
+public class Main {
+    public static void main(String[] args) {
+        Path base = Path.of("/data/2026/11");
+        Path file = base.resolve("report.csv");
+        System.out.println("file: " + file.getFileName());
+        System.out.println("parent: " + file.getParent());
+        String name = file.getFileName().toString();
+        System.out.println("extension: " + name.substring(name.lastIndexOf('.') + 1));
+        Path normalized = Path.of("/data/2026/11/../archive/./old.csv").normalize();
+        System.out.println("normalized: " + normalized);
+        System.out.println("relative: " + base.relativize(normalized));
+    }
+}
+@@hint
+`normalize()` removes `.` and resolves `..` segments; `relativize` answers "how do I get from here to there?".
+
+### 06
+title: Write and read a real file
+level: intermediate
+@@task
+Create a working folder, write lines to a file with `Files.write`, append one more line, and read it back with `Files.readAllLines`. Clean up afterwards:
+
+```text
+written 3 lines
+after append: [alpha, beta, gamma, delta]
+size: 23 bytes
+exists after delete: false
+```
+@@starter
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.List;
+
+public class Main {
+    // Creates a temporary folder (falls back to /files in the in-browser runtime).
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        Path file = dir.resolve("words.txt");
+        // TODO: Files.write(file, List.of(...), UTF_8)
+        // TODO: Files.writeString(file, "delta\n", UTF_8, StandardOpenOption.APPEND)
+        // TODO: readAllLines, Files.size, delete file and dir
+    }
+}
+@@solution
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.List;
+
+public class Main {
+    // Creates a temporary folder (falls back to /files in the in-browser runtime).
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        Path file = dir.resolve("words.txt");
+        Files.write(file, List.of("alpha", "beta", "gamma"), StandardCharsets.UTF_8);
+        System.out.println("written 3 lines");
+        Files.writeString(file, "delta\n", StandardCharsets.UTF_8, StandardOpenOption.APPEND);
+        System.out.println("after append: " + Files.readAllLines(file, StandardCharsets.UTF_8));
+        System.out.println("size: " + Files.size(file) + " bytes");
+        Files.delete(file);
+        Files.delete(dir);
+        System.out.println("exists after delete: " + Files.exists(file));
+    }
+}
+@@hint
+`Files.write` writes each line followed by a line separator. `readAllLines` loads the whole file into memory, which is fine for small files.
+
+### 07
+title: Copy, move and list
+level: intermediate
+@@task
+In a working folder, create three files, copy one, rename (move) another, then list the folder sorted by name with sizes:
+
+```text
+a.txt 5
+b-renamed.txt 6
+c-copy.txt 7
+c.txt 7
+```
+
+Sort the paths before printing: `c-copy.txt` comes before `c.txt` because `-` sorts before `.` in character order.
+@@starter
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        Files.writeString(dir.resolve("a.txt"), "alpha");
+        Files.writeString(dir.resolve("b.txt"), "bravo!");
+        Files.writeString(dir.resolve("c.txt"), "charlie");
+        // TODO: copy c.txt to c-copy.txt; move b.txt to b-renamed.txt
+        try (Stream<Path> files = Files.list(dir)) {
+            // TODO: sort by file name and print "name size"
+        }
+    }
+}
+@@solution
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        Files.writeString(dir.resolve("a.txt"), "alpha");
+        Files.writeString(dir.resolve("b.txt"), "bravo!");
+        Files.writeString(dir.resolve("c.txt"), "charlie");
+        Files.copy(dir.resolve("c.txt"), dir.resolve("c-copy.txt"));
+        Files.move(dir.resolve("b.txt"), dir.resolve("b-renamed.txt"));
+        try (Stream<Path> files = Files.list(dir)) {
+            files.sorted().forEach(p -> {
+                try {
+                    System.out.println(p.getFileName() + " " + Files.size(p));
+                } catch (IOException e) {
+                    throw new java.io.UncheckedIOException(e);
+                }
+            });
+        }
+    }
+}
+@@hint
+`Files.list` returns a `Stream` that holds an open directory handle, so close it with try-with-resources. Its order is not guaranteed, so sort.
+
+### 08
+title: Walk a directory tree
+level: advanced
+@@task
+Create a small tree of files, then use `Files.walk` to compute the total size per extension and the deepest file:
+
+```text
+files: 5
+by extension: {csv=19, java=30, md=8}
+deepest: src/main/java/App.java (depth 4)
+```
+@@starter
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    static void create(Path root, String rel, String content) throws IOException {
+        Path p = root.resolve(rel);
+        Files.createDirectories(p.getParent());
+        Files.writeString(p, content);
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path root = workDir();
+        create(root, "README.md", "# Readme");
+        create(root, "data/a.csv", "x,y\n1,2\n");
+        create(root, "data/b.csv", "x,y\n3,4\n5,6");
+        create(root, "src/main/java/App.java", "class App { void run() {} }\n");
+        create(root, "src/Util.java", "x\n");
+        // TODO: walk, filter regular files, group sizes by extension, find max depth (root.relativize(p).getNameCount())
+    }
+}
+@@solution
+import java.io.IOException;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    static void create(Path root, String rel, String content) throws IOException {
+        Path p = root.resolve(rel);
+        Files.createDirectories(p.getParent());
+        Files.writeString(p, content);
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path root = workDir();
+        create(root, "README.md", "# Readme");
+        create(root, "data/a.csv", "x,y\n1,2\n");
+        create(root, "data/b.csv", "x,y\n3,4\n5,6");
+        create(root, "src/main/java/App.java", "class App { void run() {} }\n");
+        create(root, "src/Util.java", "x\n");
+        Map<String, Long> byExt = new TreeMap<>();
+        Path deepest = null;
+        int maxDepth = -1, count = 0;
+        try (Stream<Path> s = Files.walk(root)) {
+            for (Path p : s.filter(Files::isRegularFile).sorted().toList()) {
+                count++;
+                String name = p.getFileName().toString();
+                byExt.merge(name.substring(name.lastIndexOf('.') + 1), Files.size(p), Long::sum);
+                int depth = root.relativize(p).getNameCount();
+                if (depth > maxDepth) { maxDepth = depth; deepest = root.relativize(p); }
+            }
+        }
+        System.out.println("files: " + count);
+        System.out.println("by extension: " + byExt);
+        System.out.println("deepest: " + deepest + " (depth " + maxDepth + ")");
+    }
+}
+@@hint
+`Files.walk` visits the directories too; keep only regular files. `getNameCount()` of the relative path is its depth.
+
+### 09
+title: CSV to report
+level: intermediate
+@@task
+Read CSV data from a `Reader`, skip the header, sum the quantity per product, and write a sorted report to a `Writer`:
+
+```text
+product,total
+ink,5
+pad,7
+pen,12
+```
+@@starter
+import java.io.*;
+import java.util.*;
+
+public class Main {
+    static void report(Reader in, Writer out) throws IOException {
+        // TODO
+    }
+
+    public static void main(String[] args) throws IOException {
+        String csv = """
+                date,product,qty
+                2026-11-01,pen,5
+                2026-11-01,pad,3
+                2026-11-02,pen,7
+                2026-11-03,ink,5
+                2026-11-03,pad,4
+                """;
+        StringWriter out = new StringWriter();
+        report(new StringReader(csv), out);
+        System.out.print(out);
+    }
+}
+@@solution
+import java.io.*;
+import java.util.*;
+
+public class Main {
+    static void report(Reader in, Writer out) throws IOException {
+        Map<String, Integer> totals = new TreeMap<>();
+        try (BufferedReader r = new BufferedReader(in)) {
+            r.readLine(); // header
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (line.isBlank()) continue;
+                String[] f = line.split(",");
+                totals.merge(f[1], Integer.parseInt(f[2]), Integer::sum);
+            }
+        }
+        PrintWriter w = new PrintWriter(out);
+        w.println("product,total");
+        totals.forEach((p, t) -> w.println(p + "," + t));
+        w.flush();
+    }
+
+    public static void main(String[] args) throws IOException {
+        String csv = """
+                date,product,qty
+                2026-11-01,pen,5
+                2026-11-01,pad,3
+                2026-11-02,pen,7
+                2026-11-03,ink,5
+                2026-11-03,pad,4
+                """;
+        StringWriter out = new StringWriter();
+        report(new StringReader(csv), out);
+        System.out.print(out);
+    }
+}
+@@hint
+Flush the `PrintWriter` before returning; otherwise buffered text may never reach the underlying writer.
+
+### 10
+title: Properties configuration
+level: intermediate
+@@task
+Load configuration from a `.properties` text with `java.util.Properties`, apply defaults for missing keys, and validate a number:
+
+```text
+url = jdbc:postgresql://localhost:5432/shop
+pool.size = 10
+timeout.seconds = 30 (default)
+debug = true
+invalid pool size rejected: abc
+```
+@@starter
+import java.io.*;
+import java.util.Properties;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        String text = """
+                # database
+                url=jdbc:postgresql://localhost:5432/shop
+                pool.size = 10
+                debug=true
+                """;
+        Properties p = new Properties();
+        p.load(new StringReader(text));
+        // TODO: print url and pool.size; timeout.seconds with default "30" marked "(default)"; debug as boolean
+        // TODO: parse "abc" as a pool size and report rejection
+    }
+}
+@@solution
+import java.io.*;
+import java.util.Properties;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        String text = """
+                # database
+                url=jdbc:postgresql://localhost:5432/shop
+                pool.size = 10
+                debug=true
+                """;
+        Properties p = new Properties();
+        p.load(new StringReader(text));
+        System.out.println("url = " + p.getProperty("url"));
+        System.out.println("pool.size = " + Integer.parseInt(p.getProperty("pool.size")));
+        String timeout = p.getProperty("timeout.seconds");
+        System.out.println("timeout.seconds = " + (timeout == null ? "30 (default)" : timeout));
+        System.out.println("debug = " + Boolean.parseBoolean(p.getProperty("debug")));
+        try {
+            Integer.parseInt("abc");
+        } catch (NumberFormatException e) {
+            System.out.println("invalid pool size rejected: abc");
+        }
+    }
+}
+@@hint
+`Properties` trims spaces around `=` and ignores `#` comments. Spring Boot's `application.properties` (Module 20) uses the same format.
+
+### 11
+title: Base64 encoding
+level: beginner
+@@task
+Encode credentials for an HTTP Basic `Authorization` header with Base64, then decode them back. Also show the URL-safe variant:
+
+```text
+Authorization: Basic YWRhOnMzY3JldD8+
+decoded: ada:s3cret?>
+url-safe: YWRhOnMzY3JldD8-
+```
+@@starter
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class Main {
+    public static void main(String[] args) {
+        String creds = "ada:s3cret?>";
+        String encoded = ""; // TODO: Base64.getEncoder().encodeToString(bytes)
+        System.out.println("Authorization: Basic " + encoded);
+        // TODO: decode, and Base64.getUrlEncoder()
+    }
+}
+@@solution
+import java.nio.charset.StandardCharsets;
+import java.util.Base64;
+
+public class Main {
+    public static void main(String[] args) {
+        String creds = "ada:s3cret?>";
+        byte[] bytes = creds.getBytes(StandardCharsets.UTF_8);
+        String encoded = Base64.getEncoder().encodeToString(bytes);
+        System.out.println("Authorization: Basic " + encoded);
+        System.out.println("decoded: " + new String(Base64.getDecoder().decode(encoded), StandardCharsets.UTF_8));
+        System.out.println("url-safe: " + Base64.getUrlEncoder().encodeToString(bytes));
+    }
+}
+@@hint
+Base64 is an **encoding**, not encryption: anyone can decode it. Basic auth must only be sent over HTTPS.
+
+### 12
+title: URIs and query strings
+level: intermediate
+@@task
+Build a search URL safely: encode query parameters with `URLEncoder`, then parse the URI back into its parts with `java.net.URI`:
+
+```text
+https://api.example.com/v1/search?q=java+%26+spring&city=S%C3%A3o+Paulo&page=2
+scheme: https
+host: api.example.com
+path: /v1/search
+params: {city=São Paulo, page=2, q=java & spring}
+```
+@@starter
+import java.net.URI;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+public class Main {
+    static String query(Map<String, String> params) {
+        return ""; // TODO: key=encoded value joined with &
+    }
+
+    public static void main(String[] args) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("q", "java & spring");
+        params.put("city", "São Paulo");
+        params.put("page", "2");
+        URI uri = URI.create("https://api.example.com/v1/search?" + query(params));
+        System.out.println(uri);
+        // TODO: scheme, host, path; parse getRawQuery() back into a TreeMap with URLDecoder
+    }
+}
+@@solution
+import java.net.URI;
+import java.net.URLDecoder;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.util.*;
+
+public class Main {
+    static String query(Map<String, String> params) {
+        StringJoiner j = new StringJoiner("&");
+        params.forEach((k, v) -> j.add(k + "=" + URLEncoder.encode(v, StandardCharsets.UTF_8)));
+        return j.toString();
+    }
+
+    public static void main(String[] args) {
+        Map<String, String> params = new LinkedHashMap<>();
+        params.put("q", "java & spring");
+        params.put("city", "São Paulo");
+        params.put("page", "2");
+        URI uri = URI.create("https://api.example.com/v1/search?" + query(params));
+        System.out.println(uri);
+        System.out.println("scheme: " + uri.getScheme());
+        System.out.println("host: " + uri.getHost());
+        System.out.println("path: " + uri.getPath());
+        Map<String, String> parsed = new TreeMap<>();
+        for (String pair : uri.getRawQuery().split("&")) {
+            String[] kv = pair.split("=", 2);
+            parsed.put(kv[0], URLDecoder.decode(kv[1], StandardCharsets.UTF_8));
+        }
+        System.out.println("params: " + parsed);
+    }
+}
+@@hint
+Without encoding, `&` in a value would start a new parameter. Use `getRawQuery()` (still encoded) when splitting, then decode each value.
+
+### 13
+title: Build an HTTP request
+level: intermediate
+@@task
+The `java.net.http.HttpClient` API separates **building** a request from sending it. Build a JSON POST request with headers and a timeout, then inspect it (nothing is sent, so this runs offline):
+
+```text
+POST https://api.example.com/v1/orders
+timeout: PT5S
+Accept: [application/json]
+Content-Type: [application/json]
+Idempotency-Key: [order-7f3a]
+body length: 29
+```
+@@starter
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.time.Duration;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        String json = "{\"sku\":\"PEN-01\",\"quantity\":3}";
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.example.com/v1/orders"))
+                // TODO: timeout, headers, POST(BodyPublishers.ofString(json))
+                .build();
+        System.out.println(req.method() + " " + req.uri());
+        System.out.println("timeout: " + req.timeout().map(Object::toString).orElse("none"));
+        new TreeMap<>(req.headers().map()).forEach((k, v) -> System.out.println(k + ": " + v));
+        System.out.println("body length: " + req.bodyPublisher().map(p -> p.contentLength()).orElse(0L));
+    }
+}
+@@solution
+import java.net.URI;
+import java.net.http.HttpRequest;
+import java.time.Duration;
+import java.util.TreeMap;
+
+public class Main {
+    public static void main(String[] args) {
+        String json = "{\"sku\":\"PEN-01\",\"quantity\":3}";
+        HttpRequest req = HttpRequest.newBuilder(URI.create("https://api.example.com/v1/orders"))
+                .timeout(Duration.ofSeconds(5))
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .header("Idempotency-Key", "order-7f3a")
+                .POST(HttpRequest.BodyPublishers.ofString(json))
+                .build();
+        System.out.println(req.method() + " " + req.uri());
+        System.out.println("timeout: " + req.timeout().map(Object::toString).orElse("none"));
+        new TreeMap<>(req.headers().map()).forEach((k, v) -> System.out.println(k + ": " + v));
+        System.out.println("body length: " + req.bodyPublisher().map(p -> p.contentLength()).orElse(0L));
+    }
+}
+@@hint
+Sending would be `HttpClient.newHttpClient().send(req, HttpResponse.BodyHandlers.ofString())`; run that on your own machine against a real API (the browser sandbox has no network access for Java).
+
+### 14
+title: Parse a JSON-like response by hand
+level: advanced
+@@task
+Real code uses a JSON library (Jackson, Module 21), but parsing a tiny flat JSON object by hand teaches you what such libraries do. Extract string and number fields with a regex:
+
+```text
+id = 42
+name = Ada Lovelace
+balance = 1250.75
+active = true
+missing field: email
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static Map<String, String> parseFlat(String json) {
+        Map<String, String> out = new LinkedHashMap<>();
+        // TODO: Pattern "\"(\\w+)\"\\s*:\\s*(\"([^\"]*)\"|[^,}\\s]+)"; use group 3 for strings, else group 2
+        return out;
+    }
+
+    public static void main(String[] args) {
+        String body = "{ \"id\": 42, \"name\": \"Ada Lovelace\", \"balance\": 1250.75, \"active\": true }";
+        Map<String, String> m = parseFlat(body);
+        m.forEach((k, v) -> System.out.println(k + " = " + v));
+        if (!m.containsKey("email")) System.out.println("missing field: email");
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static Map<String, String> parseFlat(String json) {
+        Map<String, String> out = new LinkedHashMap<>();
+        Matcher m = Pattern.compile("\"(\\w+)\"\\s*:\\s*(\"([^\"]*)\"|[^,}\\s]+)").matcher(json);
+        while (m.find()) out.put(m.group(1), m.group(3) != null ? m.group(3) : m.group(2));
+        return out;
+    }
+
+    public static void main(String[] args) {
+        String body = "{ \"id\": 42, \"name\": \"Ada Lovelace\", \"balance\": 1250.75, \"active\": true }";
+        Map<String, String> m = parseFlat(body);
+        m.forEach((k, v) -> System.out.println(k + " = " + v));
+        if (!m.containsKey("email")) System.out.println("missing field: email");
+    }
+}
+@@hint
+This regex breaks on nested objects or escaped quotes, which is exactly why production code uses a real parser.
+
+### 15
+title: Scanner on text input
+level: beginner
+@@task
+`Scanner` splits input into tokens and parses numbers. Read "name score" pairs from a string and compute the average:
+
+```text
+Ada: 91
+Linus: 78
+Grace: 88
+average: 85.67
+```
+@@starter
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner("Ada 91\nLinus 78\nGrace 88\n");
+        int count = 0, sum = 0;
+        // TODO: while (in.hasNext()) { String name = in.next(); int score = in.nextInt(); ... }
+        System.out.printf("average: %.2f%n", count == 0 ? 0.0 : (double) sum / count);
+    }
+}
+@@solution
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) {
+        Scanner in = new Scanner("Ada 91\nLinus 78\nGrace 88\n");
+        int count = 0, sum = 0;
+        while (in.hasNext()) {
+            String name = in.next();
+            int score = in.nextInt();
+            System.out.println(name + ": " + score);
+            count++;
+            sum += score;
+        }
+        System.out.printf("average: %.2f%n", count == 0 ? 0.0 : (double) sum / count);
+    }
+}
+@@hint
+On your own machine, `new Scanner(System.in)` reads the keyboard with the same methods.
+
+### 16
+title: Zip in memory
+level: advanced
+@@task
+Create a ZIP archive in memory with two entries, then read it back listing names and uncompressed sizes:
+
+```text
+zip size > 0: true
+hello.txt 11
+data/numbers.csv 19
+```
+@@starter
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            // TODO: putNextEntry(new ZipEntry("hello.txt")); write; closeEntry(); same for data/numbers.csv
+        }
+        System.out.println("zip size > 0: " + (bytes.size() > 0));
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            // TODO: ZipEntry e; while ((e = in.getNextEntry()) != null) print name and in.readAllBytes().length
+        }
+    }
+}
+@@solution
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.util.zip.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (ZipOutputStream zip = new ZipOutputStream(bytes)) {
+            zip.putNextEntry(new ZipEntry("hello.txt"));
+            zip.write("hello world".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+            zip.putNextEntry(new ZipEntry("data/numbers.csv"));
+            zip.write("n,sq\n1,1\n2,4\n3,9\n4,".getBytes(StandardCharsets.UTF_8));
+            zip.closeEntry();
+        }
+        System.out.println("zip size > 0: " + (bytes.size() > 0));
+        try (ZipInputStream in = new ZipInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            ZipEntry e;
+            while ((e = in.getNextEntry()) != null) {
+                System.out.println(e.getName() + " " + in.readAllBytes().length);
+            }
+        }
+    }
+}
+@@hint
+A JAR file is a ZIP file, which is why the same API reads JARs (Module 16).
+
+### 17
+title: Serialize records to CSV and back
+level: intermediate
+@@task
+Write a list of records to CSV text, quoting fields that contain commas or quotes (double any quote inside), then parse it back and check the round trip:
+
+```text
+id,name,city
+1,Ada,Helsinki
+2,"Smith, John",Espoo
+3,"Dwayne ""The Rock"" J",Tampere
+round trip equal: true
+```
+@@starter
+import java.util.*;
+
+record Customer(int id, String name, String city) {}
+
+public class Main {
+    static String field(String s) {
+        return s; // TODO: quote if needed
+    }
+
+    static List<String> parseLine(String line) {
+        List<String> out = new ArrayList<>();
+        // TODO: handle quoted fields and doubled quotes
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<Customer> cs = List.of(new Customer(1, "Ada", "Helsinki"), new Customer(2, "Smith, John", "Espoo"),
+                new Customer(3, "Dwayne \"The Rock\" J", "Tampere"));
+        StringBuilder csv = new StringBuilder("id,name,city\n");
+        for (Customer c : cs) csv.append(c.id()).append(',').append(field(c.name())).append(',').append(field(c.city())).append('\n');
+        System.out.print(csv);
+        List<Customer> back = new ArrayList<>();
+        String[] lines = csv.toString().split("\n");
+        for (int i = 1; i < lines.length; i++) {
+            List<String> f = parseLine(lines[i]);
+            if (f.size() == 3) back.add(new Customer(Integer.parseInt(f.get(0)), f.get(1), f.get(2)));
+        }
+        System.out.println("round trip equal: " + back.equals(cs));
+    }
+}
+@@solution
+import java.util.*;
+
+record Customer(int id, String name, String city) {}
+
+public class Main {
+    static String field(String s) {
+        if (s.contains(",") || s.contains("\"") || s.contains("\n")) return "\"" + s.replace("\"", "\"\"") + "\"";
+        return s;
+    }
+
+    static List<String> parseLine(String line) {
+        List<String> out = new ArrayList<>();
+        StringBuilder cur = new StringBuilder();
+        boolean quoted = false;
+        for (int i = 0; i < line.length(); i++) {
+            char c = line.charAt(i);
+            if (quoted) {
+                if (c == '"' && i + 1 < line.length() && line.charAt(i + 1) == '"') { cur.append('"'); i++; }
+                else if (c == '"') quoted = false;
+                else cur.append(c);
+            } else if (c == '"') {
+                quoted = true;
+            } else if (c == ',') {
+                out.add(cur.toString());
+                cur.setLength(0);
+            } else {
+                cur.append(c);
+            }
+        }
+        out.add(cur.toString());
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<Customer> cs = List.of(new Customer(1, "Ada", "Helsinki"), new Customer(2, "Smith, John", "Espoo"),
+                new Customer(3, "Dwayne \"The Rock\" J", "Tampere"));
+        StringBuilder csv = new StringBuilder("id,name,city\n");
+        for (Customer c : cs) csv.append(c.id()).append(',').append(field(c.name())).append(',').append(field(c.city())).append('\n');
+        System.out.print(csv);
+        List<Customer> back = new ArrayList<>();
+        String[] lines = csv.toString().split("\n");
+        for (int i = 1; i < lines.length; i++) {
+            List<String> f = parseLine(lines[i]);
+            if (f.size() == 3) back.add(new Customer(Integer.parseInt(f.get(0)), f.get(1), f.get(2)));
+        }
+        System.out.println("round trip equal: " + back.equals(cs));
+    }
+}
+@@hint
+A small state machine: inside quotes, a doubled quote `""` means one literal quote and a single quote ends the field; outside quotes, a comma ends the field. (This is the RFC 4180 CSV format.)
+
+### 18
+title: Buffered copy with progress
+level: advanced
+@@task
+Copy a stream through an 8 KB buffer, reporting progress every 25% of a known total, and verify the copy:
+
+```text
+25% (25000 bytes)
+50% (50000 bytes)
+75% (75000 bytes)
+100% (100000 bytes)
+copy identical: true
+```
+@@starter
+import java.io.*;
+import java.util.Arrays;
+
+public class Main {
+    static long copy(InputStream in, OutputStream out, long total) throws IOException {
+        byte[] buf = new byte[8192];
+        long copied = 0;
+        int nextMark = 25;
+        // TODO: read/write loop; when copied * 100 / total >= nextMark, print "nextMark% (nextMark * total / 100 bytes)" and advance by 25
+        return copied;
+    }
+
+    public static void main(String[] args) throws IOException {
+        byte[] data = new byte[100_000];
+        for (int i = 0; i < data.length; i++) data[i] = (byte) (i * 31);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        copy(new ByteArrayInputStream(data), out, data.length);
+        System.out.println("copy identical: " + Arrays.equals(data, out.toByteArray()));
+    }
+}
+@@solution
+import java.io.*;
+import java.util.Arrays;
+
+public class Main {
+    static long copy(InputStream in, OutputStream out, long total) throws IOException {
+        byte[] buf = new byte[8192];
+        long copied = 0;
+        int nextMark = 25;
+        int n;
+        while ((n = in.read(buf)) != -1) {
+            out.write(buf, 0, n);
+            copied += n;
+            while (nextMark <= 100 && copied * 100 / total >= nextMark) {
+                System.out.println(nextMark + "% (" + nextMark * total / 100 + " bytes)");
+                nextMark += 25;
+            }
+        }
+        return copied;
+    }
+
+    public static void main(String[] args) throws IOException {
+        byte[] data = new byte[100_000];
+        for (int i = 0; i < data.length; i++) data[i] = (byte) (i * 31);
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        copy(new ByteArrayInputStream(data), out, data.length);
+        System.out.println("copy identical: " + Arrays.equals(data, out.toByteArray()));
+    }
+}
+@@hint
+Report the milestone, not the exact byte count reached (chunks are 8192 bytes, so the actual position at each milestone varies). Use a `while` for milestones in case one chunk crosses two of them. `InputStream.transferTo(out)` does a plain copy in one call.
+
+### 19
+title: Line-oriented log rotation
+level: challenge
+@@task
+Write log lines into files of at most 3 lines each (`app.log`, `app.1.log`, `app.2.log`, ...) in a working folder, then list the files with their line counts and the first line of each:
+
+```text
+app.1.log: 3 lines, first: event 4
+app.2.log: 3 lines, first: event 7
+app.3.log: 1 lines, first: event 10
+app.log: 3 lines, first: event 1
+```
+@@starter
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    static void writeRotating(Path dir, List<String> lines, int maxLines) throws IOException {
+        // TODO: file index 0 -> app.log, then app.1.log, app.2.log, ...
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        List<String> lines = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) lines.add("event " + i);
+        writeRotating(dir, lines, 3);
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path p : s.sorted().toList()) {
+                List<String> content = Files.readAllLines(p, StandardCharsets.UTF_8);
+                System.out.println(p.getFileName() + ": " + content.size() + " lines, first: " + content.get(0));
+            }
+        }
+    }
+}
+@@solution
+import java.io.*;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.*;
+import java.util.*;
+import java.util.stream.Stream;
+
+public class Main {
+    static Path workDir() throws IOException {
+        for (String base : new String[]{System.getProperty("java.io.tmpdir"), "/files"}) {
+            try { return Files.createTempDirectory(Path.of(base), "jz"); } catch (Exception e) { /* try next */ }
+        }
+        throw new IOException("no writable directory");
+    }
+
+    static void writeRotating(Path dir, List<String> lines, int maxLines) throws IOException {
+        for (int start = 0, index = 0; start < lines.size(); start += maxLines, index++) {
+            String name = index == 0 ? "app.log" : "app." + index + ".log";
+            List<String> chunk = lines.subList(start, Math.min(start + maxLines, lines.size()));
+            Files.write(dir.resolve(name), chunk, StandardCharsets.UTF_8);
+        }
+    }
+
+    public static void main(String[] args) throws IOException {
+        Path dir = workDir();
+        List<String> lines = new ArrayList<>();
+        for (int i = 1; i <= 10; i++) lines.add("event " + i);
+        writeRotating(dir, lines, 3);
+        try (Stream<Path> s = Files.list(dir)) {
+            for (Path p : s.sorted().toList()) {
+                List<String> content = Files.readAllLines(p, StandardCharsets.UTF_8);
+                System.out.println(p.getFileName() + ": " + content.size() + " lines, first: " + content.get(0));
+            }
+        }
+    }
+}
+@@hint
+Process the list in chunks with `subList(start, min(start + max, size))`. Logging libraries such as Logback do rotation for you in production.
+
+### 20
+title: Retrying fetcher with a fake client
+level: challenge
+@@task
+Design code so the network part can be swapped: an `HttpFetcher` interface, a fake implementation that fails twice with `IOException` and then returns JSON, and a `RetryingFetcher` decorator with a maximum number of attempts. Report what happened:
+
+```text
+GET /rates attempt 1 -> IOException: connection reset
+GET /rates attempt 2 -> IOException: connection reset
+GET /rates attempt 3 -> 200 {"EUR":1,"USD":1.08}
+GET /health attempt 1 -> 200 {"status":"UP"}
+```
+@@starter
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+interface HttpFetcher {
+    String get(String path) throws IOException;
+}
+
+class FakeServer implements HttpFetcher {
+    private final Map<String, Integer> failuresLeft = new HashMap<>(Map.of("/rates", 2));
+    public String get(String path) throws IOException {
+        if (failuresLeft.getOrDefault(path, 0) > 0) {
+            failuresLeft.merge(path, -1, Integer::sum);
+            throw new IOException("connection reset");
+        }
+        return path.equals("/rates") ? "{\"EUR\":1,\"USD\":1.08}" : "{\"status\":\"UP\"}";
+    }
+}
+
+class RetryingFetcher implements HttpFetcher {
+    private final HttpFetcher delegate;
+    private final int maxAttempts;
+    RetryingFetcher(HttpFetcher delegate, int maxAttempts) { this.delegate = delegate; this.maxAttempts = maxAttempts; }
+
+    public String get(String path) throws IOException {
+        return delegate.get(path); // TODO: retry on IOException, print each attempt, rethrow after the last
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        HttpFetcher client = new RetryingFetcher(new FakeServer(), 4);
+        client.get("/rates");
+        client.get("/health");
+    }
+}
+@@solution
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+
+interface HttpFetcher {
+    String get(String path) throws IOException;
+}
+
+class FakeServer implements HttpFetcher {
+    private final Map<String, Integer> failuresLeft = new HashMap<>(Map.of("/rates", 2));
+    public String get(String path) throws IOException {
+        if (failuresLeft.getOrDefault(path, 0) > 0) {
+            failuresLeft.merge(path, -1, Integer::sum);
+            throw new IOException("connection reset");
+        }
+        return path.equals("/rates") ? "{\"EUR\":1,\"USD\":1.08}" : "{\"status\":\"UP\"}";
+    }
+}
+
+class RetryingFetcher implements HttpFetcher {
+    private final HttpFetcher delegate;
+    private final int maxAttempts;
+    RetryingFetcher(HttpFetcher delegate, int maxAttempts) { this.delegate = delegate; this.maxAttempts = maxAttempts; }
+
+    public String get(String path) throws IOException {
+        IOException last = null;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                String body = delegate.get(path);
+                System.out.println("GET " + path + " attempt " + attempt + " -> 200 " + body);
+                return body;
+            } catch (IOException e) {
+                last = e;
+                System.out.println("GET " + path + " attempt " + attempt + " -> IOException: " + e.getMessage());
+            }
+        }
+        throw last;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        HttpFetcher client = new RetryingFetcher(new FakeServer(), 4);
+        client.get("/rates");
+        client.get("/health");
+    }
+}
+@@hint
+The decorator implements the same interface as the thing it wraps, so callers cannot tell the difference. In production the delegate would use `java.net.http.HttpClient`; tests use the fake.

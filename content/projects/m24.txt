@@ -1,0 +1,114 @@
+### p01
+title: Unit-test the service with Mockito
+level: beginner
+@@task
+Test `BookService` in isolation by mocking `BookRepository` with Mockito (a library that creates fake implementations of interfaces you can program and verify).
+@@steps
+1. `@ExtendWith(MockitoExtension.class)`, `@Mock BookRepository repo`, `@InjectMocks BookService service`.
+2. Test "find existing", "find missing throws `BookNotFoundException`", and "create rejects a duplicate ISBN".
+3. Use `when(repo.findById(1L)).thenReturn(Optional.of(book))` and `verify(repo, never()).save(any())`.
+@@accept
+- [ ] Tests run in well under a second with no Spring context
+@@solution
+```java
+@ExtendWith(MockitoExtension.class)
+class BookServiceTest {
+    @Mock BookRepository repo;
+    @InjectMocks BookService service;
+
+    @Test
+    void duplicateIsbnIsRejected() {
+        when(repo.findByIsbn("9780134685991")).thenReturn(Optional.of(new Book("9780134685991", "EJ", "Bloch", new BigDecimal("45"))));
+        var req = new CreateBookRequest("9780134685991", "Effective Java", "Joshua Bloch", new BigDecimal("45.00"));
+        assertThatThrownBy(() -> service.create(req)).isInstanceOf(DuplicateIsbnException.class);
+        verify(repo, never()).save(any());
+    }
+}
+```
+
+### p02
+title: Web slice tests with MockMvcTester
+level: intermediate
+@@task
+Test `BookController` with `@WebMvcTest(BookController.class)`: only the web layer starts, and the service is replaced with `@MockitoBean`. Use `MockMvcTester` for AssertJ-style (fluent assertion) checks.
+@@steps
+1. Test 201 plus `Location` for a valid POST, 400 with field errors for an invalid one, and 404 Problem Details for a missing book.
+2. Assert JSON with `.bodyJson().extractingPath("$.title").isEqualTo(...)`.
+@@accept
+- [ ] The tests do not need a database
+@@hint
+In Spring Boot 4 the test slices live in technology-specific test modules (for MVC, `spring-boot-starter-webmvc-test`); Initializr adds the matching test starters for you. `@MockBean` was replaced by `@MockitoBean`.
+
+### p03
+title: Repository tests with Testcontainers
+level: intermediate
+@@task
+Test the repository against a real PostgreSQL started by Testcontainers (a library that starts throwaway Docker containers for tests), so Flyway migrations and SQL run exactly as in production.
+@@steps
+1. Add the `testcontainers` Initializr dependency (it adds the PostgreSQL module and JUnit integration).
+2. `@DataJpaTest`, `@AutoConfigureTestDatabase(replace = Replace.NONE)` and a `@Container @ServiceConnection static PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:17");`.
+3. Test the derived and custom queries from Module 22, including the conditional `reserve` update.
+@@accept
+- [ ] `docker ps` shows a postgres container during the test run, gone afterwards
+- [ ] The `reserve` test proves stock cannot go below zero
+
+### p04
+title: Full integration test
+level: intermediate
+@@task
+Write one `@SpringBootTest(webEnvironment = RANDOM_PORT)` test that registers a user, gets a token, creates an order, and reads it back over real HTTP using `RestClient` (or Spring Framework 7's `RestTestClient`).
+@@accept
+- [ ] The test uses Testcontainers and leaves no data behind for other tests (each test creates its own unique data, or cleans up)
+@@hint
+Put the container in a shared base class or a `@TestConfiguration` with a `@ServiceConnection` bean, so all integration tests reuse one container and the Spring context is cached between test classes.
+
+### p05
+title: Test the JSON contract
+level: intermediate
+@@task
+Pin down the exact JSON of `BookResponse` with `@JsonTest` and `JacksonTester`, so a renamed field breaks a test instead of a client.
+@@accept
+- [ ] Renaming a record component makes the test fail
+
+### p06
+title: Parameterised validation tests
+level: beginner
+@@task
+Test all validation rules of `CreateBookRequest` with a JUnit `@ParameterizedTest` and `@CsvSource` of invalid inputs, using the Bean Validation `Validator` directly (no Spring needed).
+@@accept
+- [ ] One test method covers at least eight invalid cases and names the violated field for each
+
+### p07
+title: Measure coverage with JaCoCo
+level: intermediate
+@@task
+Add the JaCoCo Maven plugin (Java Code Coverage), generate a report with `./mvnw verify`, and open `target/site/jacoco/index.html`. Add a coverage rule that fails the build below 70% line coverage on the service package.
+@@accept
+- [ ] The report exists and the rule fails the build when you delete a test
+@@hint
+Coverage tells you what tests didn't execute, not whether the executed code was checked. Treat it as a flashlight, not a target.
+
+### p08
+title: Test concurrency for real
+level: advanced
+@@task
+Prove the "last copy" rule from Module 22 p10 under real concurrency: start 20 threads that each try to order the last copy at the same moment (use a `CountDownLatch` as a starting gun) against Testcontainers PostgreSQL.
+@@accept
+- [ ] Exactly one order succeeds and stock ends at 0, repeated 10 times with `@RepeatedTest`
+
+### p09
+title: Test time-dependent code
+level: intermediate
+@@task
+Orders not paid within 30 minutes expire. Implement `expireStaleOrders()` using an injected `Clock`, and test it by supplying a fixed or mutable clock instead of sleeping.
+@@accept
+- [ ] No test calls `Thread.sleep`
+
+### p10
+title: Mini-project: the test pyramid
+level: challenge
+@@task
+Organise the suite: many fast unit tests, fewer slice tests, a handful of full integration tests. Configure Maven Surefire (unit tests, `*Test`) and Failsafe (integration tests, `*IT`) so `./mvnw test` is fast and `./mvnw verify` runs everything.
+@@accept
+- [ ] `./mvnw test` finishes in under 20 seconds on a Codespace
+- [ ] A short `TESTING.md` explains what each layer covers and how to run it

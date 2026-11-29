@@ -1,0 +1,1280 @@
+### 01
+title: Start and join threads
+level: beginner
+@@task
+Start three threads that each compute a partial sum, wait for all of them with `join`, then combine the results. Each thread writes only to its own array slot, so no locking is needed:
+
+```text
+partial sums: [5050, 15050, 25050]
+total 1..300: 45150
+```
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        long[] partial = new long[3];
+        Thread[] threads = new Thread[3];
+        for (int t = 0; t < 3; t++) {
+            final int part = t;
+            threads[t] = new Thread(() -> {
+                // TODO: sum (part*100 + 1) .. (part*100 + 100) into partial[part]
+            });
+            // TODO: start
+        }
+        // TODO: join all
+        System.out.println("partial sums: " + Arrays.toString(partial));
+        System.out.println("total 1..300: " + Arrays.stream(partial).sum());
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        long[] partial = new long[3];
+        Thread[] threads = new Thread[3];
+        for (int t = 0; t < 3; t++) {
+            final int part = t;
+            threads[t] = new Thread(() -> {
+                long sum = 0;
+                for (int i = part * 100 + 1; i <= part * 100 + 100; i++) sum += i;
+                partial[part] = sum;
+            });
+            threads[t].start();
+        }
+        for (Thread th : threads) th.join();
+        System.out.println("partial sums: " + Arrays.toString(partial));
+        System.out.println("total 1..300: " + Arrays.stream(partial).sum());
+    }
+}
+@@hint
+`join()` waits for a thread to finish, and also guarantees that its writes are visible to the joining thread.
+
+### 02
+title: Fix a race condition
+level: beginner
+refactor: yes
+@@task
+Four threads each increment a shared counter 10,000 times. `count++` is read-modify-write, so updates get lost. Fix it with `AtomicInteger`. Thread bugs are timing-dependent, so the unfixed starter may print the right answer by luck and `Check` cannot prove your fix: compare your code with the solution.
+
+```text
+expected 40000, got 40000
+```
+@@starter
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    static int count = 0; // TODO: AtomicInteger
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread[] ts = new Thread[4];
+        for (int i = 0; i < ts.length; i++) {
+            ts[i] = new Thread(() -> {
+                for (int k = 0; k < 10_000; k++) count++; // TODO: incrementAndGet()
+            });
+            ts[i].start();
+        }
+        for (Thread t : ts) t.join();
+        System.out.println("expected 40000, got " + count);
+    }
+}
+@@solution
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    static final AtomicInteger count = new AtomicInteger();
+
+    public static void main(String[] args) throws InterruptedException {
+        Thread[] ts = new Thread[4];
+        for (int i = 0; i < ts.length; i++) {
+            ts[i] = new Thread(() -> {
+                for (int k = 0; k < 10_000; k++) count.incrementAndGet();
+            });
+            ts[i].start();
+        }
+        for (Thread t : ts) t.join();
+        System.out.println("expected 40000, got " + count.get());
+    }
+}
+@@hint
+Atomic classes use hardware compare-and-swap instructions, so each increment happens as one indivisible step.
+@@explain
+The broken version may *sometimes* print 40000, which is what makes race conditions so dangerous: they hide until production load.
+
+### 03
+title: synchronized methods
+level: beginner
+refactor: yes
+@@task
+Make the `BankAccount` thread-safe with `synchronized`, so concurrent deposits and withdrawals never corrupt the balance. Thread bugs are timing-dependent, so the unfixed starter may print the right answer by luck and `Check` cannot prove your fix: compare your code with the solution.
+
+```text
+final balance: 1000
+operations: 20000
+```
+@@starter
+class BankAccount {
+    private long balance = 1000;
+    private int operations = 0;
+
+    void deposit(long amount) { balance += amount; operations++; }   // TODO: synchronized
+    void withdraw(long amount) { balance -= amount; operations++; }  // TODO: synchronized
+    long balance() { return balance; }                               // TODO: synchronized
+    int operations() { return operations; }                          // TODO: synchronized
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        BankAccount acc = new BankAccount();
+        Thread d = new Thread(() -> { for (int i = 0; i < 10_000; i++) acc.deposit(5); });
+        Thread w = new Thread(() -> { for (int i = 0; i < 10_000; i++) acc.withdraw(5); });
+        d.start(); w.start();
+        d.join(); w.join();
+        System.out.println("final balance: " + acc.balance());
+        System.out.println("operations: " + acc.operations());
+    }
+}
+@@solution
+class BankAccount {
+    private long balance = 1000;
+    private int operations = 0;
+
+    synchronized void deposit(long amount) { balance += amount; operations++; }
+    synchronized void withdraw(long amount) { balance -= amount; operations++; }
+    synchronized long balance() { return balance; }
+    synchronized int operations() { return operations; }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        BankAccount acc = new BankAccount();
+        Thread d = new Thread(() -> { for (int i = 0; i < 10_000; i++) acc.deposit(5); });
+        Thread w = new Thread(() -> { for (int i = 0; i < 10_000; i++) acc.withdraw(5); });
+        d.start(); w.start();
+        d.join(); w.join();
+        System.out.println("final balance: " + acc.balance());
+        System.out.println("operations: " + acc.operations());
+    }
+}
+@@hint
+Readers must be synchronized too, otherwise they may see stale values (visibility, not just atomicity).
+
+### 04
+title: ExecutorService and futures
+level: beginner
+@@task
+Submit tasks to a fixed thread pool and collect their results through `Future`s, in submission order:
+
+```text
+square of 1 = 1
+square of 2 = 4
+square of 3 = 9
+square of 4 = 16
+square of 5 = 25
+sum = 55
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        List<Future<Integer>> futures = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            final int n = i;
+            // TODO: futures.add(pool.submit(() -> n * n));
+        }
+        int sum = 0;
+        for (int i = 0; i < futures.size(); i++) {
+            // TODO: int r = futures.get(i).get(); print; add
+        }
+        System.out.println("sum = " + sum);
+        pool.shutdown();
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ExecutorService pool = Executors.newFixedThreadPool(3);
+        List<Future<Integer>> futures = new ArrayList<>();
+        for (int i = 1; i <= 5; i++) {
+            final int n = i;
+            futures.add(pool.submit(() -> n * n));
+        }
+        int sum = 0;
+        for (int i = 0; i < futures.size(); i++) {
+            int r = futures.get(i).get();
+            System.out.println("square of " + (i + 1) + " = " + r);
+            sum += r;
+        }
+        System.out.println("sum = " + sum);
+        pool.shutdown();
+    }
+}
+@@hint
+`future.get()` blocks until that task finishes. Iterating the futures in submission order gives deterministic output even though tasks run in parallel.
+
+### 05
+title: invokeAll with a try-with-resources executor
+level: intermediate
+@@task
+Since Java 19, `ExecutorService` is `AutoCloseable`: closing waits for all tasks. Use `invokeAll` to run word-count tasks and print the results:
+
+```text
+doc-1: 4 words
+doc-2: 6 words
+doc-3: 2 words
+total: 12 words
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<String> docs = List.of("java runs on jvm", "virtual threads make blocking code scale", "hello world");
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for (String d : docs) tasks.add(() -> d.split("\\s+").length);
+        int total = 0;
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            // TODO: List<Future<Integer>> results = pool.invokeAll(tasks); print each
+        }
+        System.out.println("total: " + total + " words");
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<String> docs = List.of("java runs on jvm", "virtual threads make blocking code scale", "hello world");
+        List<Callable<Integer>> tasks = new ArrayList<>();
+        for (String d : docs) tasks.add(() -> d.split("\\s+").length);
+        int total = 0;
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            List<Future<Integer>> results = pool.invokeAll(tasks);
+            for (int i = 0; i < results.size(); i++) {
+                int n = results.get(i).get();
+                System.out.println("doc-" + (i + 1) + ": " + n + " words");
+                total += n;
+            }
+        }
+        System.out.println("total: " + total + " words");
+    }
+}
+@@hint
+`invokeAll` waits until every task is done and returns futures in the same order as the tasks.
+
+### 06
+title: ConcurrentHashMap counters
+level: intermediate
+@@task
+Several threads count words into a shared `ConcurrentHashMap` using the atomic `merge` method:
+
+```text
+{blue=4, green=2, red=6}
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<String> words = List.of("red", "blue", "red", "green", "red", "blue");
+        Map<String, Integer> counts = new HashMap<>(); // TODO: ConcurrentHashMap
+        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+            for (int t = 0; t < 2; t++) {
+                pool.submit(() -> {
+                    for (String w : words) {
+                        // TODO: counts.merge(w, 1, Integer::sum);
+                    }
+                });
+            }
+        }
+        System.out.println(new TreeMap<>(counts));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<String> words = List.of("red", "blue", "red", "green", "red", "blue");
+        Map<String, Integer> counts = new ConcurrentHashMap<>();
+        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+            for (int t = 0; t < 2; t++) {
+                pool.submit(() -> {
+                    for (String w : words) {
+                        counts.merge(w, 1, Integer::sum);
+                    }
+                });
+            }
+        }
+        System.out.println(new TreeMap<>(counts));
+    }
+}
+@@hint
+`get` followed by `put` is two steps and can lose updates; `merge` and `compute` on a `ConcurrentHashMap` are atomic per key.
+
+### 07
+title: CompletableFuture pipelines
+level: intermediate
+@@task
+Compose asynchronous steps: fetch a user and their orders concurrently, combine them with `thenCombine`, and transform with `thenApply`:
+
+```text
+Ada has 3 orders worth 59.70 EUR
+```
+@@starter
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+public class Main {
+    static String fetchUser(int id) { return "Ada"; }
+    static List<Double> fetchOrders(int id) { return List.of(19.90, 19.90, 19.90); }
+
+    public static void main(String[] args) {
+        CompletableFuture<String> user = CompletableFuture.supplyAsync(() -> fetchUser(1));
+        CompletableFuture<List<Double>> orders = CompletableFuture.supplyAsync(() -> fetchOrders(1));
+        String summary = ""; // TODO: user.thenCombine(orders, (u, os) -> ...).join()
+        System.out.println(summary);
+    }
+}
+@@solution
+import java.util.List;
+import java.util.concurrent.CompletableFuture;
+
+public class Main {
+    static String fetchUser(int id) { return "Ada"; }
+    static List<Double> fetchOrders(int id) { return List.of(19.90, 19.90, 19.90); }
+
+    public static void main(String[] args) {
+        CompletableFuture<String> user = CompletableFuture.supplyAsync(() -> fetchUser(1));
+        CompletableFuture<List<Double>> orders = CompletableFuture.supplyAsync(() -> fetchOrders(1));
+        String summary = user.thenCombine(orders, (u, os) ->
+                String.format("%s has %d orders worth %.2f EUR", u, os.size(), os.stream().mapToDouble(Double::doubleValue).sum()))
+                .join();
+        System.out.println(summary);
+    }
+}
+@@hint
+`thenCombine` waits for both futures. `join()` is like `get()` but throws an unchecked exception.
+
+### 08
+title: Handling failures in CompletableFuture
+level: intermediate
+@@task
+One price service fails. Use `exceptionally` to fall back to a default for that call only, then wait for all with `allOf`:
+
+```text
+PEN: 1.20
+PAD: price unavailable
+INK: 7.50
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+
+public class Main {
+    static double price(String sku) {
+        if (sku.equals("PAD")) throw new IllegalStateException("price service timeout");
+        return sku.equals("PEN") ? 1.20 : 7.50;
+    }
+
+    public static void main(String[] args) {
+        List<String> skus = List.of("PEN", "PAD", "INK");
+        List<CompletableFuture<String>> fs = new ArrayList<>();
+        for (String sku : skus) {
+            fs.add(CompletableFuture.supplyAsync(() -> String.format("%s: %.2f", sku, price(sku))));
+            // TODO: add .exceptionally(ex -> sku + ": price unavailable")
+        }
+        CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).join();
+        for (CompletableFuture<String> f : fs) System.out.println(f.join());
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.CompletableFuture;
+
+public class Main {
+    static double price(String sku) {
+        if (sku.equals("PAD")) throw new IllegalStateException("price service timeout");
+        return sku.equals("PEN") ? 1.20 : 7.50;
+    }
+
+    public static void main(String[] args) {
+        List<String> skus = List.of("PEN", "PAD", "INK");
+        List<CompletableFuture<String>> fs = new ArrayList<>();
+        for (String sku : skus) {
+            fs.add(CompletableFuture.supplyAsync(() -> String.format("%s: %.2f", sku, price(sku)))
+                    .exceptionally(ex -> sku + ": price unavailable"));
+        }
+        CompletableFuture.allOf(fs.toArray(new CompletableFuture[0])).join();
+        for (CompletableFuture<String> f : fs) System.out.println(f.join());
+    }
+}
+@@hint
+Without `exceptionally`, `allOf(...).join()` would throw a `CompletionException` and you would lose the other results.
+
+### 09
+title: Virtual threads
+level: intermediate
+@@task
+Virtual threads (Java 21) make it cheap to run one thread per task, even for thousands of blocking tasks. Run 10,000 tasks that each sleep 10 ms and count completions:
+
+```text
+completed: 10000
+all virtual: true
+```
+
+(Timing varies, so the program only prints counts.)
+@@starter
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        AtomicInteger done = new AtomicInteger();
+        AtomicInteger virtual = new AtomicInteger();
+        // TODO: try (var exec = Executors.newVirtualThreadPerTaskExecutor()) { submit 10_000 tasks }
+        System.out.println("completed: " + done.get());
+        System.out.println("all virtual: " + (virtual.get() == done.get()));
+    }
+}
+@@solution
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        AtomicInteger done = new AtomicInteger();
+        AtomicInteger virtual = new AtomicInteger();
+        try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 10_000; i++) {
+                exec.submit(() -> {
+                    try { Thread.sleep(10); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+                    if (Thread.currentThread().isVirtual()) virtual.incrementAndGet();
+                    done.incrementAndGet();
+                });
+            }
+        }
+        System.out.println("completed: " + done.get());
+        System.out.println("all virtual: " + (virtual.get() == done.get()));
+    }
+}
+@@hint
+The executor's `close()` (at the end of try-with-resources) waits for all tasks. With 10,000 platform threads this would use gigabytes of stack memory; virtual threads use a few kilobytes each.
+
+### 10
+title: CountDownLatch
+level: intermediate
+refactor: yes
+@@task
+A service must not start until three subsystems are ready. Each subsystem thread counts down a `CountDownLatch`; the main thread `await`s it. Thread bugs are timing-dependent, so the unfixed starter may print the right answer by luck and `Check` cannot prove your fix: compare your code with the solution.
+
+```text
+ready: [cache, config, database]
+all 3 subsystems ready, starting service
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        List<String> ready = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch latch = null; // TODO: new CountDownLatch(3)
+        for (String name : List.of("database", "cache", "config")) {
+            new Thread(() -> {
+                ready.add(name);
+                // TODO: latch.countDown();
+            }).start();
+        }
+        // TODO: latch.await();
+        List<String> sorted = new ArrayList<>(ready);
+        Collections.sort(sorted);
+        System.out.println("ready: " + sorted);
+        System.out.println("all 3 subsystems ready, starting service");
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        List<String> ready = Collections.synchronizedList(new ArrayList<>());
+        CountDownLatch latch = new CountDownLatch(3);
+        for (String name : List.of("database", "cache", "config")) {
+            new Thread(() -> {
+                ready.add(name);
+                latch.countDown();
+            }).start();
+        }
+        latch.await();
+        List<String> sorted = new ArrayList<>(ready);
+        Collections.sort(sorted);
+        System.out.println("ready: " + sorted);
+        System.out.println("all 3 subsystems ready, starting service");
+    }
+}
+@@hint
+Without the latch, `main` could print before the threads have added their names. Sorting makes the output independent of thread timing.
+
+### 11
+title: Producer and consumer
+level: advanced
+@@task
+A producer puts orders on a `BlockingQueue` with capacity 5; two consumers take and process them. A special "poison pill" value tells each consumer to stop:
+
+```text
+processed 20 orders
+total value: 210
+each order processed exactly once: true
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    static final int POISON = -1;
+
+    public static void main(String[] args) throws Exception {
+        BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(5);
+        Set<Integer> seen = ConcurrentHashMap.newKeySet();
+        AtomicInteger total = new AtomicInteger();
+        Runnable consumer = () -> {
+            // TODO: loop: take(); if POISON stop; else add to seen and total
+        };
+        Thread c1 = new Thread(consumer), c2 = new Thread(consumer);
+        c1.start(); c2.start();
+        for (int i = 1; i <= 20; i++) queue.put(i);   // blocks while the queue is full
+        // TODO: put one POISON per consumer
+        c1.join(); c2.join();
+        System.out.println("processed " + seen.size() + " orders");
+        System.out.println("total value: " + total.get());
+        System.out.println("each order processed exactly once: " + (seen.size() == 20));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    static final int POISON = -1;
+
+    public static void main(String[] args) throws Exception {
+        BlockingQueue<Integer> queue = new ArrayBlockingQueue<>(5);
+        Set<Integer> seen = ConcurrentHashMap.newKeySet();
+        AtomicInteger total = new AtomicInteger();
+        Runnable consumer = () -> {
+            try {
+                while (true) {
+                    int order = queue.take();
+                    if (order == POISON) return;
+                    seen.add(order);
+                    total.addAndGet(order);
+                }
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        };
+        Thread c1 = new Thread(consumer), c2 = new Thread(consumer);
+        c1.start(); c2.start();
+        for (int i = 1; i <= 20; i++) queue.put(i);   // blocks while the queue is full
+        queue.put(POISON);
+        queue.put(POISON);
+        c1.join(); c2.join();
+        System.out.println("processed " + seen.size() + " orders");
+        System.out.println("total value: " + total.get());
+        System.out.println("each order processed exactly once: " + (seen.size() == 20));
+    }
+}
+@@hint
+`put` blocks when the queue is full and `take` blocks when it is empty, giving **back-pressure** for free. When interrupted, restore the interrupt flag with `Thread.currentThread().interrupt()`.
+
+### 12
+title: Avoid deadlock with lock ordering
+level: advanced
+@@task
+Two threads transfer money in opposite directions. Locking "from" then "to" can deadlock (each holds one lock and waits for the other). Fix it by always locking the account with the **smaller id first**:
+
+```text
+A=1000 B=1000 total=2000
+```
+@@starter
+class Account {
+    final int id;
+    long balance;
+    Account(int id, long balance) { this.id = id; this.balance = balance; }
+}
+
+public class Main {
+    static void transfer(Account from, Account to, long amount) {
+        synchronized (from) {           // TODO: lock min(id) first, then max(id)
+            synchronized (to) {
+                from.balance -= amount;
+                to.balance += amount;
+            }
+        }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        Account a = new Account(1, 1000), b = new Account(2, 1000);
+        Thread t1 = new Thread(() -> { for (int i = 0; i < 100_000; i++) transfer(a, b, 1); });
+        Thread t2 = new Thread(() -> { for (int i = 0; i < 100_000; i++) transfer(b, a, 1); });
+        t1.start(); t2.start();
+        t1.join(); t2.join();
+        System.out.println("A=" + a.balance + " B=" + b.balance + " total=" + (a.balance + b.balance));
+    }
+}
+@@solution
+class Account {
+    final int id;
+    long balance;
+    Account(int id, long balance) { this.id = id; this.balance = balance; }
+}
+
+public class Main {
+    static void transfer(Account from, Account to, long amount) {
+        Account first = from.id < to.id ? from : to;
+        Account second = from.id < to.id ? to : from;
+        synchronized (first) {
+            synchronized (second) {
+                from.balance -= amount;
+                to.balance += amount;
+            }
+        }
+    }
+
+    public static void main(String[] args) throws InterruptedException {
+        Account a = new Account(1, 1000), b = new Account(2, 1000);
+        Thread t1 = new Thread(() -> { for (int i = 0; i < 100_000; i++) transfer(a, b, 1); });
+        Thread t2 = new Thread(() -> { for (int i = 0; i < 100_000; i++) transfer(b, a, 1); });
+        t1.start(); t2.start();
+        t1.join(); t2.join();
+        System.out.println("A=" + a.balance + " B=" + b.balance + " total=" + (a.balance + b.balance));
+    }
+}
+@@hint
+A deadlock needs a cycle of threads waiting for each other. A global lock order makes a cycle impossible. If the starter hangs when you run it, reload the page: that is the deadlock.
+
+### 13
+title: ReentrantLock with tryLock
+level: advanced
+@@task
+`ReentrantLock.tryLock(timeout)` lets a thread give up instead of waiting forever. While a long job holds the lock, a second caller should time out and report it, then succeed afterwards:
+
+```text
+job: acquired lock
+caller: busy, gave up after waiting
+job: released lock
+caller: acquired lock on retry
+```
+@@starter
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ReentrantLock lock = new ReentrantLock();
+        CountDownLatch locked = new CountDownLatch(1), release = new CountDownLatch(1);
+        Thread job = new Thread(() -> {
+            lock.lock();
+            try {
+                System.out.println("job: acquired lock");
+                locked.countDown();
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                System.out.println("job: released lock");
+                lock.unlock();
+            }
+        });
+        job.start();
+        locked.await();
+        // TODO: if (lock.tryLock(50, MILLISECONDS)) ... else print "caller: busy, gave up after waiting"
+        release.countDown();
+        job.join();
+        // TODO: tryLock again, print "caller: acquired lock on retry", unlock in finally
+    }
+}
+@@solution
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.locks.ReentrantLock;
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        ReentrantLock lock = new ReentrantLock();
+        CountDownLatch locked = new CountDownLatch(1), release = new CountDownLatch(1);
+        Thread job = new Thread(() -> {
+            lock.lock();
+            try {
+                System.out.println("job: acquired lock");
+                locked.countDown();
+                release.await();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            } finally {
+                System.out.println("job: released lock");
+                lock.unlock();
+            }
+        });
+        job.start();
+        locked.await();
+        if (lock.tryLock(50, TimeUnit.MILLISECONDS)) {
+            try { System.out.println("caller: acquired lock"); } finally { lock.unlock(); }
+        } else {
+            System.out.println("caller: busy, gave up after waiting");
+        }
+        release.countDown();
+        job.join();
+        if (lock.tryLock(50, TimeUnit.MILLISECONDS)) {
+            try { System.out.println("caller: acquired lock on retry"); } finally { lock.unlock(); }
+        }
+    }
+}
+@@hint
+Always release explicit locks in `finally`. The latches make the sequence deterministic: the caller only tries after the job holds the lock.
+
+### 14
+title: Read-write lock cache
+level: advanced
+refactor: yes
+@@task
+Many readers, few writers: a `ReadWriteLock` lets reads run in parallel while writes are exclusive. Implement `get` (read lock) and `put` (write lock), then run 4 reader threads and 1 writer. Thread bugs are timing-dependent, so the unfixed starter may print the right answer by luck and `Check` cannot prove your fix: compare your code with the solution.
+
+```text
+reads: 40000, writes: 100
+final value of key-0: 99
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.*;
+
+class RwCache {
+    private final Map<String, Integer> map = new HashMap<>();
+    private final ReadWriteLock rw = new ReentrantReadWriteLock();
+    final AtomicInteger reads = new AtomicInteger(), writes = new AtomicInteger();
+
+    Integer get(String key) {
+        reads.incrementAndGet();
+        return map.get(key); // TODO: read lock
+    }
+
+    void put(String key, int value) {
+        writes.incrementAndGet();
+        map.put(key, value); // TODO: write lock
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        RwCache cache = new RwCache();
+        List<Thread> ts = new ArrayList<>();
+        for (int r = 0; r < 4; r++) ts.add(new Thread(() -> { for (int i = 0; i < 10_000; i++) cache.get("key-0"); }));
+        ts.add(new Thread(() -> { for (int i = 0; i < 100; i++) cache.put("key-0", i); }));
+        ts.forEach(Thread::start);
+        for (Thread t : ts) t.join();
+        System.out.println("reads: " + cache.reads.get() + ", writes: " + cache.writes.get());
+        System.out.println("final value of key-0: " + cache.get("key-0"));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.locks.*;
+
+class RwCache {
+    private final Map<String, Integer> map = new HashMap<>();
+    private final ReadWriteLock rw = new ReentrantReadWriteLock();
+    final AtomicInteger reads = new AtomicInteger(), writes = new AtomicInteger();
+
+    Integer get(String key) {
+        reads.incrementAndGet();
+        rw.readLock().lock();
+        try { return map.get(key); } finally { rw.readLock().unlock(); }
+    }
+
+    void put(String key, int value) {
+        writes.incrementAndGet();
+        rw.writeLock().lock();
+        try { map.put(key, value); } finally { rw.writeLock().unlock(); }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws InterruptedException {
+        RwCache cache = new RwCache();
+        List<Thread> ts = new ArrayList<>();
+        for (int r = 0; r < 4; r++) ts.add(new Thread(() -> { for (int i = 0; i < 10_000; i++) cache.get("key-0"); }));
+        ts.add(new Thread(() -> { for (int i = 0; i < 100; i++) cache.put("key-0", i); }));
+        ts.forEach(Thread::start);
+        for (Thread t : ts) t.join();
+        System.out.println("reads: " + (cache.reads.get() - 0) + ", writes: " + cache.writes.get());
+        System.out.println("final value of key-0: " + cache.get("key-0"));
+    }
+}
+@@hint
+A plain `HashMap` modified by one thread while others read it can corrupt its internal structure. (`ConcurrentHashMap` is usually the simpler choice.)
+
+### 15
+title: Limit concurrency with a Semaphore
+level: advanced
+@@task
+A downstream API allows at most 3 concurrent calls. Guard calls with a `Semaphore(3)` and record the maximum concurrency observed across 20 virtual-thread tasks:
+
+```text
+calls: 20
+max concurrent calls: 3
+```
+@@starter
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        Semaphore permits = new Semaphore(3);
+        AtomicInteger inFlight = new AtomicInteger(), maxSeen = new AtomicInteger(), calls = new AtomicInteger();
+        try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 20; i++) {
+                exec.submit(() -> {
+                    // TODO: acquire; in try: track inFlight/maxSeen, sleep 20 ms, count call; finally: decrement, release
+                    return null;
+                });
+            }
+        }
+        System.out.println("calls: " + calls.get());
+        System.out.println("max concurrent calls: " + maxSeen.get());
+    }
+}
+@@solution
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicInteger;
+
+public class Main {
+    public static void main(String[] args) {
+        Semaphore permits = new Semaphore(3);
+        AtomicInteger inFlight = new AtomicInteger(), maxSeen = new AtomicInteger(), calls = new AtomicInteger();
+        try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+            for (int i = 0; i < 20; i++) {
+                exec.submit(() -> {
+                    permits.acquire();
+                    try {
+                        int now = inFlight.incrementAndGet();
+                        maxSeen.accumulateAndGet(now, Math::max);
+                        Thread.sleep(20);
+                        calls.incrementAndGet();
+                    } finally {
+                        inFlight.decrementAndGet();
+                        permits.release();
+                    }
+                    return null;
+                });
+            }
+        }
+        System.out.println("calls: " + calls.get());
+        System.out.println("max concurrent calls: " + maxSeen.get());
+    }
+}
+@@hint
+Submitting a lambda that `return`s a value makes it a `Callable`, which may throw checked exceptions such as `InterruptedException` from `acquire`.
+
+### 16
+title: Thread-safe token bucket rate limiter
+level: advanced
+@@task
+Implement a token-bucket rate limiter: capacity 5 tokens, refilled at 2 tokens per second. `tryAcquire()` takes a token if available. Inject the clock so the test is deterministic:
+
+```text
+t=0.0s: 5 allowed, 2 rejected
+t=1.0s: 2 allowed, 1 rejected
+t=10.0s: 5 allowed, 0 rejected
+```
+@@starter
+import java.util.function.LongSupplier;
+
+class RateLimiter {
+    private final double capacity, refillPerNano;
+    private final LongSupplier nanoClock;
+    private double tokens;
+    private long last;
+
+    RateLimiter(int capacity, double perSecond, LongSupplier nanoClock) {
+        this.capacity = capacity;
+        this.refillPerNano = perSecond / 1e9;
+        this.nanoClock = nanoClock;
+        this.tokens = capacity;
+        this.last = nanoClock.getAsLong();
+    }
+
+    synchronized boolean tryAcquire() {
+        return false; // TODO: refill based on elapsed time (capped at capacity), then take a token if >= 1
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] now = {0};
+        RateLimiter rl = new RateLimiter(5, 2.0, () -> now[0]);
+        double[] times = {0, 1, 10};
+        int[] attempts = {7, 3, 5};
+        for (int i = 0; i < times.length; i++) {
+            now[0] = (long) (times[i] * 1e9);
+            int ok = 0, no = 0;
+            for (int k = 0; k < attempts[i]; k++) if (rl.tryAcquire()) ok++; else no++;
+            System.out.println("t=" + times[i] + "s: " + ok + " allowed, " + no + " rejected");
+        }
+    }
+}
+@@solution
+import java.util.function.LongSupplier;
+
+class RateLimiter {
+    private final double capacity, refillPerNano;
+    private final LongSupplier nanoClock;
+    private double tokens;
+    private long last;
+
+    RateLimiter(int capacity, double perSecond, LongSupplier nanoClock) {
+        this.capacity = capacity;
+        this.refillPerNano = perSecond / 1e9;
+        this.nanoClock = nanoClock;
+        this.tokens = capacity;
+        this.last = nanoClock.getAsLong();
+    }
+
+    synchronized boolean tryAcquire() {
+        long now = nanoClock.getAsLong();
+        tokens = Math.min(capacity, tokens + (now - last) * refillPerNano);
+        last = now;
+        if (tokens >= 1) {
+            tokens -= 1;
+            return true;
+        }
+        return false;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] now = {0};
+        RateLimiter rl = new RateLimiter(5, 2.0, () -> now[0]);
+        double[] times = {0, 1, 10};
+        int[] attempts = {7, 3, 5};
+        for (int i = 0; i < times.length; i++) {
+            now[0] = (long) (times[i] * 1e9);
+            int ok = 0, no = 0;
+            for (int k = 0; k < attempts[i]; k++) if (rl.tryAcquire()) ok++; else no++;
+            System.out.println("t=" + times[i] + "s: " + ok + " allowed, " + no + " rejected");
+        }
+    }
+}
+@@hint
+Refill lazily: compute how many tokens accumulated since the last call instead of running a background timer. `synchronized` makes the read-update-write sequence atomic.
+
+### 17
+title: Parallel streams
+level: intermediate
+@@task
+Compute the number of primes below 200,000 sequentially and with `parallel()`, and check the results agree (timing is not printed because it varies):
+
+```text
+primes below 200000: 17984
+parallel agrees: true
+```
+@@starter
+import java.util.stream.IntStream;
+
+public class Main {
+    static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int d = 2; (long) d * d <= n; d++) if (n % d == 0) return false;
+        return true;
+    }
+
+    public static void main(String[] args) {
+        long seq = 0; // TODO: IntStream.range(0, 200_000).filter(Main::isPrime).count()
+        long par = 0; // TODO: same with .parallel()
+        System.out.println("primes below 200000: " + seq);
+        System.out.println("parallel agrees: " + (seq == par));
+    }
+}
+@@solution
+import java.util.stream.IntStream;
+
+public class Main {
+    static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int d = 2; (long) d * d <= n; d++) if (n % d == 0) return false;
+        return true;
+    }
+
+    public static void main(String[] args) {
+        long seq = IntStream.range(0, 200_000).filter(Main::isPrime).count();
+        long par = IntStream.range(0, 200_000).parallel().filter(Main::isPrime).count();
+        System.out.println("primes below 200000: " + seq);
+        System.out.println("parallel agrees: " + (seq == par));
+    }
+}
+@@hint
+Parallel streams help for CPU-heavy work on large data with no shared mutable state. They use the common fork-join pool, so avoid blocking I/O inside them.
+
+### 18
+title: Immutable snapshots for safe publication
+level: advanced
+@@task
+A config holder is read by many threads and replaced occasionally. Store an **immutable** record in an `AtomicReference` and update it with `updateAndGet`, so readers always see a consistent snapshot:
+
+```text
+final config: Config[timeoutMs=1100, retries=103]
+consistent snapshots: true
+```
+
+Each update adds 1 to retries and 10 to the timeout, starting from (100, 3). 100 updates happen in 4 threads.
+@@starter
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+record Config(int timeoutMs, int retries) {
+    Config next() { return new Config(timeoutMs + 10, retries + 1); }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        AtomicReference<Config> ref = new AtomicReference<>(new Config(100, 3));
+        AtomicBoolean consistent = new AtomicBoolean(true);
+        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+            for (int t = 0; t < 4; t++) {
+                pool.submit(() -> {
+                    for (int i = 0; i < 25; i++) {
+                        // TODO: ref.updateAndGet(Config::next);
+                        Config c = ref.get();
+                        if (c.timeoutMs() - 100 != (c.retries() - 3) * 10) consistent.set(false);
+                    }
+                });
+            }
+        }
+        System.out.println("final config: " + ref.get());
+        System.out.println("consistent snapshots: " + consistent.get());
+    }
+}
+@@solution
+import java.util.concurrent.*;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+
+record Config(int timeoutMs, int retries) {
+    Config next() { return new Config(timeoutMs + 10, retries + 1); }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        AtomicReference<Config> ref = new AtomicReference<>(new Config(100, 3));
+        AtomicBoolean consistent = new AtomicBoolean(true);
+        try (ExecutorService pool = Executors.newFixedThreadPool(4)) {
+            for (int t = 0; t < 4; t++) {
+                pool.submit(() -> {
+                    for (int i = 0; i < 25; i++) {
+                        ref.updateAndGet(Config::next);
+                        Config c = ref.get();
+                        if (c.timeoutMs() - 100 != (c.retries() - 3) * 10) consistent.set(false);
+                    }
+                });
+            }
+        }
+        System.out.println("final config: " + ref.get());
+        System.out.println("consistent snapshots: " + consistent.get());
+    }
+}
+@@hint
+`updateAndGet` retries the update function until its compare-and-set succeeds, so no update is lost; the function must have no side effects.
+
+### 19
+title: Parallel web fetcher (simulated)
+level: challenge
+@@task
+Fetch 8 "URLs" concurrently with virtual threads, each fetch taking a simulated latency and some failing. Collect results into a sorted report; failures must not stop the others. Total wall time must be close to the slowest single fetch, not the sum (print whether it is under 1 second):
+
+```text
+/a 200 (120 ms)
+/b 200 (80 ms)
+/c 500 error: upstream failure
+/d 200 (150 ms)
+/e 200 (60 ms)
+/f 500 error: upstream failure
+/g 200 (90 ms)
+/h 200 (110 ms)
+ok 6, failed 2, sum of latencies 610 ms, finished in under 1 s: true
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+record Fetch(String url, int status, String detail, int latency) {}
+
+public class Main {
+    static final Map<String, Integer> LATENCY = Map.of("/a", 120, "/b", 80, "/c", 100, "/d", 150, "/e", 60, "/f", 70, "/g", 90, "/h", 110);
+
+    static Fetch fetch(String url) throws InterruptedException {
+        int ms = LATENCY.get(url);
+        Thread.sleep(ms);
+        if (url.equals("/c") || url.equals("/f")) throw new IllegalStateException("upstream failure");
+        return new Fetch(url, 200, "(" + ms + " ms)", ms);
+    }
+
+    public static void main(String[] args) throws Exception {
+        List<String> urls = new ArrayList<>(new TreeSet<>(LATENCY.keySet()));
+        long start = System.nanoTime();
+        List<Fetch> results = new ArrayList<>();
+        // TODO: virtual-thread executor; submit one task per URL; collect each future, mapping failures to status 500
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+        int ok = 0, failed = 0, sum = 0;
+        for (Fetch f : results) {
+            System.out.println(f.url() + " " + f.status() + " " + f.detail());
+            if (f.status() == 200) { ok++; sum += f.latency(); } else failed++;
+        }
+        System.out.println("ok " + ok + ", failed " + failed + ", sum of latencies " + sum + " ms, finished in under 1 s: " + (elapsedMs < 1000));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+record Fetch(String url, int status, String detail, int latency) {}
+
+public class Main {
+    static final Map<String, Integer> LATENCY = Map.of("/a", 120, "/b", 80, "/c", 100, "/d", 150, "/e", 60, "/f", 70, "/g", 90, "/h", 110);
+
+    static Fetch fetch(String url) throws InterruptedException {
+        int ms = LATENCY.get(url);
+        Thread.sleep(ms);
+        if (url.equals("/c") || url.equals("/f")) throw new IllegalStateException("upstream failure");
+        return new Fetch(url, 200, "(" + ms + " ms)", ms);
+    }
+
+    public static void main(String[] args) throws Exception {
+        List<String> urls = new ArrayList<>(new TreeSet<>(LATENCY.keySet()));
+        long start = System.nanoTime();
+        List<Fetch> results = new ArrayList<>();
+        try (var exec = Executors.newVirtualThreadPerTaskExecutor()) {
+            Map<String, Future<Fetch>> futures = new LinkedHashMap<>();
+            for (String url : urls) futures.put(url, exec.submit(() -> fetch(url)));
+            for (var e : futures.entrySet()) {
+                try {
+                    results.add(e.getValue().get());
+                } catch (ExecutionException ex) {
+                    results.add(new Fetch(e.getKey(), 500, "error: " + ex.getCause().getMessage(), 0));
+                }
+            }
+        }
+        long elapsedMs = (System.nanoTime() - start) / 1_000_000;
+        int ok = 0, failed = 0, sum = 0;
+        for (Fetch f : results) {
+            System.out.println(f.url() + " " + f.status() + " " + f.detail());
+            if (f.status() == 200) { ok++; sum += f.latency(); } else failed++;
+        }
+        System.out.println("ok " + ok + ", failed " + failed + ", sum of latencies " + sum + " ms, finished in under 1 s: " + (elapsedMs < 1000));
+    }
+}
+@@hint
+`future.get()` wraps the task's exception in an `ExecutionException`; its `getCause()` is the original. Keep futures in URL order so the report is deterministic.
+
+### 20
+title: Fan-out with a timeout
+level: challenge
+@@task
+Ask three quote services for a price in parallel and take the **cheapest answer that arrives within 300 ms**. A slow service (2 s) must be ignored, and one that fails must be skipped. Use `CompletableFuture.completeOnTimeout` to turn a late answer into "no answer":
+
+```text
+fast-shop: 19.90
+cheap-shop: 17.50
+slow-shop: no answer within 300 ms
+broken-shop: failed (out of stock)
+best price: 17.50 from cheap-shop
+```
+@@starter
+import java.util.*;
+import java.util.concurrent.*;
+
+record Quote(String shop, double price) {}
+
+public class Main {
+    static Quote ask(String shop, long delayMs, double price) {
+        try { Thread.sleep(delayMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        if (shop.equals("broken-shop")) throw new IllegalStateException("out of stock");
+        return new Quote(shop, price);
+    }
+
+    public static void main(String[] args) {
+        ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor();
+        Map<String, CompletableFuture<Optional<Quote>>> calls = new LinkedHashMap<>();
+        Object[][] shops = {{"fast-shop", 50L, 19.90}, {"cheap-shop", 120L, 17.50}, {"slow-shop", 2000L, 9.99}, {"broken-shop", 30L, 5.00}};
+        for (Object[] s : shops) {
+            String name = (String) s[0];
+            calls.put(name, CompletableFuture.supplyAsync(() -> Optional.of(ask(name, (Long) s[1], (Double) s[2])), exec));
+            // TODO: .completeOnTimeout(Optional.empty(), 300, MILLISECONDS) and .exceptionally(...) for failures
+        }
+        // TODO: print one line per shop, then the best price among present quotes
+        exec.shutdownNow();
+    }
+}
+@@solution
+import java.util.*;
+import java.util.concurrent.*;
+
+record Quote(String shop, double price) {}
+
+public class Main {
+    static Quote ask(String shop, long delayMs, double price) {
+        try { Thread.sleep(delayMs); } catch (InterruptedException e) { Thread.currentThread().interrupt(); }
+        if (shop.equals("broken-shop")) throw new IllegalStateException("out of stock");
+        return new Quote(shop, price);
+    }
+
+    public static void main(String[] args) {
+        ExecutorService exec = Executors.newVirtualThreadPerTaskExecutor();
+        Map<String, CompletableFuture<Optional<Quote>>> calls = new LinkedHashMap<>();
+        Map<String, String> failures = new ConcurrentHashMap<>();
+        Object[][] shops = {{"fast-shop", 50L, 19.90}, {"cheap-shop", 120L, 17.50}, {"slow-shop", 2000L, 9.99}, {"broken-shop", 30L, 5.00}};
+        for (Object[] s : shops) {
+            String name = (String) s[0];
+            calls.put(name, CompletableFuture.supplyAsync(() -> Optional.of(ask(name, (Long) s[1], (Double) s[2])), exec)
+                    .exceptionally(ex -> {
+                        failures.put(name, ex.getCause() != null ? ex.getCause().getMessage() : ex.getMessage());
+                        return Optional.empty();
+                    })
+                    .completeOnTimeout(Optional.empty(), 300, TimeUnit.MILLISECONDS));
+        }
+        Quote best = null;
+        for (var e : calls.entrySet()) {
+            Optional<Quote> q = e.getValue().join();
+            if (q.isPresent()) {
+                System.out.printf("%s: %.2f%n", e.getKey(), q.get().price());
+                if (best == null || q.get().price() < best.price()) best = q.get();
+            } else if (failures.containsKey(e.getKey())) {
+                System.out.println(e.getKey() + ": failed (" + failures.get(e.getKey()) + ")");
+            } else {
+                System.out.println(e.getKey() + ": no answer within 300 ms");
+            }
+        }
+        System.out.printf("best price: %.2f from %s%n", best.price(), best.shop());
+        exec.shutdownNow();
+    }
+}
+@@hint
+Order matters: put `exceptionally` before `completeOnTimeout` so a fast failure is recorded as a failure, not as a timeout. `shutdownNow()` interrupts the slow call that nobody is waiting for any more.

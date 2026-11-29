@@ -1,0 +1,1588 @@
+### 01
+title: Your own assertEquals
+level: beginner
+@@task
+Testing frameworks are built on assertion methods that throw `AssertionError` when expectations fail. Write `assertEquals` and use it in three tests of `Math.max`, counting passes:
+
+```text
+PASS max of positives
+PASS max with negatives
+PASS max of equal values
+3/3 tests passed
+```
+@@starter
+import java.util.Objects;
+
+public class Main {
+    static void assertEquals(Object expected, Object actual) {
+        // TODO: throw new AssertionError("expected <" + expected + "> but was <" + actual + ">") when not equal
+    }
+
+    static int passed = 0, total = 0;
+
+    static void test(String name, Runnable body) {
+        total++;
+        try {
+            body.run();
+            passed++;
+            System.out.println("PASS " + name);
+        } catch (AssertionError e) {
+            System.out.println("FAIL " + name + ": " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        test("max of positives", () -> assertEquals(7, Math.max(3, 7)));
+        // TODO: "max with negatives" (-1 vs -5) and "max of equal values" (4, 4)
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.Objects;
+
+public class Main {
+    static void assertEquals(Object expected, Object actual) {
+        if (!Objects.equals(expected, actual)) {
+            throw new AssertionError("expected <" + expected + "> but was <" + actual + ">");
+        }
+    }
+
+    static int passed = 0, total = 0;
+
+    static void test(String name, Runnable body) {
+        total++;
+        try {
+            body.run();
+            passed++;
+            System.out.println("PASS " + name);
+        } catch (AssertionError e) {
+            System.out.println("FAIL " + name + ": " + e.getMessage());
+        }
+    }
+
+    public static void main(String[] args) {
+        test("max of positives", () -> assertEquals(7, Math.max(3, 7)));
+        test("max with negatives", () -> assertEquals(-1, Math.max(-1, -5)));
+        test("max of equal values", () -> assertEquals(4, Math.max(4, 4)));
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+`Objects.equals` handles `null` safely. JUnit's `assertEquals(expected, actual)` takes the expected value **first**; mixing them up produces confusing failure messages.
+
+### 02
+title: Arrange, act, assert
+level: beginner
+@@task
+Structure each test in three parts: **arrange** the objects, **act** once, **assert** the outcome. Write three tests for `ShoppingCart`:
+
+```text
+PASS empty cart has zero total
+PASS adding items sums their prices
+PASS removing an item reduces the total
+3/3 tests passed
+```
+@@starter
+import java.util.*;
+
+class ShoppingCart {
+    private final Map<String, Integer> items = new LinkedHashMap<>();
+    void add(String sku, int cents) { items.merge(sku, cents, Integer::sum); }
+    void remove(String sku) { items.remove(sku); }
+    int total() { return items.values().stream().mapToInt(Integer::intValue).sum(); }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) {
+        total++;
+        if (ok) passed++;
+        System.out.println((ok ? "PASS " : "FAIL ") + name);
+    }
+
+    public static void main(String[] args) {
+        // TODO: three tests using check(name, condition), each with its own new ShoppingCart
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.*;
+
+class ShoppingCart {
+    private final Map<String, Integer> items = new LinkedHashMap<>();
+    void add(String sku, int cents) { items.merge(sku, cents, Integer::sum); }
+    void remove(String sku) { items.remove(sku); }
+    int total() { return items.values().stream().mapToInt(Integer::intValue).sum(); }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) {
+        total++;
+        if (ok) passed++;
+        System.out.println((ok ? "PASS " : "FAIL ") + name);
+    }
+
+    public static void main(String[] args) {
+        // arrange + act + assert
+        ShoppingCart empty = new ShoppingCart();
+        check("empty cart has zero total", empty.total() == 0);
+
+        ShoppingCart cart = new ShoppingCart();
+        cart.add("PEN", 120);
+        cart.add("PAD", 450);
+        check("adding items sums their prices", cart.total() == 570);
+
+        ShoppingCart cart2 = new ShoppingCart();
+        cart2.add("PEN", 120);
+        cart2.add("PAD", 450);
+        cart2.remove("PEN");
+        check("removing an item reduces the total", cart2.total() == 450);
+
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Use a fresh object per test so tests cannot affect each other. Name tests after the behaviour they check, not after the method.
+
+### 03
+title: assertThrows
+level: beginner
+@@task
+Write `assertThrows(type, code)` that runs code expecting a specific exception and returns it so the message can be checked too. Test `Integer.parseInt` and a withdrawal rule:
+
+```text
+PASS parseInt rejects letters
+PASS withdraw rejects overdraft with a clear message
+PASS assertThrows fails when nothing is thrown
+3/3 tests passed
+```
+@@starter
+public class Main {
+    interface ThrowingRunnable { void run() throws Throwable; }
+
+    static <T extends Throwable> T assertThrows(Class<T> type, ThrowingRunnable code) {
+        // TODO: run; if it throws an instance of type, return it cast; if it throws something else or nothing, throw AssertionError
+        return null;
+    }
+
+    static void withdraw(long balance, long amount) {
+        if (amount > balance) throw new IllegalStateException("insufficient funds: balance " + balance + ", requested " + amount);
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        boolean ok1;
+        try { ok1 = assertThrows(NumberFormatException.class, () -> Integer.parseInt("abc")) != null; } catch (AssertionError e) { ok1 = false; }
+        check("parseInt rejects letters", ok1);
+        boolean ok2;
+        try {
+            IllegalStateException e = assertThrows(IllegalStateException.class, () -> withdraw(100, 500));
+            ok2 = e.getMessage().contains("requested 500");
+        } catch (AssertionError | NullPointerException e) { ok2 = false; }
+        check("withdraw rejects overdraft with a clear message", ok2);
+        boolean ok3;
+        try { assertThrows(RuntimeException.class, () -> {}); ok3 = false; } catch (AssertionError e) { ok3 = true; }
+        check("assertThrows fails when nothing is thrown", ok3);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+public class Main {
+    interface ThrowingRunnable { void run() throws Throwable; }
+
+    static <T extends Throwable> T assertThrows(Class<T> type, ThrowingRunnable code) {
+        try {
+            code.run();
+        } catch (Throwable t) {
+            if (type.isInstance(t)) return type.cast(t);
+            throw new AssertionError("expected " + type.getSimpleName() + " but got " + t.getClass().getSimpleName(), t);
+        }
+        throw new AssertionError("expected " + type.getSimpleName() + " but nothing was thrown");
+    }
+
+    static void withdraw(long balance, long amount) {
+        if (amount > balance) throw new IllegalStateException("insufficient funds: balance " + balance + ", requested " + amount);
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        boolean ok1;
+        try { ok1 = assertThrows(NumberFormatException.class, () -> Integer.parseInt("abc")) != null; } catch (AssertionError e) { ok1 = false; }
+        check("parseInt rejects letters", ok1);
+        boolean ok2;
+        try {
+            IllegalStateException e = assertThrows(IllegalStateException.class, () -> withdraw(100, 500));
+            ok2 = e.getMessage().contains("requested 500");
+        } catch (AssertionError | NullPointerException e) { ok2 = false; }
+        check("withdraw rejects overdraft with a clear message", ok2);
+        boolean ok3;
+        try { assertThrows(RuntimeException.class, () -> {}); ok3 = false; } catch (AssertionError e) { ok3 = true; }
+        check("assertThrows fails when nothing is thrown", ok3);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+`type.isInstance(t)` checks the exception's class including subclasses. Returning the exception lets tests make further assertions on its message, just like JUnit 5+'s `assertThrows`.
+
+### 04
+title: Table-driven tests
+level: beginner
+@@task
+Test many inputs with one loop over a table of cases (JUnit calls these **parameterized tests**). The `isLeapYear` implementation has a bug; your table must reveal it, then fix the implementation:
+
+```text
+PASS 1900 -> false
+PASS 2000 -> true
+PASS 2023 -> false
+PASS 2024 -> true
+PASS 2100 -> false
+5/5 cases passed
+```
+@@starter
+public class Main {
+    static boolean isLeapYear(int y) {
+        return y % 4 == 0; // BUG: century rule missing
+    }
+
+    public static void main(String[] args) {
+        Object[][] cases = { {1900, false}, {2000, true}, {2023, false}, {2024, true}, {2100, false} };
+        int passed = 0;
+        for (Object[] c : cases) {
+            int year = (Integer) c[0];
+            boolean expected = (Boolean) c[1];
+            boolean ok = isLeapYear(year) == expected;
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + year + " -> " + expected);
+        }
+        System.out.println(passed + "/" + cases.length + " cases passed");
+    }
+}
+@@solution
+public class Main {
+    static boolean isLeapYear(int y) {
+        return (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    }
+
+    public static void main(String[] args) {
+        Object[][] cases = { {1900, false}, {2000, true}, {2023, false}, {2024, true}, {2100, false} };
+        int passed = 0;
+        for (Object[] c : cases) {
+            int year = (Integer) c[0];
+            boolean expected = (Boolean) c[1];
+            boolean ok = isLeapYear(year) == expected;
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + year + " -> " + expected);
+        }
+        System.out.println(passed + "/" + cases.length + " cases passed");
+    }
+}
+@@hint
+Run the starter first: two cases fail, which is the test doing its job. Then fix `isLeapYear` until all pass.
+
+### 05
+title: Boundary value analysis
+level: intermediate
+@@task
+Bugs cluster at boundaries. A shipping fee is free for orders of 50.00 or more, 4.90 below that, and orders must be positive. Write boundary cases (just below, at, just above each boundary) and fix the off-by-one bug they reveal:
+
+```text
+PASS 0.01 -> 4.90
+PASS 49.99 -> 4.90
+PASS 50.00 -> 0.00
+PASS 50.01 -> 0.00
+PASS 0.00 -> rejected
+PASS -1.00 -> rejected
+6/6 cases passed
+```
+@@starter
+import java.math.BigDecimal;
+
+public class Main {
+    static BigDecimal fee(BigDecimal order) {
+        if (order.signum() < 0) throw new IllegalArgumentException("order must be positive"); // BUG? zero
+        return order.compareTo(new BigDecimal("50.00")) > 0 ? new BigDecimal("0.00") : new BigDecimal("4.90"); // BUG? boundary
+    }
+
+    public static void main(String[] args) {
+        String[][] cases = { {"0.01", "4.90"}, {"49.99", "4.90"}, {"50.00", "0.00"}, {"50.01", "0.00"}, {"0.00", "rejected"}, {"-1.00", "rejected"} };
+        int passed = 0;
+        for (String[] c : cases) {
+            String actual;
+            try { actual = fee(new BigDecimal(c[0])).toPlainString(); } catch (IllegalArgumentException e) { actual = "rejected"; }
+            boolean ok = actual.equals(c[1]);
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + c[0] + " -> " + c[1] + (ok ? "" : " (got " + actual + ")"));
+        }
+        System.out.println(passed + "/" + cases.length + " cases passed");
+    }
+}
+@@solution
+import java.math.BigDecimal;
+
+public class Main {
+    static BigDecimal fee(BigDecimal order) {
+        if (order.signum() <= 0) throw new IllegalArgumentException("order must be positive");
+        return order.compareTo(new BigDecimal("50.00")) >= 0 ? new BigDecimal("0.00") : new BigDecimal("4.90");
+    }
+
+    public static void main(String[] args) {
+        String[][] cases = { {"0.01", "4.90"}, {"49.99", "4.90"}, {"50.00", "0.00"}, {"50.01", "0.00"}, {"0.00", "rejected"}, {"-1.00", "rejected"} };
+        int passed = 0;
+        for (String[] c : cases) {
+            String actual;
+            try { actual = fee(new BigDecimal(c[0])).toPlainString(); } catch (IllegalArgumentException e) { actual = "rejected"; }
+            boolean ok = actual.equals(c[1]);
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + c[0] + " -> " + c[1] + (ok ? "" : " (got " + actual + ")"));
+        }
+        System.out.println(passed + "/" + cases.length + " cases passed");
+    }
+}
+@@hint
+"50.00 or more" means `>= 0` in `compareTo`, and "positive" excludes zero, so `signum() <= 0` must be rejected.
+
+### 06
+title: Test-drive a string calculator
+level: intermediate
+@@task
+A classic TDD kata. Implement `add(String)` step by step so each test passes: empty string is 0; numbers separated by commas or newlines are summed; negatives are rejected listing all of them; numbers above 1000 are ignored:
+
+```text
+PASS empty -> 0
+PASS single number
+PASS two numbers
+PASS many numbers with newlines
+PASS ignores numbers above 1000
+PASS negatives rejected: negatives not allowed: -2, -7
+6/6 tests passed
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static int add(String numbers) {
+        return 0; // TODO: grow this one test at a time
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        check("empty -> 0", add("") == 0);
+        check("single number", add("7") == 7);
+        check("two numbers", add("1,2") == 3);
+        check("many numbers with newlines", add("1\n2,3\n4") == 10);
+        check("ignores numbers above 1000", add("2,1001,1000") == 1002);
+        String msg;
+        try { add("1,-2,3,-7"); msg = "no exception"; } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+        check("negatives rejected: " + msg, msg.equals("negatives not allowed: -2, -7"));
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static int add(String numbers) {
+        if (numbers.isEmpty()) return 0;
+        List<Integer> negatives = new ArrayList<>();
+        int sum = 0;
+        for (String part : numbers.split("[,\n]")) {
+            int n = Integer.parseInt(part.trim());
+            if (n < 0) negatives.add(n);
+            else if (n <= 1000) sum += n;
+        }
+        if (!negatives.isEmpty()) {
+            StringJoiner j = new StringJoiner(", ");
+            negatives.forEach(n -> j.add(String.valueOf(n)));
+            throw new IllegalArgumentException("negatives not allowed: " + j);
+        }
+        return sum;
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        check("empty -> 0", add("") == 0);
+        check("single number", add("7") == 7);
+        check("two numbers", add("1,2") == 3);
+        check("many numbers with newlines", add("1\n2,3\n4") == 10);
+        check("ignores numbers above 1000", add("2,1001,1000") == 1002);
+        String msg;
+        try { add("1,-2,3,-7"); msg = "no exception"; } catch (IllegalArgumentException e) { msg = e.getMessage(); }
+        check("negatives rejected: " + msg, msg.equals("negatives not allowed: -2, -7"));
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+TDD rhythm: **red** (a failing test), **green** (the simplest code that passes), **refactor** (clean up with all tests green). Make one more test pass with each change.
+
+### 07
+title: Roman numerals kata
+level: intermediate
+@@task
+Test-drive `toRoman(int)` for 1–3999. The tests are given; make them pass with a table of values and symbols (including subtractive pairs like `CM` and `IV`):
+
+```text
+PASS 1 -> I
+PASS 4 -> IV
+PASS 9 -> IX
+PASS 14 -> XIV
+PASS 40 -> XL
+PASS 90 -> XC
+PASS 400 -> CD
+PASS 1994 -> MCMXCIV
+PASS 2026 -> MMXXVI
+PASS 3999 -> MMMCMXCIX
+10/10 passed
+```
+@@starter
+public class Main {
+    static String toRoman(int n) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        Object[][] cases = {{1, "I"}, {4, "IV"}, {9, "IX"}, {14, "XIV"}, {40, "XL"}, {90, "XC"}, {400, "CD"},
+                {1994, "MCMXCIV"}, {2026, "MMXXVI"}, {3999, "MMMCMXCIX"}};
+        int passed = 0;
+        for (Object[] c : cases) {
+            boolean ok = toRoman((Integer) c[0]).equals(c[1]);
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + c[0] + " -> " + c[1]);
+        }
+        System.out.println(passed + "/" + cases.length + " passed");
+    }
+}
+@@solution
+public class Main {
+    static final int[] VALUES = {1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1};
+    static final String[] SYMBOLS = {"M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"};
+
+    static String toRoman(int n) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < VALUES.length; i++) {
+            while (n >= VALUES[i]) {
+                sb.append(SYMBOLS[i]);
+                n -= VALUES[i];
+            }
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        Object[][] cases = {{1, "I"}, {4, "IV"}, {9, "IX"}, {14, "XIV"}, {40, "XL"}, {90, "XC"}, {400, "CD"},
+                {1994, "MCMXCIV"}, {2026, "MMXXVI"}, {3999, "MMMCMXCIX"}};
+        int passed = 0;
+        for (Object[] c : cases) {
+            boolean ok = toRoman((Integer) c[0]).equals(c[1]);
+            if (ok) passed++;
+            System.out.println((ok ? "PASS " : "FAIL ") + c[0] + " -> " + c[1]);
+        }
+        System.out.println(passed + "/" + cases.length + " passed");
+    }
+}
+@@hint
+Treat subtractive pairs as ordinary symbols in a descending table; then a greedy loop is enough.
+
+### 08
+title: Stubs: control the inputs
+level: intermediate
+@@task
+`PriceService` depends on an `ExchangeRates` interface. In tests, replace the real (network) implementation with a **stub** that returns fixed rates, so the test is fast and deterministic:
+
+```text
+PASS 100 EUR in USD is 108.00
+PASS 100 EUR in EUR is 100.00
+PASS unknown currency is rejected
+3/3 tests passed
+```
+@@starter
+import java.math.*;
+import java.util.*;
+
+interface ExchangeRates { Optional<BigDecimal> perEur(String currency); }
+
+class PriceService {
+    private final ExchangeRates rates;
+    PriceService(ExchangeRates rates) { this.rates = rates; }
+    BigDecimal convert(BigDecimal eur, String currency) {
+        BigDecimal r = rates.perEur(currency).orElseThrow(() -> new IllegalArgumentException("unknown currency " + currency));
+        return eur.multiply(r).setScale(2, RoundingMode.HALF_UP);
+    }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        ExchangeRates stub = null; // TODO: currency -> Optional.ofNullable(Map.of("EUR", 1, "USD", 1.08).get(currency))
+        PriceService service = new PriceService(stub);
+        // TODO: three checks
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.math.*;
+import java.util.*;
+
+interface ExchangeRates { Optional<BigDecimal> perEur(String currency); }
+
+class PriceService {
+    private final ExchangeRates rates;
+    PriceService(ExchangeRates rates) { this.rates = rates; }
+    BigDecimal convert(BigDecimal eur, String currency) {
+        BigDecimal r = rates.perEur(currency).orElseThrow(() -> new IllegalArgumentException("unknown currency " + currency));
+        return eur.multiply(r).setScale(2, RoundingMode.HALF_UP);
+    }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        Map<String, BigDecimal> fixed = Map.of("EUR", BigDecimal.ONE, "USD", new BigDecimal("1.08"));
+        ExchangeRates stub = currency -> Optional.ofNullable(fixed.get(currency));
+        PriceService service = new PriceService(stub);
+        check("100 EUR in USD is 108.00", service.convert(new BigDecimal("100"), "USD").toPlainString().equals("108.00"));
+        check("100 EUR in EUR is 100.00", service.convert(new BigDecimal("100"), "EUR").toPlainString().equals("100.00"));
+        boolean rejected;
+        try { service.convert(BigDecimal.TEN, "XYZ"); rejected = false; } catch (IllegalArgumentException e) { rejected = true; }
+        check("unknown currency is rejected", rejected);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Because `ExchangeRates` has a single method, a lambda is a complete stub. Constructor injection (passing dependencies in) is what makes this possible.
+
+### 09
+title: Spies and mocks: verify interactions
+level: intermediate
+@@task
+Sometimes the outcome is a **call** to a collaborator (an email sent). Write a hand-rolled **spy** that records calls, then verify: a welcome email is sent once on registration, and none when the email is invalid:
+
+```text
+PASS registering sends exactly one welcome email
+PASS the email goes to the new user
+PASS invalid email sends nothing
+3/3 tests passed
+```
+@@starter
+import java.util.*;
+
+interface Mailer { void send(String to, String subject); }
+
+class Registration {
+    private final Mailer mailer;
+    Registration(Mailer mailer) { this.mailer = mailer; }
+    boolean register(String email) {
+        if (!email.contains("@")) return false;
+        mailer.send(email, "Welcome!");
+        return true;
+    }
+}
+
+class SpyMailer implements Mailer {
+    final List<String> calls = new ArrayList<>();
+    public void send(String to, String subject) { /* TODO: record "to|subject" */ }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        SpyMailer spy = new SpyMailer();
+        new Registration(spy).register("ada@example.com");
+        check("registering sends exactly one welcome email", spy.calls.size() == 1);
+        check("the email goes to the new user", !spy.calls.isEmpty() && spy.calls.get(0).equals("ada@example.com|Welcome!"));
+        SpyMailer spy2 = new SpyMailer();
+        new Registration(spy2).register("not-an-email");
+        check("invalid email sends nothing", spy2.calls.isEmpty());
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.*;
+
+interface Mailer { void send(String to, String subject); }
+
+class Registration {
+    private final Mailer mailer;
+    Registration(Mailer mailer) { this.mailer = mailer; }
+    boolean register(String email) {
+        if (!email.contains("@")) return false;
+        mailer.send(email, "Welcome!");
+        return true;
+    }
+}
+
+class SpyMailer implements Mailer {
+    final List<String> calls = new ArrayList<>();
+    public void send(String to, String subject) { calls.add(to + "|" + subject); }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        SpyMailer spy = new SpyMailer();
+        new Registration(spy).register("ada@example.com");
+        check("registering sends exactly one welcome email", spy.calls.size() == 1);
+        check("the email goes to the new user", !spy.calls.isEmpty() && spy.calls.get(0).equals("ada@example.com|Welcome!"));
+        SpyMailer spy2 = new SpyMailer();
+        new Registration(spy2).register("not-an-email");
+        check("invalid email sends nothing", spy2.calls.isEmpty());
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Mockito automates this: `Mailer mailer = mock(Mailer.class); ...; verify(mailer, times(1)).send("ada@example.com", "Welcome!");`.
+
+### 10
+title: Fakes: a working in-memory implementation
+level: intermediate
+@@task
+A **fake** is a lightweight but working implementation, such as an in-memory repository instead of a database. Write `FakeUserRepository` and test `UserService` with it:
+
+```text
+PASS new user gets id 1
+PASS duplicate email is rejected
+PASS findByEmail returns the saved user
+3/3 tests passed
+```
+@@starter
+import java.util.*;
+
+record User(long id, String email) {}
+
+interface UserRepository {
+    User save(String email);
+    Optional<User> findByEmail(String email);
+}
+
+class UserService {
+    private final UserRepository repo;
+    UserService(UserRepository repo) { this.repo = repo; }
+    User register(String email) {
+        if (repo.findByEmail(email).isPresent()) throw new IllegalStateException("email taken");
+        return repo.save(email);
+    }
+}
+
+class FakeUserRepository implements UserRepository {
+    // TODO: Map<String, User> plus an id counter
+    public User save(String email) { return null; }
+    public Optional<User> findByEmail(String email) { return Optional.empty(); }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        FakeUserRepository repo = new FakeUserRepository();
+        UserService service = new UserService(repo);
+        User u = service.register("ada@example.com");
+        check("new user gets id 1", u != null && u.id() == 1);
+        boolean rejected;
+        try { service.register("ada@example.com"); rejected = false; } catch (IllegalStateException e) { rejected = true; }
+        check("duplicate email is rejected", rejected);
+        check("findByEmail returns the saved user", repo.findByEmail("ada@example.com").equals(Optional.ofNullable(u)) && u != null);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.*;
+
+record User(long id, String email) {}
+
+interface UserRepository {
+    User save(String email);
+    Optional<User> findByEmail(String email);
+}
+
+class UserService {
+    private final UserRepository repo;
+    UserService(UserRepository repo) { this.repo = repo; }
+    User register(String email) {
+        if (repo.findByEmail(email).isPresent()) throw new IllegalStateException("email taken");
+        return repo.save(email);
+    }
+}
+
+class FakeUserRepository implements UserRepository {
+    private final Map<String, User> byEmail = new HashMap<>();
+    private long nextId = 1;
+    public User save(String email) {
+        User u = new User(nextId++, email);
+        byEmail.put(email, u);
+        return u;
+    }
+    public Optional<User> findByEmail(String email) { return Optional.ofNullable(byEmail.get(email)); }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        FakeUserRepository repo = new FakeUserRepository();
+        UserService service = new UserService(repo);
+        User u = service.register("ada@example.com");
+        check("new user gets id 1", u != null && u.id() == 1);
+        boolean rejected;
+        try { service.register("ada@example.com"); rejected = false; } catch (IllegalStateException e) { rejected = true; }
+        check("duplicate email is rejected", rejected);
+        check("findByEmail returns the saved user", repo.findByEmail("ada@example.com").equals(Optional.ofNullable(u)) && u != null);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Fakes let you test behaviour ("register then find") rather than individual calls, which makes tests less brittle than heavy mocking.
+
+### 11
+title: Controlling time in tests
+level: intermediate
+@@task
+Code that calls `LocalDate.now()` cannot be tested reliably. Inject a `java.time.Clock` and use `Clock.fixed` in tests:
+
+```text
+PASS trial active on day 1
+PASS trial active on its last day
+PASS trial expired after 14 days
+3/3 tests passed
+```
+@@starter
+import java.time.*;
+
+class Trial {
+    private final LocalDate start;
+    private final Clock clock;
+    Trial(LocalDate start, Clock clock) { this.start = start; this.clock = clock; }
+    boolean isActive() {
+        LocalDate today = LocalDate.now(); // TODO: LocalDate.now(clock)
+        return !today.isAfter(start.plusDays(13));
+    }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    static Clock on(String date) { return Clock.fixed(Instant.parse(date + "T12:00:00Z"), ZoneOffset.UTC); }
+
+    public static void main(String[] args) {
+        LocalDate start = LocalDate.of(2026, 11, 1);
+        check("trial active on day 1", new Trial(start, on("2026-11-01")).isActive());
+        check("trial active on its last day", new Trial(start, on("2026-11-14")).isActive());
+        check("trial expired after 14 days", !new Trial(start, on("2026-11-15")).isActive());
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.time.*;
+
+class Trial {
+    private final LocalDate start;
+    private final Clock clock;
+    Trial(LocalDate start, Clock clock) { this.start = start; this.clock = clock; }
+    boolean isActive() {
+        LocalDate today = LocalDate.now(clock);
+        return !today.isAfter(start.plusDays(13));
+    }
+}
+
+public class Main {
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    static Clock on(String date) { return Clock.fixed(Instant.parse(date + "T12:00:00Z"), ZoneOffset.UTC); }
+
+    public static void main(String[] args) {
+        LocalDate start = LocalDate.of(2026, 11, 1);
+        check("trial active on day 1", new Trial(start, on("2026-11-01")).isActive());
+        check("trial active on its last day", new Trial(start, on("2026-11-14")).isActive());
+        check("trial expired after 14 days", !new Trial(start, on("2026-11-15")).isActive());
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Every `java.time` `now()` method has an overload taking a `Clock`. In production pass `Clock.systemDefaultZone()`; in Spring, declare a `Clock` bean.
+
+### 12
+title: A fluent assertion
+level: advanced
+@@task
+AssertJ's fluent style (`assertThat(list).hasSize(3).contains("a")`) gives readable tests and precise messages. Build a tiny `ListAssert` with `hasSize`, `contains` and `isSorted`, each returning `this`:
+
+```text
+PASS fluent chain on a good list
+FAIL message: expected size 4 but was 3 for [apple, banana, cherry]
+FAIL message: expected [cherry, apple] to be sorted
+```
+@@starter
+import java.util.*;
+
+class ListAssert<T extends Comparable<T>> {
+    private final List<T> actual;
+    ListAssert(List<T> actual) { this.actual = actual; }
+    static <T extends Comparable<T>> ListAssert<T> assertThat(List<T> actual) { return new ListAssert<>(actual); }
+
+    ListAssert<T> hasSize(int n) { return this; }    // TODO: "expected size n but was m for list"
+    ListAssert<T> contains(T value) { return this; } // TODO: "expected list to contain value"
+    ListAssert<T> isSorted() { return this; }        // TODO: "expected list to be sorted"
+}
+
+public class Main {
+    static void run(String name, Runnable r) {
+        try { r.run(); System.out.println("PASS " + name); }
+        catch (AssertionError e) { System.out.println("FAIL message: " + e.getMessage()); }
+    }
+
+    public static void main(String[] args) {
+        List<String> fruits = List.of("apple", "banana", "cherry");
+        run("fluent chain on a good list", () -> ListAssert.assertThat(fruits).hasSize(3).contains("banana").isSorted());
+        run("wrong size", () -> ListAssert.assertThat(fruits).hasSize(4));
+        run("unsorted", () -> ListAssert.assertThat(List.of("cherry", "apple")).isSorted());
+    }
+}
+@@solution
+import java.util.*;
+
+class ListAssert<T extends Comparable<T>> {
+    private final List<T> actual;
+    ListAssert(List<T> actual) { this.actual = actual; }
+    static <T extends Comparable<T>> ListAssert<T> assertThat(List<T> actual) { return new ListAssert<>(actual); }
+
+    ListAssert<T> hasSize(int n) {
+        if (actual.size() != n) throw new AssertionError("expected size " + n + " but was " + actual.size() + " for " + actual);
+        return this;
+    }
+
+    ListAssert<T> contains(T value) {
+        if (!actual.contains(value)) throw new AssertionError("expected " + actual + " to contain " + value);
+        return this;
+    }
+
+    ListAssert<T> isSorted() {
+        for (int i = 1; i < actual.size(); i++) {
+            if (actual.get(i - 1).compareTo(actual.get(i)) > 0) throw new AssertionError("expected " + actual + " to be sorted");
+        }
+        return this;
+    }
+}
+
+public class Main {
+    static void run(String name, Runnable r) {
+        try { r.run(); System.out.println("PASS " + name); }
+        catch (AssertionError e) { System.out.println("FAIL message: " + e.getMessage()); }
+    }
+
+    public static void main(String[] args) {
+        List<String> fruits = List.of("apple", "banana", "cherry");
+        run("fluent chain on a good list", () -> ListAssert.assertThat(fruits).hasSize(3).contains("banana").isSorted());
+        run("wrong size", () -> ListAssert.assertThat(fruits).hasSize(4));
+        run("unsorted", () -> ListAssert.assertThat(List.of("cherry", "apple")).isSorted());
+    }
+}
+@@hint
+The quality of a failure message decides how fast someone can fix a red test at 2 a.m. Include the actual value.
+
+### 13
+title: Property-based testing
+level: advanced
+@@task
+Instead of hand-picked examples, generate many random inputs (with a fixed seed so failures are reproducible) and check **properties** that must always hold. Test a hand-written `insertionSort`: the output is sorted, has the same length, and is a permutation of the input:
+
+```text
+1000 random cases (seed 42)
+PASS output is sorted
+PASS output has the same length
+PASS output is a permutation of the input
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static int[] insertionSort(int[] in) {
+        int[] a = in.clone();
+        for (int i = 1; i < a.length; i++) {
+            int x = a[i], j = i - 1;
+            while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; }
+            a[j + 1] = x;
+        }
+        return a;
+    }
+
+    public static void main(String[] args) {
+        Random rnd = new Random(42);
+        boolean sorted = false, sameLength = false, permutation = false; // TODO: start true, set false on any violation
+        for (int c = 0; c < 1000; c++) {
+            int[] input = new int[rnd.nextInt(20)];
+            for (int i = 0; i < input.length; i++) input[i] = rnd.nextInt(50) - 25;
+            int[] out = insertionSort(input);
+            // TODO: check the three properties
+        }
+        System.out.println("1000 random cases (seed 42)");
+        System.out.println((sorted ? "PASS" : "FAIL") + " output is sorted");
+        System.out.println((sameLength ? "PASS" : "FAIL") + " output has the same length");
+        System.out.println((permutation ? "PASS" : "FAIL") + " output is a permutation of the input");
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static int[] insertionSort(int[] in) {
+        int[] a = in.clone();
+        for (int i = 1; i < a.length; i++) {
+            int x = a[i], j = i - 1;
+            while (j >= 0 && a[j] > x) { a[j + 1] = a[j]; j--; }
+            a[j + 1] = x;
+        }
+        return a;
+    }
+
+    public static void main(String[] args) {
+        Random rnd = new Random(42);
+        boolean sorted = true, sameLength = true, permutation = true;
+        for (int c = 0; c < 1000; c++) {
+            int[] input = new int[rnd.nextInt(20)];
+            for (int i = 0; i < input.length; i++) input[i] = rnd.nextInt(50) - 25;
+            int[] out = insertionSort(input);
+            for (int i = 1; i < out.length; i++) if (out[i - 1] > out[i]) sorted = false;
+            if (out.length != input.length) sameLength = false;
+            int[] ref = input.clone();
+            Arrays.sort(ref);
+            if (!Arrays.equals(ref, out)) permutation = false;
+        }
+        System.out.println("1000 random cases (seed 42)");
+        System.out.println((sorted ? "PASS" : "FAIL") + " output is sorted");
+        System.out.println((sameLength ? "PASS" : "FAIL") + " output has the same length");
+        System.out.println((permutation ? "PASS" : "FAIL") + " output is a permutation of the input");
+    }
+}
+@@hint
+A trusted reference implementation (`Arrays.sort`) is a powerful oracle: if sorting both gives the same array, the output is a permutation of the input. Libraries such as jqwik bring property-based testing to JUnit.
+
+### 14
+title: Mutation testing by hand
+level: advanced
+@@task
+How good are your tests? **Mutation testing** makes small changes (mutants) to the code and checks whether the tests notice. Run your test suite against each mutant of `discount(total)`; a mutant is "killed" if at least one test fails. Add the test case needed to kill every mutant:
+
+```text
+mutant >= becomes >: killed
+mutant 10% becomes 20%: killed
+mutant threshold 100 becomes 99: killed
+mutant returns total unchanged: killed
+4/4 mutants killed
+```
+@@starter
+import java.util.*;
+import java.util.function.IntUnaryOperator;
+
+public class Main {
+    // original: orders of 100 or more get 10% off (integer cents simplified to whole euros)
+    static final IntUnaryOperator ORIGINAL = t -> t >= 100 ? t * 90 / 100 : t;
+
+    static final Map<String, IntUnaryOperator> MUTANTS = new LinkedHashMap<>();
+    static {
+        MUTANTS.put(">= becomes >", t -> t > 100 ? t * 90 / 100 : t);
+        MUTANTS.put("10% becomes 20%", t -> t >= 100 ? t * 80 / 100 : t);
+        MUTANTS.put("threshold 100 becomes 99", t -> t >= 99 ? t * 90 / 100 : t);
+        MUTANTS.put("returns total unchanged", t -> t);
+    }
+
+    // test cases: input -> expected output (for the ORIGINAL behaviour)
+    static final int[][] TESTS = { {50, 50}, {200, 180} }; // TODO: add cases on the boundaries
+
+    static boolean suitePasses(IntUnaryOperator f) {
+        for (int[] t : TESTS) if (f.applyAsInt(t[0]) != t[1]) return false;
+        return true;
+    }
+
+    public static void main(String[] args) {
+        if (!suitePasses(ORIGINAL)) { System.out.println("tests are wrong: they fail on the original"); return; }
+        int killed = 0;
+        for (var m : MUTANTS.entrySet()) {
+            boolean k = !suitePasses(m.getValue());
+            if (k) killed++;
+            System.out.println("mutant " + m.getKey() + ": " + (k ? "killed" : "SURVIVED"));
+        }
+        System.out.println(killed + "/" + MUTANTS.size() + " mutants killed");
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.IntUnaryOperator;
+
+public class Main {
+    // original: orders of 100 or more get 10% off (integer cents simplified to whole euros)
+    static final IntUnaryOperator ORIGINAL = t -> t >= 100 ? t * 90 / 100 : t;
+
+    static final Map<String, IntUnaryOperator> MUTANTS = new LinkedHashMap<>();
+    static {
+        MUTANTS.put(">= becomes >", t -> t > 100 ? t * 90 / 100 : t);
+        MUTANTS.put("10% becomes 20%", t -> t >= 100 ? t * 80 / 100 : t);
+        MUTANTS.put("threshold 100 becomes 99", t -> t >= 99 ? t * 90 / 100 : t);
+        MUTANTS.put("returns total unchanged", t -> t);
+    }
+
+    // test cases: input -> expected output (for the ORIGINAL behaviour)
+    static final int[][] TESTS = { {50, 50}, {200, 180}, {100, 90}, {99, 99} };
+
+    static boolean suitePasses(IntUnaryOperator f) {
+        for (int[] t : TESTS) if (f.applyAsInt(t[0]) != t[1]) return false;
+        return true;
+    }
+
+    public static void main(String[] args) {
+        if (!suitePasses(ORIGINAL)) { System.out.println("tests are wrong: they fail on the original"); return; }
+        int killed = 0;
+        for (var m : MUTANTS.entrySet()) {
+            boolean k = !suitePasses(m.getValue());
+            if (k) killed++;
+            System.out.println("mutant " + m.getKey() + ": " + (k ? "killed" : "SURVIVED"));
+        }
+        System.out.println(killed + "/" + MUTANTS.size() + " mutants killed");
+    }
+}
+@@hint
+The starter's tests pass 100% "coverage" of both branches, yet two mutants survive: exactly at 100 and at 99. Boundary cases kill them. The PIT tool automates this for real projects.
+@@explain
+High line coverage only proves code **ran**; mutation testing shows whether your assertions would **notice** a change in behaviour.
+
+### 15
+title: Test a bowling score
+level: challenge
+@@task
+Implement `score(int[] rolls)` for ten-pin bowling, driven by these tests: a strike scores 10 plus the next two rolls, a spare 10 plus the next roll, the tenth frame may have bonus rolls:
+
+```text
+PASS gutter game scores 0
+PASS all ones scores 20
+PASS one spare
+PASS one strike
+PASS perfect game scores 300
+PASS all spares with 5 scores 150
+6/6 tests passed
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static int score(int[] rolls) {
+        return 0; // TODO: walk 10 frames with an index into rolls
+    }
+
+    static int[] repeat(int pins, int times) { int[] a = new int[times]; Arrays.fill(a, pins); return a; }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        check("gutter game scores 0", score(repeat(0, 20)) == 0);
+        check("all ones scores 20", score(repeat(1, 20)) == 20);
+        int[] spare = new int[20]; spare[0] = 5; spare[1] = 5; spare[2] = 3;
+        check("one spare", score(spare) == 16);
+        int[] strike = new int[19]; strike[0] = 10; strike[1] = 3; strike[2] = 4;
+        check("one strike", score(strike) == 24);
+        check("perfect game scores 300", score(repeat(10, 12)) == 300);
+        check("all spares with 5 scores 150", score(repeat(5, 21)) == 150);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static int score(int[] rolls) {
+        int total = 0, i = 0;
+        for (int frame = 0; frame < 10; frame++) {
+            if (rolls[i] == 10) {
+                total += 10 + rolls[i + 1] + rolls[i + 2];
+                i += 1;
+            } else if (rolls[i] + rolls[i + 1] == 10) {
+                total += 10 + rolls[i + 2];
+                i += 2;
+            } else {
+                total += rolls[i] + rolls[i + 1];
+                i += 2;
+            }
+        }
+        return total;
+    }
+
+    static int[] repeat(int pins, int times) { int[] a = new int[times]; Arrays.fill(a, pins); return a; }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        check("gutter game scores 0", score(repeat(0, 20)) == 0);
+        check("all ones scores 20", score(repeat(1, 20)) == 20);
+        int[] spare = new int[20]; spare[0] = 5; spare[1] = 5; spare[2] = 3;
+        check("one spare", score(spare) == 16);
+        int[] strike = new int[19]; strike[0] = 10; strike[1] = 3; strike[2] = 4;
+        check("one strike", score(strike) == 24);
+        check("perfect game scores 300", score(repeat(10, 12)) == 300);
+        check("all spares with 5 scores 150", score(repeat(5, 21)) == 150);
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Loop over **frames**, not rolls. A strike consumes one roll, any other frame two. Bonus rolls in the tenth frame are never frames of their own: they are only read as bonuses.
+
+### 16
+title: Golden-master test for legacy code
+level: advanced
+refactor: yes
+@@task
+Before refactoring untested legacy code, capture its current output for many inputs (a **golden master** or approval test), then refactor and check the output is unchanged. Refactor `legacyPrice` into readable code and confirm all 300 recorded outputs still match. This is a refactoring exercise: the starter already matches because it calls the legacy code; your version must not.
+
+```text
+recorded 300 outputs from the legacy implementation
+refactored implementation matches: 300/300
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    // legacy: hard to read, but it is what customers are billed today
+    static int legacyPrice(int qty, boolean member, int day) {
+        int p = qty * 100;
+        if (qty > 10) { if (member) p = p - p / 5; else p = p - p / 10; } else { if (member) { p = p - p / 20; } }
+        if (day == 6 || day == 7) { if (p > 500) p = p - 50; }
+        return p;
+    }
+
+    static int price(int qty, boolean member, int day) {
+        return legacyPrice(qty, member, day); // TODO: rewrite clearly without calling legacyPrice
+    }
+
+    public static void main(String[] args) {
+        Map<String, Integer> golden = new LinkedHashMap<>();
+        for (int qty = 0; qty < 25; qty++) for (int m = 0; m < 2; m++) for (int day = 1; day <= 7; day += 1) {
+            if (golden.size() == 300) break;
+            golden.put(qty + "," + (m == 1) + "," + day, legacyPrice(qty, m == 1, day));
+        }
+        System.out.println("recorded " + golden.size() + " outputs from the legacy implementation");
+        int same = 0;
+        for (var e : golden.entrySet()) {
+            String[] k = e.getKey().split(",");
+            if (price(Integer.parseInt(k[0]), Boolean.parseBoolean(k[1]), Integer.parseInt(k[2])) == e.getValue()) same++;
+        }
+        System.out.println("refactored implementation matches: " + same + "/" + golden.size());
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    // legacy: hard to read, but it is what customers are billed today
+    static int legacyPrice(int qty, boolean member, int day) {
+        int p = qty * 100;
+        if (qty > 10) { if (member) p = p - p / 5; else p = p - p / 10; } else { if (member) { p = p - p / 20; } }
+        if (day == 6 || day == 7) { if (p > 500) p = p - 50; }
+        return p;
+    }
+
+    static final int UNIT_PRICE = 100, WEEKEND_DISCOUNT = 50, WEEKEND_THRESHOLD = 500;
+
+    static int price(int qty, boolean member, int day) {
+        int base = qty * UNIT_PRICE;
+        int afterVolume = base - base / volumeDiscountDivisor(qty, member);
+        boolean weekend = day == 6 || day == 7;
+        return weekend && afterVolume > WEEKEND_THRESHOLD ? afterVolume - WEEKEND_DISCOUNT : afterVolume;
+    }
+
+    /** 20% for members on bulk orders, 10% for others on bulk, 5% for members on small orders. */
+    static int volumeDiscountDivisor(int qty, boolean member) {
+        if (qty > 10) return member ? 5 : 10;
+        return member ? 20 : Integer.MAX_VALUE; // dividing by MAX_VALUE gives 0: no discount
+    }
+
+    public static void main(String[] args) {
+        Map<String, Integer> golden = new LinkedHashMap<>();
+        for (int qty = 0; qty < 25; qty++) for (int m = 0; m < 2; m++) for (int day = 1; day <= 7; day += 1) {
+            if (golden.size() == 300) break;
+            golden.put(qty + "," + (m == 1) + "," + day, legacyPrice(qty, m == 1, day));
+        }
+        System.out.println("recorded " + golden.size() + " outputs from the legacy implementation");
+        int same = 0;
+        for (var e : golden.entrySet()) {
+            String[] k = e.getKey().split(",");
+            if (price(Integer.parseInt(k[0]), Boolean.parseBoolean(k[1]), Integer.parseInt(k[2])) == e.getValue()) same++;
+        }
+        System.out.println("refactored implementation matches: " + same + "/" + golden.size());
+    }
+}
+@@hint
+Integer division matters: `p - p / 5` is not exactly `p * 0.8` for all values. Keep the same arithmetic and only improve names and structure; the golden master tells you instantly if behaviour changed.
+
+### 17
+title: Testing exceptions in a parser
+level: intermediate
+@@task
+Write tests for an order-line parser covering the happy path and every error path, checking messages. The parser has one missing validation; your tests should find it, then fix the parser:
+
+```text
+PASS parses a valid line
+PASS rejects missing fields
+PASS rejects a non-numeric quantity
+PASS rejects zero quantity
+PASS rejects a lower-case SKU
+5/5 tests passed
+```
+@@starter
+record OrderLine(String sku, int qty) {}
+
+public class Main {
+    static OrderLine parse(String line) {
+        String[] f = line.split(";");
+        if (f.length != 2) throw new IllegalArgumentException("expected sku;qty");
+        int qty;
+        try { qty = Integer.parseInt(f[1].trim()); } catch (NumberFormatException e) { throw new IllegalArgumentException("quantity is not a number"); }
+        if (qty <= 0) throw new IllegalArgumentException("quantity must be positive");
+        return new OrderLine(f[0].trim(), qty); // TODO: also reject SKUs that are not upper-case letters, digits and '-'
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    static String errorOf(String line) {
+        try { parse(line); return "no error"; } catch (IllegalArgumentException e) { return e.getMessage(); }
+    }
+
+    public static void main(String[] args) {
+        check("parses a valid line", parse("PEN-01; 3").equals(new OrderLine("PEN-01", 3)));
+        check("rejects missing fields", errorOf("PEN-01").equals("expected sku;qty"));
+        check("rejects a non-numeric quantity", errorOf("PEN-01;x").equals("quantity is not a number"));
+        check("rejects zero quantity", errorOf("PEN-01;0").equals("quantity must be positive"));
+        check("rejects a lower-case SKU", errorOf("pen-01;2").equals("invalid sku: pen-01"));
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@solution
+record OrderLine(String sku, int qty) {}
+
+public class Main {
+    static OrderLine parse(String line) {
+        String[] f = line.split(";");
+        if (f.length != 2) throw new IllegalArgumentException("expected sku;qty");
+        int qty;
+        try { qty = Integer.parseInt(f[1].trim()); } catch (NumberFormatException e) { throw new IllegalArgumentException("quantity is not a number"); }
+        if (qty <= 0) throw new IllegalArgumentException("quantity must be positive");
+        String sku = f[0].trim();
+        if (!sku.matches("[A-Z0-9-]+")) throw new IllegalArgumentException("invalid sku: " + sku);
+        return new OrderLine(sku, qty);
+    }
+
+    static int passed = 0, total = 0;
+    static void check(String name, boolean ok) { total++; if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    static String errorOf(String line) {
+        try { parse(line); return "no error"; } catch (IllegalArgumentException e) { return e.getMessage(); }
+    }
+
+    public static void main(String[] args) {
+        check("parses a valid line", parse("PEN-01; 3").equals(new OrderLine("PEN-01", 3)));
+        check("rejects missing fields", errorOf("PEN-01").equals("expected sku;qty"));
+        check("rejects a non-numeric quantity", errorOf("PEN-01;x").equals("quantity is not a number"));
+        check("rejects zero quantity", errorOf("PEN-01;0").equals("quantity must be positive"));
+        check("rejects a lower-case SKU", errorOf("pen-01;2").equals("invalid sku: pen-01"));
+        System.out.println(passed + "/" + total + " tests passed");
+    }
+}
+@@hint
+Records compare by value, so `equals(new OrderLine("PEN-01", 3))` is a complete check of the happy path.
+
+### 18
+title: Test isolation with setup
+level: intermediate
+@@task
+Shared mutable state makes tests depend on each other's order. The starter shares one `Inventory` between tests, so the result depends on run order. Give each test a fresh fixture via a `setUp()` and run them in both orders:
+
+```text
+order A-B: PASS add then count, PASS starts empty
+order B-A: PASS starts empty, PASS add then count
+```
+@@starter
+import java.util.*;
+
+class Inventory {
+    private final List<String> items = new ArrayList<>();
+    void add(String s) { items.add(s); }
+    int count() { return items.size(); }
+}
+
+public class Main {
+    static Inventory inv = new Inventory(); // shared between tests: the bug
+
+    static void setUp() { /* TODO: inv = new Inventory(); */ }
+
+    static String testAddThenCount() { setUp(); inv.add("pen"); return (inv.count() == 1 ? "PASS" : "FAIL") + " add then count"; }
+    static String testStartsEmpty() { setUp(); return (inv.count() == 0 ? "PASS" : "FAIL") + " starts empty"; }
+
+    public static void main(String[] args) {
+        String a1 = testAddThenCount(), b1 = testStartsEmpty();
+        System.out.println("order A-B: " + a1 + ", " + b1);
+        String b2 = testStartsEmpty(), a2 = testAddThenCount();
+        System.out.println("order B-A: " + b2 + ", " + a2);
+    }
+}
+@@solution
+import java.util.*;
+
+class Inventory {
+    private final List<String> items = new ArrayList<>();
+    void add(String s) { items.add(s); }
+    int count() { return items.size(); }
+}
+
+public class Main {
+    static Inventory inv = new Inventory();
+
+    static void setUp() { inv = new Inventory(); }
+
+    static String testAddThenCount() { setUp(); inv.add("pen"); return (inv.count() == 1 ? "PASS" : "FAIL") + " add then count"; }
+    static String testStartsEmpty() { setUp(); return (inv.count() == 0 ? "PASS" : "FAIL") + " starts empty"; }
+
+    public static void main(String[] args) {
+        String a1 = testAddThenCount(), b1 = testStartsEmpty();
+        System.out.println("order A-B: " + a1 + ", " + b1);
+        String b2 = testStartsEmpty(), a2 = testAddThenCount();
+        System.out.println("order B-A: " + b2 + ", " + a2);
+    }
+}
+@@hint
+JUnit creates a new instance of the test class for every test method and runs `@BeforeEach` before each one, precisely to prevent this.
+
+### 19
+title: Contract tests for an interface
+level: advanced
+@@task
+When several classes implement an interface, write the tests **once** against the interface and run them for every implementation. One `Stack` implementation is buggy; the shared contract finds it:
+
+```text
+ArrayStack: 4/4 contract tests passed
+LinkedStack: 4/4 contract tests passed
+BuggyStack: 3/4 contract tests passed (failed: pop returns last pushed)
+```
+@@starter
+import java.util.*;
+import java.util.function.Supplier;
+
+interface Stack { void push(int x); int pop(); boolean isEmpty(); int size(); }
+
+class ArrayStack implements Stack {
+    private final ArrayDeque<Integer> d = new ArrayDeque<>();
+    public void push(int x) { d.push(x); } public int pop() { return d.pop(); }
+    public boolean isEmpty() { return d.isEmpty(); } public int size() { return d.size(); }
+}
+class LinkedStack implements Stack {
+    private record Node(int v, Node next) {}
+    private Node top; private int n;
+    public void push(int x) { top = new Node(x, top); n++; }
+    public int pop() { int v = top.v(); top = top.next(); n--; return v; }
+    public boolean isEmpty() { return top == null; } public int size() { return n; }
+}
+class BuggyStack implements Stack {
+    private final List<Integer> l = new ArrayList<>();
+    public void push(int x) { l.add(x); } public int pop() { return l.remove(0); }
+    public boolean isEmpty() { return l.isEmpty(); } public int size() { return l.size(); }
+}
+
+public class Main {
+    static String runContract(String name, Supplier<Stack> factory) {
+        Map<String, java.util.function.Predicate<Stack>> tests = new LinkedHashMap<>();
+        // TODO: "new stack is empty", "push increases size", "pop returns last pushed" (push 1,2,3 -> pop 3), "pop after push restores emptiness"
+        int passed = 0;
+        List<String> failed = new ArrayList<>();
+        for (var t : tests.entrySet()) {
+            if (t.getValue().test(factory.get())) passed++; else failed.add(t.getKey());
+        }
+        return name + ": " + passed + "/" + tests.size() + " contract tests passed" + (failed.isEmpty() ? "" : " (failed: " + String.join(", ", failed) + ")");
+    }
+
+    public static void main(String[] args) {
+        System.out.println(runContract("ArrayStack", ArrayStack::new));
+        System.out.println(runContract("LinkedStack", LinkedStack::new));
+        System.out.println(runContract("BuggyStack", BuggyStack::new));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.Supplier;
+
+interface Stack { void push(int x); int pop(); boolean isEmpty(); int size(); }
+
+class ArrayStack implements Stack {
+    private final ArrayDeque<Integer> d = new ArrayDeque<>();
+    public void push(int x) { d.push(x); } public int pop() { return d.pop(); }
+    public boolean isEmpty() { return d.isEmpty(); } public int size() { return d.size(); }
+}
+class LinkedStack implements Stack {
+    private record Node(int v, Node next) {}
+    private Node top; private int n;
+    public void push(int x) { top = new Node(x, top); n++; }
+    public int pop() { int v = top.v(); top = top.next(); n--; return v; }
+    public boolean isEmpty() { return top == null; } public int size() { return n; }
+}
+class BuggyStack implements Stack {
+    private final List<Integer> l = new ArrayList<>();
+    public void push(int x) { l.add(x); } public int pop() { return l.remove(0); }
+    public boolean isEmpty() { return l.isEmpty(); } public int size() { return l.size(); }
+}
+
+public class Main {
+    static String runContract(String name, Supplier<Stack> factory) {
+        Map<String, java.util.function.Predicate<Stack>> tests = new LinkedHashMap<>();
+        tests.put("new stack is empty", s -> s.isEmpty() && s.size() == 0);
+        tests.put("push increases size", s -> { s.push(1); s.push(2); return s.size() == 2 && !s.isEmpty(); });
+        tests.put("pop returns last pushed", s -> { s.push(1); s.push(2); s.push(3); return s.pop() == 3; });
+        tests.put("pop after push restores emptiness", s -> { s.push(7); return s.pop() == 7 && s.isEmpty(); });
+        int passed = 0;
+        List<String> failed = new ArrayList<>();
+        for (var t : tests.entrySet()) {
+            if (t.getValue().test(factory.get())) passed++; else failed.add(t.getKey());
+        }
+        return name + ": " + passed + "/" + tests.size() + " contract tests passed" + (failed.isEmpty() ? "" : " (failed: " + String.join(", ", failed) + ")");
+    }
+
+    public static void main(String[] args) {
+        System.out.println(runContract("ArrayStack", ArrayStack::new));
+        System.out.println(runContract("LinkedStack", LinkedStack::new));
+        System.out.println(runContract("BuggyStack", BuggyStack::new));
+    }
+}
+@@hint
+`BuggyStack` behaves like a queue. A single-element test cannot tell stack from queue; you need at least two pushes, which is why "pop returns last pushed" pushes three values.
+
+### 20
+title: Test an order service end to end (in memory)
+level: challenge
+@@task
+Combine stubs, fakes and spies to test `OrderService.place`: it checks stock (fake inventory), charges payment (stub that can fail), saves the order (fake repo), and emails a confirmation (spy). Cover the happy path, out of stock (nothing charged), and payment failure (stock released, no email):
+
+```text
+PASS happy path saves order, charges 59.70, emails once
+PASS out of stock: no charge, no order, no email
+PASS payment failure: stock released, no order, no email
+3/3 scenarios passed
+```
+@@starter
+import java.util.*;
+
+interface Inventory { boolean reserve(String sku, int qty); void release(String sku, int qty); }
+interface Payments { boolean charge(long cents); }
+interface Orders { long save(String sku, int qty); }
+interface Mailer { void confirm(long orderId); }
+
+class OrderService {
+    private final Inventory inv; private final Payments pay; private final Orders orders; private final Mailer mail;
+    OrderService(Inventory inv, Payments pay, Orders orders, Mailer mail) { this.inv = inv; this.pay = pay; this.orders = orders; this.mail = mail; }
+
+    String place(String sku, int qty, long unitCents) {
+        if (!inv.reserve(sku, qty)) return "out of stock";
+        if (!pay.charge(unitCents * qty)) { inv.release(sku, qty); return "payment failed"; }
+        long id = orders.save(sku, qty);
+        mail.confirm(id);
+        return "order " + id;
+    }
+}
+
+class FakeInventory implements Inventory {
+    final Map<String, Integer> stock = new HashMap<>();
+    public boolean reserve(String sku, int qty) { int have = stock.getOrDefault(sku, 0); if (have < qty) return false; stock.put(sku, have - qty); return true; }
+    public void release(String sku, int qty) { stock.merge(sku, qty, Integer::sum); }
+}
+
+public class Main {
+    static int passed = 0;
+    static void check(String name, boolean ok) { if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    public static void main(String[] args) {
+        // TODO: for each scenario build fresh doubles: FakeInventory, a Payments stub (lambda) that records the charged amount,
+        //       a fake Orders (list-backed), and a spy Mailer (list of confirmed ids); then assert outcomes
+        System.out.println(passed + "/3 scenarios passed");
+    }
+}
+@@solution
+import java.util.*;
+
+interface Inventory { boolean reserve(String sku, int qty); void release(String sku, int qty); }
+interface Payments { boolean charge(long cents); }
+interface Orders { long save(String sku, int qty); }
+interface Mailer { void confirm(long orderId); }
+
+class OrderService {
+    private final Inventory inv; private final Payments pay; private final Orders orders; private final Mailer mail;
+    OrderService(Inventory inv, Payments pay, Orders orders, Mailer mail) { this.inv = inv; this.pay = pay; this.orders = orders; this.mail = mail; }
+
+    String place(String sku, int qty, long unitCents) {
+        if (!inv.reserve(sku, qty)) return "out of stock";
+        if (!pay.charge(unitCents * qty)) { inv.release(sku, qty); return "payment failed"; }
+        long id = orders.save(sku, qty);
+        mail.confirm(id);
+        return "order " + id;
+    }
+}
+
+class FakeInventory implements Inventory {
+    final Map<String, Integer> stock = new HashMap<>();
+    public boolean reserve(String sku, int qty) { int have = stock.getOrDefault(sku, 0); if (have < qty) return false; stock.put(sku, have - qty); return true; }
+    public void release(String sku, int qty) { stock.merge(sku, qty, Integer::sum); }
+}
+
+public class Main {
+    static int passed = 0;
+    static void check(String name, boolean ok) { if (ok) passed++; System.out.println((ok ? "PASS " : "FAIL ") + name); }
+
+    record World(FakeInventory inv, List<Long> charges, List<String> saved, List<Long> mailed, OrderService service) {}
+
+    static World world(int stock, boolean paymentSucceeds) {
+        FakeInventory inv = new FakeInventory();
+        inv.stock.put("PEN", stock);
+        List<Long> charges = new ArrayList<>();
+        List<String> saved = new ArrayList<>();
+        List<Long> mailed = new ArrayList<>();
+        Payments pay = cents -> { charges.add(cents); return paymentSucceeds; };
+        Orders orders = (sku, qty) -> { saved.add(sku + "x" + qty); return saved.size(); };
+        Mailer mailer = mailed::add;
+        return new World(inv, charges, saved, mailed, new OrderService(inv, pay, orders, mailer));
+    }
+
+    public static void main(String[] args) {
+        World w1 = world(10, true);
+        String r1 = w1.service().place("PEN", 3, 1990);
+        check("happy path saves order, charges 59.70, emails once",
+                r1.equals("order 1") && w1.charges().equals(List.of(5970L)) && w1.saved().size() == 1 && w1.mailed().equals(List.of(1L))
+                        && w1.inv().stock.get("PEN") == 7);
+
+        World w2 = world(2, true);
+        String r2 = w2.service().place("PEN", 3, 1990);
+        check("out of stock: no charge, no order, no email",
+                r2.equals("out of stock") && w2.charges().isEmpty() && w2.saved().isEmpty() && w2.mailed().isEmpty());
+
+        World w3 = world(10, false);
+        String r3 = w3.service().place("PEN", 3, 1990);
+        check("payment failure: stock released, no order, no email",
+                r3.equals("payment failed") && w3.inv().stock.get("PEN") == 10 && w3.saved().isEmpty() && w3.mailed().isEmpty());
+
+        System.out.println(passed + "/3 scenarios passed");
+    }
+}
+@@hint
+A small factory method (`world(...)`) builds a fresh set of test doubles per scenario. Assert on **everything** that should and should not have happened: the negative assertions catch the most bugs.

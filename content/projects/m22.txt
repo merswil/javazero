@@ -1,0 +1,169 @@
+### p01
+title: PostgreSQL with Docker Compose
+level: beginner
+@@task
+Replace the in-memory store with PostgreSQL. Spring Boot's Docker Compose support starts the database container for you when the app starts.
+@@steps
+1. Add the dependencies `data-jpa`, `postgresql`, `docker-compose` and `flyway` (Initializr ids), or regenerate the project with them.
+2. Create `compose.yaml` in the project root:
+```yaml
+services:
+  postgres:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: bookstall
+      POSTGRES_USER: bookstall
+      POSTGRES_PASSWORD: secret
+    ports:
+      - "5432"
+```
+3. Start the app; watch it run `docker compose up` and connect automatically.
+4. Check with `docker ps`.
+@@accept
+- [ ] The app starts with a `HikariPool` connected to PostgreSQL and no URL in `application.yml`
+@@hint
+Codespaces from this repository include Docker. Boot reads the container's details and creates the connection settings itself (a "service connection").
+
+### p02
+title: Schema with Flyway migrations
+level: beginner
+@@task
+Create the `book` table with a versioned migration instead of letting Hibernate generate it.
+@@steps
+1. Create `src/main/resources/db/migration/V1__create_book.sql`.
+2. Set `spring.jpa.hibernate.ddl-auto: validate` so Hibernate checks the schema matches your entities but never changes it.
+3. Restart and inspect `flyway_schema_history` with `docker exec -it <container> psql -U bookstall -c 'select * from flyway_schema_history'`.
+@@accept
+- [ ] The table exists and history shows version 1
+@@solution
+```sql
+CREATE TABLE book (
+    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    isbn       CHAR(13)      NOT NULL UNIQUE,
+    title      VARCHAR(300)  NOT NULL,
+    author     VARCHAR(200)  NOT NULL,
+    price      NUMERIC(8, 2) NOT NULL CHECK (price > 0),
+    version    BIGINT        NOT NULL DEFAULT 0,
+    created_at TIMESTAMPTZ   NOT NULL DEFAULT now()
+);
+```
+This is the migration runner you built in Module 19 exercise 10, for real.
+
+### p03
+title: Your first entity and repository
+level: beginner
+@@task
+Map `Book` as a JPA entity (a class whose instances are rows in a table) and replace the service's map with a `JpaRepository`.
+@@steps
+1. Turn `Book` into a class with `@Entity`, `@Id @GeneratedValue(strategy = GenerationType.IDENTITY)`, a protected no-args constructor, and `@Version long version`.
+2. `interface BookRepository extends JpaRepository<Book, Long> { Optional<Book> findByIsbn(String isbn); }`
+3. Keep the DTOs from Module 21; map between entity and DTO in the service.
+@@accept
+- [ ] Books survive an application restart
+- [ ] The API contract from Module 21 is unchanged
+@@solution
+```java
+@Entity
+public class Book {
+    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) private Long id;
+    private String isbn;
+    private String title;
+    private String author;
+    private BigDecimal price;
+    @Version private long version;
+
+    protected Book() {}  // for JPA
+    public Book(String isbn, String title, String author, BigDecimal price) { ... }
+    // getters; setters only where the domain allows change, e.g. changePrice(BigDecimal)
+}
+```
+
+### p04
+title: Transactions in the service layer
+level: intermediate
+@@task
+Make updates transactional, and see dirty checking in action: change a managed entity and let the transaction save it without calling `save()`.
+@@steps
+1. Annotate the service class with `@Transactional(readOnly = true)` and write methods with `@Transactional`.
+2. In `changePrice`, load the book, call `book.changePrice(...)`, and return. No `save`.
+3. Turn on SQL logging: `spring.jpa.show-sql: true` (or `logging.level.org.hibernate.SQL: DEBUG`).
+@@accept
+- [ ] The log shows an `UPDATE book set ... where id=? and version=?` at commit
+@@hint
+That `version=?` is optimistic locking (Module 19 exercise 09). Concurrent updates now fail with `ObjectOptimisticLockingFailureException`; map it to **409 Conflict** in your error handler.
+
+### p05
+title: Relationships: authors and books
+level: intermediate
+@@task
+Normalise authors into their own table: a many-to-many relationship between `Book` and `Author`, with a migration that moves existing data.
+@@steps
+1. `V2__authors.sql`: create `author` and `book_author(book_id, author_id)`; insert distinct authors from `book.author`; fill the join table; drop the old column.
+2. Map `@ManyToMany @JoinTable(name = "book_author", ...) Set<Author> authors` on `Book`.
+3. Update the DTOs to return `authors: [..]`.
+@@accept
+- [ ] Existing data survives the migration
+- [ ] `ddl-auto: validate` still passes
+
+### p06
+title: Find and fix N+1 queries
+level: advanced
+@@task
+List 50 books with their authors and count the SQL statements. Then fix the N+1 problem.
+@@steps
+1. Enable statistics: `spring.jpa.properties.hibernate.generate_statistics: true`.
+2. Call `GET /api/books?size=50` and read the "JDBC statements executed" count in the log.
+3. Fix it with `@EntityGraph(attributePaths = "authors")` on the repository method, or a `join fetch` query.
+4. Measure again.
+@@accept
+- [ ] The listing runs a constant number of statements regardless of page size
+@@hint
+Module 19 exercise 13 showed why. With pagination, a fetch join of a collection makes Hibernate page in memory (it warns about it); the safe pattern is to page the ids first, then fetch the books with authors for those ids.
+
+### p07
+title: Derived queries, JPQL and projections
+level: intermediate
+@@task
+Add search endpoints using three styles: a derived query (`findByTitleContainingIgnoreCase`), a JPQL query with `@Query`, and an interface or record projection that selects only `id`, `title` and `price`.
+@@accept
+- [ ] The projection query's SQL selects only the needed columns
+- [ ] All three are covered by a `@DataJpaTest`
+
+### p08
+title: Pagination with Pageable
+level: intermediate
+@@task
+Replace your hand-written paging from Module 21 with Spring Data's `Pageable` and `Page<T>`, keeping your `PageResponse` JSON shape stable.
+@@steps
+1. Controller parameter: `@PageableDefault(size = 20, sort = "title") Pageable pageable`.
+2. Cap the page size with `spring.data.web.pageable.max-page-size: 100`.
+3. Map `Page<Book>` to `PageResponse<BookResponse>`.
+@@accept
+- [ ] Sorting by an unknown property returns 400, not 500
+
+### p09
+title: Auditing timestamps
+level: intermediate
+@@task
+Fill `createdAt` and `updatedAt` automatically with Spring Data JPA auditing.
+@@steps
+1. `@EnableJpaAuditing` on a configuration class.
+2. `@EntityListeners(AuditingEntityListener.class)` on the entity, `@CreatedDate Instant createdAt`, `@LastModifiedDate Instant updatedAt`.
+3. Add the column in a new migration `V3__updated_at.sql`.
+@@accept
+- [ ] Updating a book changes `updatedAt` but not `createdAt`
+
+### p10
+title: Mini-project: orders with stock
+level: challenge
+@@task
+Add `Order` and `OrderLine` entities and `POST /api/orders` that reserves stock for each line in one transaction. If any book lacks stock, nothing is reserved. Use an atomic conditional update to prevent lost updates.
+@@steps
+1. Add a `stock INT NOT NULL CHECK (stock >= 0)` column in a migration.
+2. Repository method: `@Modifying @Query("update Book b set b.stock = b.stock - :qty where b.id = :id and b.stock >= :qty") int reserve(long id, int qty);`
+3. In a `@Transactional` service method, call it per line; if it returns 0, throw an exception that rolls the whole transaction back and maps to 409.
+@@accept
+- [ ] Ordering more than the stock returns 409 and leaves every stock unchanged
+- [ ] Two parallel orders for the last copy: exactly one succeeds
+@@hint
+Module 19 exercise 08 is the same pattern. Runtime exceptions roll back a Spring transaction by default; checked exceptions do not unless configured.

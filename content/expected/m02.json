@@ -1,0 +1,23 @@
+{
+ "01": "Ada was born in 1815 and was 1.65 m tall.",
+ "02": "before: a=3, b=8\nafter:  a=8, b=3",
+ "03": "47 eggs: 7 full boxes, 5 left over",
+ "04": "9999 seconds = 02:46:39",
+ "05": "-40.0 C = -40.0 F\n0.0 C = 32.0 F\n21.5 C = 70.7 F\n100.0 C = 212.0 F",
+ "06": "(int) 9.99 = 9\n(double) 7 / 2 = 3.5\n(char) 65 = A\n(int) 'z' = 122\nMath.round(9.5) = 10",
+ "07": "int max: 2147483647\nint max + 1: -2147483648\nlong max + 1: 2147483648\nMath.addExact detected overflow",
+ "08": "x++ returns 5, x is now 6\n++y returns 6, y is now 6\ntotal after += and *=: 24",
+ "09": "length: 17\nfirst: B\nlast: r\nupper: BACKEND DEVELOPER",
+ "10": "ada@example.com -> user=ada, domain=example.com\nlinus.t@kernel.org -> user=linus.t, domain=kernel.org",
+ "11": "equals: true\nequalsIgnoreCase: true\ncompareTo apple vs banana is negative: true",
+ "12": "[  Hello    World  ] -> [hello world]\n[JAVA   Is   FUN] -> [java is fun]\n[   ] -> []",
+ "13": "quantity=3, unit price=19.99, total=59.97",
+ "14": "1,2,3,4,5,6,7,8,9,10\n01,9,8,7,6,5,4,3,2,1",
+ "15": "HELLO, WORLD! -> KHOOR, ZRUOG!\nXYZ -> ABC",
+ "16": "max(7, 12) = 12\nabs(-4.5) = 4.5\npow(2, 10) = 1024.0\nsqrt(144) = 12.0\nhypotenuse of 3 and 4 = 5.0",
+ "17": "0.1 + 0.2 = 0.30000000000000004\n0.1 + 0.2 == 0.3 ? false\nclose enough? true\n1.10 - 1.00 with BigDecimal = 0.10",
+ "18": "start: 0\nafter grant READ and WRITE: 6\ncan write? true\ncan execute? false\nafter revoke WRITE: 4\nbinary of 4: 100",
+ "19": "Coffee                4.50 EUR\nWireless keyboard    49.90 EUR\nExtremely long ...   12.00 EUR\n------------------------------\nTOTAL                66.40 EUR",
+ "20": "1500.0 mm = 1.5000 m\n3.0 km = 3000.0000 m\n12.0 in = 1.0000 ft\n100.0 m = 328.0840 ft",
+ "__hash__": "8e5aed3bbb7b087e7f67c23b8b14cef81fd6c66a88a32ae06a89a75a0e459bee"
+}

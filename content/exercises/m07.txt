@@ -1,0 +1,1265 @@
+### 01
+title: Your first record
+level: beginner
+@@task
+A **record** is a concise immutable data class: Java generates the constructor, accessors, `equals`, `hashCode` and `toString`. Declare `record Person(String name, int age)` and use it:
+
+```text
+Person[name=Ada, age=36]
+name: Ada
+equal: true
+```
+@@starter
+// TODO: record Person
+
+public class Main {
+    public static void main(String[] args) {
+        // Person p = new Person("Ada", 36);
+        // System.out.println(p);
+        // System.out.println("name: " + p.name());
+        // System.out.println("equal: " + p.equals(new Person("Ada", 36)));
+    }
+}
+@@solution
+record Person(String name, int age) {}
+
+public class Main {
+    public static void main(String[] args) {
+        Person p = new Person("Ada", 36);
+        System.out.println(p);
+        System.out.println("name: " + p.name());
+        System.out.println("equal: " + p.equals(new Person("Ada", 36)));
+    }
+}
+@@hint
+Accessors are named after the components, without `get`: `p.name()`.
+
+### 02
+title: Compact constructor validation
+level: beginner
+@@task
+Validate record components in a **compact constructor** (no parameter list). Reject a negative quantity and normalise the SKU to upper case:
+
+```text
+OrderLine[sku=ABC-1, quantity=3]
+rejected: quantity must be >= 0
+```
+@@starter
+record OrderLine(String sku, int quantity) {
+    OrderLine {
+        // TODO: validate quantity, normalise sku (reassign the parameter)
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new OrderLine("abc-1", 3));
+        try {
+            new OrderLine("x", -1);
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+@@solution
+record OrderLine(String sku, int quantity) {
+    OrderLine {
+        if (quantity < 0) throw new IllegalArgumentException("quantity must be >= 0");
+        sku = sku.toUpperCase();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new OrderLine("abc-1", 3));
+        try {
+            new OrderLine("x", -1);
+        } catch (IllegalArgumentException e) {
+            System.out.println("rejected: " + e.getMessage());
+        }
+    }
+}
+@@hint
+In a compact constructor you can reassign the parameters (`sku = sku.toUpperCase();`); the fields are assigned automatically at the end.
+
+### 03
+title: Records with methods
+level: beginner
+@@task
+Records can have methods and static factories. Add `plus`, `times` and a static `zero` to `Money` (amount in cents):
+
+```text
+Money[cents=750, currency=EUR]
+Money[cents=2250, currency=EUR]
+Money[cents=0, currency=EUR]
+```
+@@starter
+record Money(long cents, String currency) {
+    // TODO: Money plus(Money o), Money times(int n), static Money zero(String currency)
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Money a = new Money(500, "EUR"), b = new Money(250, "EUR");
+        // System.out.println(a.plus(b));
+        // System.out.println(a.plus(b).times(3));
+        // System.out.println(Money.zero("EUR"));
+    }
+}
+@@solution
+record Money(long cents, String currency) {
+    Money plus(Money o) {
+        if (!currency.equals(o.currency)) throw new IllegalArgumentException("currency mismatch");
+        return new Money(cents + o.cents, currency);
+    }
+    Money times(int n) { return new Money(cents * n, currency); }
+    static Money zero(String currency) { return new Money(0, currency); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Money a = new Money(500, "EUR"), b = new Money(250, "EUR");
+        System.out.println(a.plus(b));
+        System.out.println(a.plus(b).times(3));
+        System.out.println(Money.zero("EUR"));
+    }
+}
+@@hint
+Records are immutable, so "changing" methods return new records.
+
+### 04
+title: Enum basics
+level: beginner
+@@task
+Declare an enum `Planet`-style `Size { SMALL, MEDIUM, LARGE }` and use `values()`, `ordinal()`, `name()` and `valueOf`:
+
+```text
+SMALL ordinal 0
+MEDIUM ordinal 1
+LARGE ordinal 2
+valueOf("LARGE") == LARGE: true
+```
+@@starter
+// TODO: enum Size
+
+public class Main {
+    public static void main(String[] args) {
+        // for (Size s : Size.values()) System.out.println(s.name() + " ordinal " + s.ordinal());
+        // System.out.println("valueOf(\"LARGE\") == LARGE: " + (Size.valueOf("LARGE") == Size.LARGE));
+    }
+}
+@@solution
+enum Size { SMALL, MEDIUM, LARGE }
+
+public class Main {
+    public static void main(String[] args) {
+        for (Size s : Size.values()) System.out.println(s.name() + " ordinal " + s.ordinal());
+        System.out.println("valueOf(\"LARGE\") == LARGE: " + (Size.valueOf("LARGE") == Size.LARGE));
+    }
+}
+@@hint
+Each enum constant is a single instance, so comparing with `==` is correct and safe.
+
+### 05
+title: Enums with fields
+level: intermediate
+@@task
+Give each `Coin` a value in cents through a constructor, and compute change for 289 cents greedily (largest coins first):
+
+```text
+289 cents = 1 x TWO_EUR, 1 x FIFTY, 1 x TWENTY, 1 x TEN, 1 x FIVE, 2 x TWO
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+enum Coin {
+    TWO_EUR, ONE_EUR, FIFTY, TWENTY, TEN, FIVE, TWO, ONE; // TODO: add cent values and a constructor
+    int cents() { return 0; } // TODO
+}
+
+public class Main {
+    public static void main(String[] args) {
+        int amount = 289, left = amount;
+        List<String> parts = new ArrayList<>();
+        for (Coin c : Coin.values()) {
+            int n = left / Math.max(1, c.cents());
+            // TODO: if n > 0 add "n x NAME" and reduce left
+        }
+        System.out.println(amount + " cents = " + String.join(", ", parts));
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+enum Coin {
+    TWO_EUR(200), ONE_EUR(100), FIFTY(50), TWENTY(20), TEN(10), FIVE(5), TWO(2), ONE(1);
+
+    private final int cents;
+    Coin(int cents) { this.cents = cents; }
+    int cents() { return cents; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        int amount = 289, left = amount;
+        List<String> parts = new ArrayList<>();
+        for (Coin c : Coin.values()) {
+            int n = left / c.cents();
+            if (n > 0) {
+                parts.add(n + " x " + c);
+                left -= n * c.cents();
+            }
+        }
+        System.out.println(amount + " cents = " + String.join(", ", parts));
+    }
+}
+@@hint
+`TWO_EUR(200)` calls the enum's constructor. `values()` returns the constants in declaration order, largest first here.
+
+### 06
+title: Switch over an enum
+level: beginner
+@@task
+Use an exhaustive switch expression over `TrafficLight` (no `default` needed, the compiler knows all constants):
+
+```text
+RED: stop, next GREEN
+GREEN: go, next YELLOW
+YELLOW: slow down, next RED
+```
+@@starter
+enum TrafficLight {
+    RED, GREEN, YELLOW;
+
+    String action() {
+        return ""; // TODO: switch (this)
+    }
+
+    TrafficLight next() {
+        return this; // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (TrafficLight t : TrafficLight.values()) {
+            System.out.println(t + ": " + t.action() + ", next " + t.next());
+        }
+    }
+}
+@@solution
+enum TrafficLight {
+    RED, GREEN, YELLOW;
+
+    String action() {
+        return switch (this) {
+            case RED -> "stop";
+            case GREEN -> "go";
+            case YELLOW -> "slow down";
+        };
+    }
+
+    TrafficLight next() {
+        return switch (this) {
+            case RED -> GREEN;
+            case GREEN -> YELLOW;
+            case YELLOW -> RED;
+        };
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (TrafficLight t : TrafficLight.values()) {
+            System.out.println(t + ": " + t.action() + ", next " + t.next());
+        }
+    }
+}
+@@hint
+If you add a new constant later, an exhaustive switch without `default` stops compiling until you handle it, which is exactly what you want.
+
+### 07
+title: Enum with behaviour per constant
+level: intermediate
+@@task
+Each `Operation` constant implements `apply` differently (constant-specific bodies) and has a symbol:
+
+```text
+6 + 3 = 9.0
+6 - 3 = 3.0
+6 * 3 = 18.0
+6 / 3 = 2.0
+6 ^ 3 = 216.0
+```
+@@starter
+enum Operation {
+    PLUS("+"), MINUS("-"), TIMES("*"), DIVIDE("/"), POWER("^");
+
+    private final String symbol;
+    Operation(String symbol) { this.symbol = symbol; }
+    String symbol() { return symbol; }
+
+    double apply(double a, double b) {
+        return 0; // TODO: replace with an abstract method implemented by each constant, or a switch
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (Operation op : Operation.values()) {
+            System.out.println("6 " + op.symbol() + " 3 = " + op.apply(6, 3));
+        }
+    }
+}
+@@solution
+enum Operation {
+    PLUS("+") { double apply(double a, double b) { return a + b; } },
+    MINUS("-") { double apply(double a, double b) { return a - b; } },
+    TIMES("*") { double apply(double a, double b) { return a * b; } },
+    DIVIDE("/") { double apply(double a, double b) { return a / b; } },
+    POWER("^") { double apply(double a, double b) { return Math.pow(a, b); } };
+
+    private final String symbol;
+    Operation(String symbol) { this.symbol = symbol; }
+    String symbol() { return symbol; }
+
+    abstract double apply(double a, double b);
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (Operation op : Operation.values()) {
+            System.out.println("6 " + op.symbol() + " 3 = " + op.apply(6, 3));
+        }
+    }
+}
+@@hint
+Declare `abstract double apply(double a, double b);` in the enum and give each constant a body: `PLUS("+") { double apply(...) { ... } },`.
+
+### 08
+title: EnumMap and EnumSet
+level: intermediate
+@@task
+Count tasks per `Priority` with an `EnumMap` (keeps enum order) and find which priorities are unused with `EnumSet.complementOf`:
+
+```text
+{LOW=1, MEDIUM=0, HIGH=3, CRITICAL=0}
+unused: [MEDIUM, CRITICAL]
+urgent (HIGH or above): [HIGH, CRITICAL]
+```
+@@starter
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+
+enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
+
+public class Main {
+    public static void main(String[] args) {
+        List<Priority> tasks = List.of(Priority.HIGH, Priority.LOW, Priority.HIGH, Priority.HIGH);
+        Map<Priority, Integer> counts = new EnumMap<>(Priority.class);
+        // TODO: start every priority at 0, then count
+        System.out.println(counts);
+        EnumSet<Priority> used = EnumSet.noneOf(Priority.class);
+        // TODO: fill used; print unused with complementOf; print EnumSet.range(HIGH, CRITICAL)
+    }
+}
+@@solution
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+
+enum Priority { LOW, MEDIUM, HIGH, CRITICAL }
+
+public class Main {
+    public static void main(String[] args) {
+        List<Priority> tasks = List.of(Priority.HIGH, Priority.LOW, Priority.HIGH, Priority.HIGH);
+        Map<Priority, Integer> counts = new EnumMap<>(Priority.class);
+        for (Priority p : Priority.values()) counts.put(p, 0);
+        for (Priority p : tasks) counts.merge(p, 1, Integer::sum);
+        System.out.println(counts);
+        EnumSet<Priority> used = EnumSet.noneOf(Priority.class);
+        used.addAll(tasks);
+        System.out.println("unused: " + EnumSet.complementOf(used));
+        System.out.println("urgent (HIGH or above): " + EnumSet.range(Priority.HIGH, Priority.CRITICAL));
+    }
+}
+@@hint
+`counts.merge(p, 1, Integer::sum)` adds 1 to the existing count. `EnumSet` and `EnumMap` are very fast, array-backed collections for enum keys.
+
+### 09
+title: Sealed interfaces
+level: intermediate
+@@task
+A `sealed` interface lists all permitted implementations, so a `switch` over it can be exhaustive without `default`. Compute the area of each shape with a type-pattern switch:
+
+```text
+Circle[r=1.0] -> 3.14
+Square[side=2.0] -> 4.00
+Rect[w=2.0, h=3.0] -> 6.00
+```
+@@starter
+sealed interface Shape permits Circle, Square, Rect {}
+record Circle(double r) implements Shape {}
+record Square(double side) implements Shape {}
+record Rect(double w, double h) implements Shape {}
+
+public class Main {
+    static double area(Shape s) {
+        return 0; // TODO: switch (s) { case Circle c -> ...; ... }
+    }
+
+    public static void main(String[] args) {
+        Shape[] shapes = { new Circle(1), new Square(2), new Rect(2, 3) };
+        for (Shape s : shapes) System.out.printf("%s -> %.2f%n", s, area(s));
+    }
+}
+@@solution
+sealed interface Shape permits Circle, Square, Rect {}
+record Circle(double r) implements Shape {}
+record Square(double side) implements Shape {}
+record Rect(double w, double h) implements Shape {}
+
+public class Main {
+    static double area(Shape s) {
+        return switch (s) {
+            case Circle c -> Math.PI * c.r() * c.r();
+            case Square q -> q.side() * q.side();
+            case Rect r -> r.w() * r.h();
+        };
+    }
+
+    public static void main(String[] args) {
+        Shape[] shapes = { new Circle(1), new Square(2), new Rect(2, 3) };
+        for (Shape s : shapes) System.out.printf("%s -> %.2f%n", s, area(s));
+    }
+}
+@@hint
+`case Circle c -> ...` matches when `s` is a `Circle` and binds it to `c`.
+
+### 10
+title: Record patterns
+level: intermediate
+@@task
+Record patterns deconstruct a record directly in the `case`: `case Rect(double w, double h) -> w * h`. Rewrite the perimeter calculation using them, including a **nested** pattern for a `Line` made of two `Point`s:
+
+```text
+Circle[r=1.0] perimeter 6.28
+Rect[w=2.0, h=3.0] perimeter 10.00
+Line[from=Point[x=0.0, y=0.0], to=Point[x=3.0, y=4.0]] length 5.00
+```
+@@starter
+record Point(double x, double y) {}
+sealed interface Figure permits Circle, Rect, Line {}
+record Circle(double r) implements Figure {}
+record Rect(double w, double h) implements Figure {}
+record Line(Point from, Point to) implements Figure {}
+
+public class Main {
+    static String measure(Figure f) {
+        return ""; // TODO: switch with record patterns
+    }
+
+    public static void main(String[] args) {
+        Figure[] figs = { new Circle(1), new Rect(2, 3), new Line(new Point(0, 0), new Point(3, 4)) };
+        for (Figure f : figs) System.out.println(f + " " + measure(f));
+    }
+}
+@@solution
+record Point(double x, double y) {}
+sealed interface Figure permits Circle, Rect, Line {}
+record Circle(double r) implements Figure {}
+record Rect(double w, double h) implements Figure {}
+record Line(Point from, Point to) implements Figure {}
+
+public class Main {
+    static String measure(Figure f) {
+        return switch (f) {
+            case Circle(double r) -> String.format("perimeter %.2f", 2 * Math.PI * r);
+            case Rect(double w, double h) -> String.format("perimeter %.2f", 2 * (w + h));
+            case Line(Point(var x1, var y1), Point(var x2, var y2)) ->
+                    String.format("length %.2f", Math.hypot(x2 - x1, y2 - y1));
+        };
+    }
+
+    public static void main(String[] args) {
+        Figure[] figs = { new Circle(1), new Rect(2, 3), new Line(new Point(0, 0), new Point(3, 4)) };
+        for (Figure f : figs) System.out.println(f + " " + measure(f));
+    }
+}
+@@hint
+Nested patterns: `case Line(Point(var x1, var y1), Point(var x2, var y2)) -> ...`. `var` lets the compiler infer the component types.
+
+### 11
+title: Guards with when
+level: intermediate
+@@task
+Add conditions to cases with `when`. Classify temperatures given as records:
+
+```text
+Reading[celsius=-12.0] -> freezing
+Reading[celsius=3.5] -> cold
+Reading[celsius=18.0] -> mild
+Reading[celsius=31.0] -> hot
+null -> no reading
+```
+@@starter
+record Reading(double celsius) {}
+
+public class Main {
+    static String classify(Reading r) {
+        return ""; // TODO: switch (r) with case null, and Reading(var c) when ... guards
+    }
+
+    public static void main(String[] args) {
+        Reading[] rs = { new Reading(-12), new Reading(3.5), new Reading(18), new Reading(31), null };
+        for (Reading r : rs) System.out.println(r + " -> " + classify(r));
+    }
+}
+@@solution
+record Reading(double celsius) {}
+
+public class Main {
+    static String classify(Reading r) {
+        return switch (r) {
+            case null -> "no reading";
+            case Reading(var c) when c < 0 -> "freezing";
+            case Reading(var c) when c < 10 -> "cold";
+            case Reading(var c) when c < 25 -> "mild";
+            case Reading(var c) -> "hot";
+        };
+    }
+
+    public static void main(String[] args) {
+        Reading[] rs = { new Reading(-12), new Reading(3.5), new Reading(18), new Reading(31), null };
+        for (Reading r : rs) System.out.println(r + " -> " + classify(r));
+    }
+}
+@@hint
+Cases are tried top to bottom. The last unguarded `case Reading(var c)` makes the switch exhaustive. `case null` handles `null` instead of throwing.
+
+### 12
+title: Expression evaluator
+level: advanced
+@@task
+Model arithmetic expressions as a sealed hierarchy and evaluate them recursively with pattern matching. Also produce a fully parenthesised string:
+
+```text
+(2 + (3 * 4)) = 14.0
+((2 + 3) * 4) = 20.0
+(-(5) + (10 / 4)) = -2.5
+```
+@@starter
+sealed interface Expr permits Num, Add, Mul, Div, Neg {}
+record Num(double value) implements Expr {}
+record Add(Expr left, Expr right) implements Expr {}
+record Mul(Expr left, Expr right) implements Expr {}
+record Div(Expr left, Expr right) implements Expr {}
+record Neg(Expr inner) implements Expr {}
+
+public class Main {
+    static double eval(Expr e) {
+        return 0; // TODO
+    }
+
+    static String show(Expr e) {
+        return ""; // TODO: Num prints as an integer when whole, e.g. 2 not 2.0
+    }
+
+    public static void main(String[] args) {
+        Expr a = new Add(new Num(2), new Mul(new Num(3), new Num(4)));
+        Expr b = new Mul(new Add(new Num(2), new Num(3)), new Num(4));
+        Expr c = new Add(new Neg(new Num(5)), new Div(new Num(10), new Num(4)));
+        for (Expr e : new Expr[]{a, b, c}) System.out.println(show(e) + " = " + eval(e));
+    }
+}
+@@solution
+sealed interface Expr permits Num, Add, Mul, Div, Neg {}
+record Num(double value) implements Expr {}
+record Add(Expr left, Expr right) implements Expr {}
+record Mul(Expr left, Expr right) implements Expr {}
+record Div(Expr left, Expr right) implements Expr {}
+record Neg(Expr inner) implements Expr {}
+
+public class Main {
+    static double eval(Expr e) {
+        return switch (e) {
+            case Num(var v) -> v;
+            case Add(var l, var r) -> eval(l) + eval(r);
+            case Mul(var l, var r) -> eval(l) * eval(r);
+            case Div(var l, var r) -> eval(l) / eval(r);
+            case Neg(var inner) -> -eval(inner);
+        };
+    }
+
+    static String show(Expr e) {
+        return switch (e) {
+            case Num(var v) -> v == Math.rint(v) ? String.valueOf((long) v) : String.valueOf(v);
+            case Add(var l, var r) -> "(" + show(l) + " + " + show(r) + ")";
+            case Mul(var l, var r) -> "(" + show(l) + " * " + show(r) + ")";
+            case Div(var l, var r) -> "(" + show(l) + " / " + show(r) + ")";
+            case Neg(var inner) -> "-(" + show(inner) + ")";
+        };
+    }
+
+    public static void main(String[] args) {
+        Expr a = new Add(new Num(2), new Mul(new Num(3), new Num(4)));
+        Expr b = new Mul(new Add(new Num(2), new Num(3)), new Num(4));
+        Expr c = new Add(new Neg(new Num(5)), new Div(new Num(10), new Num(4)));
+        for (Expr e : new Expr[]{a, b, c}) System.out.println(show(e) + " = " + eval(e));
+    }
+}
+@@hint
+Each case handles one node type and recurses into its children. Adding a new node type (say `Sub`) makes both switches fail to compile until you handle it.
+
+### 13
+title: Simplify expressions
+level: advanced
+@@task
+Using the same `Expr` types, write `simplify` that applies these rules recursively: `x + 0 → x`, `0 + x → x`, `x * 1 → x`, `1 * x → x`, `x * 0 → 0`, `-(-x) → x`, and folds two numbers into one:
+
+```text
+((x * 1) + 0) -> x
+(0 * (y + 3)) -> 0
+-(-(x)) -> x
+(2 + 3) * x -> (5 * x)
+```
+@@starter
+sealed interface Expr permits Num, Var, Add, Mul, Neg {}
+record Num(double value) implements Expr {}
+record Var(String name) implements Expr {}
+record Add(Expr left, Expr right) implements Expr {}
+record Mul(Expr left, Expr right) implements Expr {}
+record Neg(Expr inner) implements Expr {}
+
+public class Main {
+    static Expr simplify(Expr e) {
+        return e; // TODO: simplify children first, then apply rules with patterns
+    }
+
+    static String show(Expr e) {
+        return switch (e) {
+            case Num(var v) -> String.valueOf((long) v);
+            case Var(var n) -> n;
+            case Add(var l, var r) -> "(" + show(l) + " + " + show(r) + ")";
+            case Mul(var l, var r) -> "(" + show(l) + " * " + show(r) + ")";
+            case Neg(var i) -> "-(" + show(i) + ")";
+        };
+    }
+
+    public static void main(String[] args) {
+        Var x = new Var("x"), y = new Var("y");
+        Expr[] es = {
+            new Add(new Mul(x, new Num(1)), new Num(0)),
+            new Mul(new Num(0), new Add(y, new Num(3))),
+            new Neg(new Neg(x)),
+            new Mul(new Add(new Num(2), new Num(3)), x)
+        };
+        String[] labels = {"((x * 1) + 0)", "(0 * (y + 3))", "-(-(x))", "(2 + 3) * x"};
+        for (int i = 0; i < es.length; i++) System.out.println(labels[i] + " -> " + show(simplify(es[i])));
+    }
+}
+@@solution
+sealed interface Expr permits Num, Var, Add, Mul, Neg {}
+record Num(double value) implements Expr {}
+record Var(String name) implements Expr {}
+record Add(Expr left, Expr right) implements Expr {}
+record Mul(Expr left, Expr right) implements Expr {}
+record Neg(Expr inner) implements Expr {}
+
+public class Main {
+    static Expr simplify(Expr e) {
+        return switch (e) {
+            case Add(var l0, var r0) -> {
+                Expr l = simplify(l0), r = simplify(r0);
+                if (l instanceof Num(var a) && r instanceof Num(var b)) yield new Num(a + b);
+                if (r instanceof Num(var b) && b == 0) yield l;
+                if (l instanceof Num(var a) && a == 0) yield r;
+                yield new Add(l, r);
+            }
+            case Mul(var l0, var r0) -> {
+                Expr l = simplify(l0), r = simplify(r0);
+                if (l instanceof Num(var a) && r instanceof Num(var b)) yield new Num(a * b);
+                if (l instanceof Num(var a) && a == 0 || r instanceof Num(var b) && b == 0) yield new Num(0);
+                if (r instanceof Num(var b) && b == 1) yield l;
+                if (l instanceof Num(var a) && a == 1) yield r;
+                yield new Mul(l, r);
+            }
+            case Neg(Neg(var inner)) -> simplify(inner);
+            case Neg(var inner) -> new Neg(simplify(inner));
+            case Num n -> n;
+            case Var v -> v;
+        };
+    }
+
+    static String show(Expr e) {
+        return switch (e) {
+            case Num(var v) -> String.valueOf((long) v);
+            case Var(var n) -> n;
+            case Add(var l, var r) -> "(" + show(l) + " + " + show(r) + ")";
+            case Mul(var l, var r) -> "(" + show(l) + " * " + show(r) + ")";
+            case Neg(var i) -> "-(" + show(i) + ")";
+        };
+    }
+
+    public static void main(String[] args) {
+        Var x = new Var("x"), y = new Var("y");
+        Expr[] es = {
+            new Add(new Mul(x, new Num(1)), new Num(0)),
+            new Mul(new Num(0), new Add(y, new Num(3))),
+            new Neg(new Neg(x)),
+            new Mul(new Add(new Num(2), new Num(3)), x)
+        };
+        String[] labels = {"((x * 1) + 0)", "(0 * (y + 3))", "-(-(x))", "(2 + 3) * x"};
+        for (int i = 0; i < es.length; i++) System.out.println(labels[i] + " -> " + show(simplify(es[i])));
+    }
+}
+@@hint
+Simplify the children first, then pattern-match the simplified children. A case body with several statements uses a block and `yield` to return its value.
+@@explain
+`case Neg(Neg(var inner))` must come before `case Neg(var inner)`: the more specific pattern dominates. The compiler rejects the reverse order with "this case label is dominated by a preceding case label".
+
+### 14
+title: Order state machine
+level: advanced
+@@task
+Model an order's states as an enum with the allowed transitions defined on each state. `transition` rejects illegal moves:
+
+```text
+NEW -> PAID: ok
+PAID -> SHIPPED: ok
+SHIPPED -> CANCELLED: illegal (allowed: [DELIVERED])
+SHIPPED -> DELIVERED: ok
+DELIVERED is final: true
+```
+@@starter
+import java.util.Set;
+
+enum OrderState {
+    NEW, PAID, SHIPPED, DELIVERED, CANCELLED;
+
+    Set<OrderState> next() {
+        return Set.of(); // TODO: switch over this
+    }
+
+    boolean isFinal() { return next().isEmpty(); }
+}
+
+public class Main {
+    static OrderState current = OrderState.NEW;
+
+    static void move(OrderState to) {
+        // TODO: print "FROM -> TO: ok" and change state, or "... illegal (allowed: [...])"
+    }
+
+    public static void main(String[] args) {
+        move(OrderState.PAID);
+        move(OrderState.SHIPPED);
+        move(OrderState.CANCELLED);
+        move(OrderState.DELIVERED);
+        System.out.println(current + " is final: " + current.isFinal());
+    }
+}
+@@solution
+import java.util.Set;
+
+enum OrderState {
+    NEW, PAID, SHIPPED, DELIVERED, CANCELLED;
+
+    Set<OrderState> next() {
+        return switch (this) {
+            case NEW -> Set.of(PAID, CANCELLED);
+            case PAID -> Set.of(SHIPPED, CANCELLED);
+            case SHIPPED -> Set.of(DELIVERED);
+            case DELIVERED, CANCELLED -> Set.of();
+        };
+    }
+
+    boolean isFinal() { return next().isEmpty(); }
+}
+
+public class Main {
+    static OrderState current = OrderState.NEW;
+
+    static void move(OrderState to) {
+        if (current.next().contains(to)) {
+            System.out.println(current + " -> " + to + ": ok");
+            current = to;
+        } else {
+            System.out.println(current + " -> " + to + ": illegal (allowed: " + current.next() + ")");
+        }
+    }
+
+    public static void main(String[] args) {
+        move(OrderState.PAID);
+        move(OrderState.SHIPPED);
+        move(OrderState.CANCELLED);
+        move(OrderState.DELIVERED);
+        System.out.println(current + " is final: " + current.isFinal());
+    }
+}
+@@hint
+Put the rules on the enum itself, so all transitions are visible in one place. For a single element, `Set.of(DELIVERED)` prints `[DELIVERED]` deterministically.
+
+### 15
+title: Result type instead of exceptions
+level: advanced
+@@task
+A sealed `Result` is either `Ok(value)` or `Err(message)`. Parse ages without throwing, then handle both cases with a switch:
+
+```text
+"42" -> age 42
+"-3" -> error: age cannot be negative
+"abc" -> error: not a number: abc
+"200" -> error: unrealistic age 200
+```
+@@starter
+sealed interface Result permits Ok, Err {}
+record Ok(int value) implements Result {}
+record Err(String message) implements Result {}
+
+public class Main {
+    static Result parseAge(String s) {
+        return new Err("TODO");
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"42", "-3", "abc", "200"}) {
+            String out = switch (parseAge(s)) {
+                case Ok(var v) -> "age " + v;
+                case Err(var m) -> "error: " + m;
+            };
+            System.out.println("\"" + s + "\" -> " + out);
+        }
+    }
+}
+@@solution
+sealed interface Result permits Ok, Err {}
+record Ok(int value) implements Result {}
+record Err(String message) implements Result {}
+
+public class Main {
+    static Result parseAge(String s) {
+        int n;
+        try {
+            n = Integer.parseInt(s);
+        } catch (NumberFormatException e) {
+            return new Err("not a number: " + s);
+        }
+        if (n < 0) return new Err("age cannot be negative");
+        if (n > 150) return new Err("unrealistic age " + n);
+        return new Ok(n);
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"42", "-3", "abc", "200"}) {
+            String out = switch (parseAge(s)) {
+                case Ok(var v) -> "age " + v;
+                case Err(var m) -> "error: " + m;
+            };
+            System.out.println("\"" + s + "\" -> " + out);
+        }
+    }
+}
+@@hint
+Catch the `NumberFormatException` inside `parseAge` and turn it into an `Err`. Callers then cannot forget to handle the error case: the switch must be exhaustive.
+
+### 16
+title: Records as map keys
+level: intermediate
+@@task
+Because records implement `equals` and `hashCode`, they make excellent composite map keys. Count sales per (city, product):
+
+```text
+Helsinki/coffee: 3
+Helsinki/tea: 1
+Tampere/coffee: 2
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.Comparator;
+
+record Key(String city, String product) {}
+
+public class Main {
+    public static void main(String[] args) {
+        String[][] sales = {
+            {"Helsinki", "coffee"}, {"Tampere", "coffee"}, {"Helsinki", "tea"},
+            {"Helsinki", "coffee"}, {"Tampere", "coffee"}, {"Helsinki", "coffee"}
+        };
+        Map<Key, Integer> counts = new TreeMap<>(Comparator.comparing(Key::city).thenComparing(Key::product));
+        // TODO: count with merge
+        counts.forEach((k, v) -> System.out.println(k.city() + "/" + k.product() + ": " + v));
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.Comparator;
+
+record Key(String city, String product) {}
+
+public class Main {
+    public static void main(String[] args) {
+        String[][] sales = {
+            {"Helsinki", "coffee"}, {"Tampere", "coffee"}, {"Helsinki", "tea"},
+            {"Helsinki", "coffee"}, {"Tampere", "coffee"}, {"Helsinki", "coffee"}
+        };
+        Map<Key, Integer> counts = new TreeMap<>(Comparator.comparing(Key::city).thenComparing(Key::product));
+        for (String[] s : sales) counts.merge(new Key(s[0], s[1]), 1, Integer::sum);
+        counts.forEach((k, v) -> System.out.println(k.city() + "/" + k.product() + ": " + v));
+    }
+}
+@@hint
+A `TreeMap` with a comparator keeps the keys sorted, so the output order is predictable.
+
+### 17
+title: Enum lookup by code
+level: intermediate
+@@task
+External systems send short codes. Add a `code` to each `Country` and a static `fromCode` that looks codes up in a map built once, and returns an `Optional`:
+
+```text
+FI -> FINLAND (EUR)
+cm -> CAMEROON (XAF)
+XX -> unknown code
+```
+@@starter
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+enum Country {
+    FINLAND("FI", "EUR"), CAMEROON("CM", "XAF"), JAPAN("JP", "JPY");
+
+    private final String code, currency;
+    Country(String code, String currency) { this.code = code; this.currency = currency; }
+    String currency() { return currency; }
+
+    private static final Map<String, Country> BY_CODE = new HashMap<>();
+    static {
+        // TODO: fill BY_CODE from values()
+    }
+
+    static Optional<Country> fromCode(String code) {
+        return Optional.empty(); // TODO: case-insensitive
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String code : new String[]{"FI", "cm", "XX"}) {
+            System.out.println(code + " -> " + Country.fromCode(code)
+                    .map(c -> c + " (" + c.currency() + ")").orElse("unknown code"));
+        }
+    }
+}
+@@solution
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Optional;
+
+enum Country {
+    FINLAND("FI", "EUR"), CAMEROON("CM", "XAF"), JAPAN("JP", "JPY");
+
+    private final String code, currency;
+    Country(String code, String currency) { this.code = code; this.currency = currency; }
+    String currency() { return currency; }
+
+    private static final Map<String, Country> BY_CODE = new HashMap<>();
+    static {
+        for (Country c : values()) BY_CODE.put(c.code, c);
+    }
+
+    static Optional<Country> fromCode(String code) {
+        return Optional.ofNullable(BY_CODE.get(code.toUpperCase()));
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        for (String code : new String[]{"FI", "cm", "XX"}) {
+            System.out.println(code + " -> " + Country.fromCode(code)
+                    .map(c -> c + " (" + c.currency() + ")").orElse("unknown code"));
+        }
+    }
+}
+@@hint
+A `static { ... }` block runs once when the class is loaded, after the constants are created.
+
+### 18
+title: Event-sourced account
+level: challenge
+@@task
+Instead of storing the balance, store a list of events and **replay** them. Events form a sealed hierarchy; `apply` returns the new state with a switch. Overdraft attempts are recorded as `Rejected` events:
+
+```text
+Opened[owner=Ada]
+Deposited[cents=10000]
+Withdrawn[cents=2500]
+Rejected[reason=insufficient funds for 9000]
+Deposited[cents=500]
+final state: Ada has 8000 cents after 5 events
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+sealed interface Event permits Opened, Deposited, Withdrawn, Rejected {}
+record Opened(String owner) implements Event {}
+record Deposited(long cents) implements Event {}
+record Withdrawn(long cents) implements Event {}
+record Rejected(String reason) implements Event {}
+
+record State(String owner, long balance, int version) {
+    State apply(Event e) {
+        return this; // TODO: switch over e; every event increments version
+    }
+}
+
+public class Main {
+    static final List<Event> log = new ArrayList<>();
+    static State state = new State(null, 0, 0);
+
+    static void record(Event e) { log.add(e); state = state.apply(e); System.out.println(e); }
+
+    static void withdraw(long cents) {
+        // TODO: record Withdrawn or Rejected("insufficient funds for " + cents)
+    }
+
+    public static void main(String[] args) {
+        record(new Opened("Ada"));
+        record(new Deposited(10000));
+        withdraw(2500);
+        withdraw(9000);
+        record(new Deposited(500));
+        State replayed = new State(null, 0, 0);
+        for (Event e : log) replayed = replayed.apply(e);
+        System.out.println("final state: " + replayed.owner() + " has " + replayed.balance() + " cents after " + replayed.version() + " events");
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+sealed interface Event permits Opened, Deposited, Withdrawn, Rejected {}
+record Opened(String owner) implements Event {}
+record Deposited(long cents) implements Event {}
+record Withdrawn(long cents) implements Event {}
+record Rejected(String reason) implements Event {}
+
+record State(String owner, long balance, int version) {
+    State apply(Event e) {
+        return switch (e) {
+            case Opened(var o) -> new State(o, 0, version + 1);
+            case Deposited(var c) -> new State(owner, balance + c, version + 1);
+            case Withdrawn(var c) -> new State(owner, balance - c, version + 1);
+            case Rejected r -> new State(owner, balance, version + 1);
+        };
+    }
+}
+
+public class Main {
+    static final List<Event> log = new ArrayList<>();
+    static State state = new State(null, 0, 0);
+
+    static void record(Event e) { log.add(e); state = state.apply(e); System.out.println(e); }
+
+    static void withdraw(long cents) {
+        if (cents <= state.balance()) record(new Withdrawn(cents));
+        else record(new Rejected("insufficient funds for " + cents));
+    }
+
+    public static void main(String[] args) {
+        record(new Opened("Ada"));
+        record(new Deposited(10000));
+        withdraw(2500);
+        withdraw(9000);
+        record(new Deposited(500));
+        State replayed = new State(null, 0, 0);
+        for (Event e : log) replayed = replayed.apply(e);
+        System.out.println("final state: " + replayed.owner() + " has " + replayed.balance() + " cents after " + replayed.version() + " events");
+    }
+}
+@@hint
+The current state is always derivable from the log: replaying the events from the start must give the same result.
+@@explain
+This is **event sourcing**: the event log is the source of truth and state is a fold over it. You get a full audit trail for free, and the transactional outbox in Module 27 builds on the same idea.
+
+### 19
+title: JSON-like value printer
+level: challenge
+@@task
+Model a JSON value as a sealed hierarchy (`JNull`, `JBool`, `JNum`, `JStr`, `JArr`, `JObj`) and write `render` that produces compact JSON text, escaping quotes in strings:
+
+```text
+{"name":"Ada","age":36,"admin":true,"tags":["math","code"],"manager":null,"quote":"say \"hi\""}
+```
+@@starter
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+sealed interface Json permits JNull, JBool, JNum, JStr, JArr, JObj {}
+record JNull() implements Json {}
+record JBool(boolean value) implements Json {}
+record JNum(double value) implements Json {}
+record JStr(String value) implements Json {}
+record JArr(List<Json> items) implements Json {}
+record JObj(Map<String, Json> fields) implements Json {}
+
+public class Main {
+    static String render(Json j) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        Map<String, Json> f = new LinkedHashMap<>();
+        f.put("name", new JStr("Ada"));
+        f.put("age", new JNum(36));
+        f.put("admin", new JBool(true));
+        f.put("tags", new JArr(List.of(new JStr("math"), new JStr("code"))));
+        f.put("manager", new JNull());
+        f.put("quote", new JStr("say \"hi\""));
+        System.out.println(render(new JObj(f)));
+    }
+}
+@@solution
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+sealed interface Json permits JNull, JBool, JNum, JStr, JArr, JObj {}
+record JNull() implements Json {}
+record JBool(boolean value) implements Json {}
+record JNum(double value) implements Json {}
+record JStr(String value) implements Json {}
+record JArr(List<Json> items) implements Json {}
+record JObj(Map<String, Json> fields) implements Json {}
+
+public class Main {
+    static String quote(String s) {
+        return "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\"";
+    }
+
+    static String render(Json j) {
+        return switch (j) {
+            case JNull n -> "null";
+            case JBool(var b) -> String.valueOf(b);
+            case JNum(var d) -> d == Math.rint(d) ? String.valueOf((long) d) : String.valueOf(d);
+            case JStr(var s) -> quote(s);
+            case JArr(var items) -> items.stream().map(Main::render).collect(Collectors.joining(",", "[", "]"));
+            case JObj(var fields) -> fields.entrySet().stream()
+                    .map(e -> quote(e.getKey()) + ":" + render(e.getValue()))
+                    .collect(Collectors.joining(",", "{", "}"));
+        };
+    }
+
+    public static void main(String[] args) {
+        Map<String, Json> f = new LinkedHashMap<>();
+        f.put("name", new JStr("Ada"));
+        f.put("age", new JNum(36));
+        f.put("admin", new JBool(true));
+        f.put("tags", new JArr(List.of(new JStr("math"), new JStr("code"))));
+        f.put("manager", new JNull());
+        f.put("quote", new JStr("say \"hi\""));
+        System.out.println(render(new JObj(f)));
+    }
+}
+@@hint
+Escape backslashes first, then quotes. `Collectors.joining(",", "[", "]")` joins with a separator, prefix and suffix (a loop with a `StringBuilder` works too).
+
+### 20
+title: Vending machine
+level: challenge
+@@task
+Model a vending machine with a sealed `Command` hierarchy (`InsertCoin`, `Select`, `Cancel`) and a state record. Process the commands and print what happens. Products: `A1` cola 150 cents, `B2` crisps 120 cents. Change is returned after a sale:
+
+```text
+InsertCoin[cents=100] -> credit 100
+Select[slot=A1] -> need 50 more cents
+InsertCoin[cents=100] -> credit 200
+Select[slot=A1] -> dispensed cola, change 50
+Select[slot=C3] -> unknown slot C3
+InsertCoin[cents=50] -> credit 50
+Cancel[] -> refunded 50
+sales: 1, revenue: 150
+```
+@@starter
+import java.util.Map;
+
+sealed interface Command permits InsertCoin, Select, Cancel {}
+record InsertCoin(int cents) implements Command {}
+record Select(String slot) implements Command {}
+record Cancel() implements Command {}
+
+record Product(String name, int price) {}
+
+public class Main {
+    static final Map<String, Product> PRODUCTS = Map.of("A1", new Product("cola", 150), "B2", new Product("crisps", 120));
+    static int credit = 0, sales = 0, revenue = 0;
+
+    static String handle(Command c) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        Command[] cmds = { new InsertCoin(100), new Select("A1"), new InsertCoin(100), new Select("A1"),
+                new Select("C3"), new InsertCoin(50), new Cancel() };
+        for (Command c : cmds) System.out.println(c + " -> " + handle(c));
+        System.out.println("sales: " + sales + ", revenue: " + revenue);
+    }
+}
+@@solution
+import java.util.Map;
+
+sealed interface Command permits InsertCoin, Select, Cancel {}
+record InsertCoin(int cents) implements Command {}
+record Select(String slot) implements Command {}
+record Cancel() implements Command {}
+
+record Product(String name, int price) {}
+
+public class Main {
+    static final Map<String, Product> PRODUCTS = Map.of("A1", new Product("cola", 150), "B2", new Product("crisps", 120));
+    static int credit = 0, sales = 0, revenue = 0;
+
+    static String handle(Command c) {
+        return switch (c) {
+            case InsertCoin(var cents) -> {
+                credit += cents;
+                yield "credit " + credit;
+            }
+            case Select(var slot) when !PRODUCTS.containsKey(slot) -> "unknown slot " + slot;
+            case Select(var slot) -> {
+                Product p = PRODUCTS.get(slot);
+                if (credit < p.price()) yield "need " + (p.price() - credit) + " more cents";
+                int change = credit - p.price();
+                credit = 0;
+                sales++;
+                revenue += p.price();
+                yield "dispensed " + p.name() + ", change " + change;
+            }
+            case Cancel() -> {
+                int refund = credit;
+                credit = 0;
+                yield "refunded " + refund;
+            }
+        };
+    }
+
+    public static void main(String[] args) {
+        Command[] cmds = { new InsertCoin(100), new Select("A1"), new InsertCoin(100), new Select("A1"),
+                new Select("C3"), new InsertCoin(50), new Cancel() };
+        for (Command c : cmds) System.out.println(c + " -> " + handle(c));
+        System.out.println("sales: " + sales + ", revenue: " + revenue);
+    }
+}
+@@hint
+A guarded case `case Select(var slot) when !PRODUCTS.containsKey(slot)` handles the unknown slot before the general `Select` case.

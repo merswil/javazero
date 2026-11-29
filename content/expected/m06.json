@@ -1,0 +1,23 @@
+{
+ "01": "Rex says Woof\nTom says Meow\nGeneric says ...",
+ "02": "Circle r=1.0: 3.14\nRectangle 2.0x3.5: 7.00\nCircle r=2.5: 19.63\ntotal area: 29.78",
+ "03": "Hello, Ada!\nHei, Ada!",
+ "04": "Employee Ada: 3000\nManager Linus: 4500 (incl. bonus 500)",
+ "05": "Ada (salaried): 4200.00\nLinus (hourly): 3325.00\nGrace (commissioned): 3250.00\ntotal payroll: 10775.00",
+ "06": "Book costs 25.00 EUR (VAT 13.5%)\nLaptop costs 1200.00 EUR (VAT 25.5%)\nGift card worth 50.00 EUR (no VAT)",
+ "07": "== Sales ==\napples: 3\npears: 5\n-- end --\n<h1>Sales</h1>\n<li>apples: 3</li>\n<li>pears: 5</li>\n<!-- end -->",
+ "08": "[1.0.0, 1.2.0, 1.9.3, 1.10.0, 2.0.1]\nlatest: 2.0.1",
+ "09": "order 40.00: best discount none -> 40.00\norder 120.00: best discount 10% over 100 -> 108.00\norder 260.00: best discount 30 off over 200 -> 230.00",
+ "10": "static type Shape, runtime Square: override -> Square.draw\nstatic type Shape, runtime Square: overload -> describe(Shape)\nstatic type Square, runtime Square: overload -> describe(Square)\nfield access uses the static type: Shape",
+ "11": "vehicles: 4\ntrucks: 2, total cargo: 18.5 t\nelectric cars: 1",
+ "12": "[PRINT] Quarterly report: revenue grew in Q3\ncontains 'revenue': true\ncontains 'loss': false\n[PRINT] Invoice 42: total 99.00",
+ "13": "added: 5\ncontents: [a, b, c, d, e]",
+ "14": "rectangle 5x4 area: 20\nsquare 4 area: 16",
+ "15": "S-1 savings: 10000.00 -> 10025.00\nC-1 checking: 300.00 -> 298.00\nC-2 checking: 800.00 -> 800.00",
+ "16": "email to ada@example.com: delivered \"Your order shipped\"\nsms to +358401234567: delivered \"Your order shipped\" (18 chars)\npush to tok-123: rejected (invalid address)\nsms to 0401234: rejected (invalid address)\ndelivered 2 of 4",
+ "17": "class: Point3\ntoString: Point3[1, 2, 3]\np.equals(q): true\nsame hash: true\np.equals(null): false",
+ "18": "input:  \"  Hello,   World!  This is DARN great...  \"\noutput: \"hello world this is **** great\"\nfilters applied: 5",
+ "19": "Triangle(3.0, 4.0, 5.0): area 6.00, perimeter 12.00\nRect(2.0x5.0): area 10.00, perimeter 14.00\nCircle(2.0): area 12.57, perimeter 12.57\nTriangle(6.0, 8.0, 10.0): area 24.00, perimeter 24.00",
+ "20": "[email] welcome sent to ada@example.com\n[audit] user.registered ada@example.com\n[stock] reserve 2 x SKU-1\n[audit] order.placed SKU-1:2\n[audit] user.deleted ada@example.com\ndeliveries: 5, unhandled events: 0",
+ "__hash__": "27ae45bacee06a88150fb137583e142f51dad226143f41926ad8e1e1365776c6"
+}

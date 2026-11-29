@@ -1,0 +1,23 @@
+{
+ "01": "square(7) = 49\ncube(3) = 27\ncube(-2) = -8",
+ "02": "square 3.0 -> 9.0\nrectangle 2.0 x 5.0 -> 10.0\ncircle r=1.0 -> 3.14159",
+ "03": "days: 7\nfirst: 12\nlast: 15\nsum: 98",
+ "04": "min 3, max 42, average 17.25",
+ "05": "[1, 2, 3, 4, 5, 6]\n[6, 5, 4, 3, 2, 1]",
+ "06": "after tryToChange: 5\nafter changeElement: [99, 2, 3]\nafter replaceArray: [99, 2, 3]",
+ "07": "sum() = 0\nsum(5) = 5\nsum(1, 2, 3, 4) = 10\njoinAll(\"-\", \"a\", \"b\", \"c\") = a-b-c",
+ "08": "1: 3\n2: 1\n3: 2\n4: 0\n5: 2\n6: 4\nmost frequent: 6",
+ "09": "sorted: [2, 5, 8, 13, 21, 34]\nindex of 13: 3\ncontains 7? false",
+ "10": "students: 10\naverage: 65.7\nhighest: 98, lowest: 31\npassed: 7\n 30-39 | ##\n 40-49 | #\n 50-59 | #\n 60-69 | #\n 70-79 | ##\n 80-89 | #\n 90-99 | ##",
+ "11": "shop 1: 100\nshop 2: 74\nshop 3: 140\nquarter totals: [70, 63, 98, 83]",
+ "12": "0! = 1\n5! = 120\n20! = 2432902008176640000",
+ "13": "racecar: true\nJava: false\nA man, a plan, a canal: Panama: true\n: true",
+ "14": "2^10 = 1024 (5 multiplications)\n3^13 = 1594323 (6 multiplications)\n2^62 = 4611686018427387904 (10 multiplications)",
+ "15": "naive fib(25) = 75025 using 242785 calls\nmemo  fib(25) = 75025 using 49 calls\nmemo  fib(90) = 2880067194370816120",
+ "16": "search 23: looked at [4, 7, 5, 6] -> index 6\nsearch 4: looked at [4, 1, 0] -> index -1",
+ "17": "disc 1: A -> C\ndisc 2: A -> B\ndisc 1: C -> B\ndisc 3: A -> C\ndisc 1: B -> A\ndisc 2: B -> C\ndisc 1: A -> C\nmoves for 20 discs: 1048575",
+ "18": "ABC\nACB\nBAC\nBCA\nCAB\nCBA\npermutations of ABCDE: 120",
+ "19": "#########\n#~~~#~~~#\n#~~~#~~~#\n#~###~~~#\n#~~~~~#~#\n#########\ncells filled: 22",
+ "20": " 1  2  3  4\n 5  6  7  8\n 9 10 11 12\n13 14 15 16\nrotated:\n13  9  5  1\n14 10  6  2\n15 11  7  3\n16 12  8  4",
+ "__hash__": "e03b813e4102061f89c89acdb33ab9c57fcad40e1db82fa5f95ed68ce0273c98"
+}

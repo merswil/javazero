@@ -1,0 +1,141 @@
+### p01
+title: Build a container image without a Dockerfile
+level: beginner
+@@task
+Build an OCI image (the standard container image format Docker runs) of Bookstall with Spring Boot's Buildpacks integration, and run it next to PostgreSQL.
+@@steps
+1. `./mvnw spring-boot:build-image -Dspring-boot.build-image.imageName=bookstall:dev`
+2. Add the app to `compose.yaml` with the database settings as environment variables (`SPRING_DATASOURCE_URL`, etc.).
+3. `docker compose up`.
+@@accept
+- [ ] The containerised app serves `/actuator/health` as UP
+
+### p02
+title: Write a multi-stage Dockerfile
+level: intermediate
+@@task
+Write your own Dockerfile: a build stage with a JDK that runs Maven, then a small runtime stage with only a JRE, running as a non-root user, using Spring Boot's layered jar so dependency layers are cached between builds.
+@@solution
+```dockerfile
+FROM eclipse-temurin:25-jdk AS build
+WORKDIR /src
+COPY .mvn .mvn
+COPY mvnw pom.xml ./
+RUN ./mvnw -q dependency:go-offline
+COPY src src
+RUN ./mvnw -q package -DskipTests \
+ && java -Djarmode=tools -jar target/*.jar extract --layers --launcher --destination extracted
+
+FROM eclipse-temurin:25-jre
+RUN useradd --system --uid 1001 app
+USER app
+WORKDIR /app
+COPY --from=build /src/extracted/dependencies/ ./
+COPY --from=build /src/extracted/spring-boot-loader/ ./
+COPY --from=build /src/extracted/snapshot-dependencies/ ./
+COPY --from=build /src/extracted/application/ ./
+EXPOSE 8080
+ENTRYPOINT ["java", "-XX:MaxRAMPercentage=75", "org.springframework.boot.loader.launch.JarLauncher"]
+```
+@@accept
+- [ ] Changing one Java class and rebuilding re-uses the cached dependency layers
+- [ ] `docker run ... whoami` shows `app`, not `root`
+
+### p03
+title: Health, readiness and liveness
+level: intermediate
+@@task
+Expose liveness (`/actuator/health/liveness`: "is the process healthy, or should it be restarted?") and readiness (`/actuator/health/readiness`: "can it take traffic now?") probes, and add a custom health indicator that reports Open Library reachability without affecting readiness.
+@@accept
+- [ ] Stopping PostgreSQL makes readiness DOWN while liveness stays UP
+- [ ] You can explain why a dependency outage must not fail liveness (restarting the app doesn't fix the database)
+
+### p04
+title: Structured logging and correlation ids
+level: intermediate
+@@task
+Log in JSON with Spring Boot's structured logging (`logging.structured.format.console: ecs` or `logstash`) and include a request id in every line, generated or taken from an `X-Request-Id` header and echoed in the response.
+@@steps
+1. A servlet filter (`OncePerRequestFilter`) puts the id in the SLF4J MDC (mapped diagnostic context: per-thread key-value data added to each log line) and removes it in `finally`.
+2. Return it as a response header.
+@@accept
+- [ ] Every log line of one request carries the same id
+
+### p05
+title: Metrics with Micrometer and Prometheus
+level: intermediate
+@@task
+Expose metrics in Prometheus format and add business metrics: a counter of orders placed and a timer around the Open Library call.
+@@steps
+1. Add `micrometer-registry-prometheus`; expose `prometheus` in Actuator.
+2. Inject `MeterRegistry`; `Counter.builder("bookstall.orders.placed").register(registry)`.
+3. Add Prometheus and Grafana (a dashboard tool) to `compose.yaml` and graph the request rate and p95 latency.
+@@accept
+- [ ] `curl localhost:8080/actuator/prometheus | grep bookstall_orders_placed` shows your counter
+@@hint
+Avoid high-cardinality tags (such as user ids or ISBNs) on metrics: each distinct tag value creates a new time series.
+
+### p06
+title: Distributed tracing
+level: advanced
+@@task
+Trace requests with OpenTelemetry (an open standard for traces, metrics and logs) and view them in a local Jaeger or Grafana Tempo: one trace should show the HTTP request, the SQL statements and the Open Library call.
+@@steps
+1. Add Spring Boot's OpenTelemetry support (in Boot 4, the `spring-boot-starter-opentelemetry` starter) and an OTLP collector endpoint.
+2. Set `management.tracing.sampling.probability: 1.0` in dev.
+3. Run Jaeger with `docker run -p 16686:16686 -p 4318:4318 jaegertracing/all-in-one` (or its current image name) and open its UI.
+@@accept
+- [ ] Trace ids appear in your log lines, so you can jump from a log line to its trace
+
+### p07
+title: CI with GitHub Actions
+level: intermediate
+@@task
+Add `.github/workflows/ci.yml` that runs `./mvnw verify` (unit and Testcontainers integration tests) on every push and pull request.
+@@solution
+```yaml
+name: ci
+on: [push, pull_request]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+      - run: ./mvnw -B verify
+```
+GitHub-hosted Ubuntu runners include Docker, so Testcontainers works without extra setup.
+@@accept
+- [ ] A failing test turns the pull request check red
+
+### p08
+title: Publish the image from CI
+level: intermediate
+@@task
+Extend CI: on pushes to `main`, build the image and push it to GitHub Container Registry (`ghcr.io/<you>/bookstall`), tagged with the commit SHA and `latest`.
+@@accept
+- [ ] The workflow uses the built-in `GITHUB_TOKEN` with `packages: write` permission; no personal token is stored
+- [ ] The image appears under your GitHub profile's Packages
+
+### p09
+title: Graceful shutdown and configuration in production
+level: intermediate
+@@task
+Enable graceful shutdown (`server.shutdown: graceful`, the default in recent Boot versions, with `spring.lifecycle.timeout-per-shutdown-phase: 20s`), and prove an in-flight slow request completes when the container receives SIGTERM.
+@@accept
+- [ ] `docker stop` during a 5-second request still returns 200 to the client
+
+### p10
+title: Mini-project: deploy for free
+level: challenge
+@@task
+Deploy Bookstall and a managed PostgreSQL to a hosting provider with a free tier, using the image from p08. Configure everything through environment variables, run Flyway on startup, and set up a health check.
+@@accept
+- [ ] A public URL answers `/actuator/health` (only health is exposed)
+- [ ] A `DEPLOY.md` documents the steps, the environment variables, and how to roll back to the previous image tag
+@@hint
+Free tiers change often; check the current offers of providers that run containers from a registry. Watch out for free databases that expire or sleep.

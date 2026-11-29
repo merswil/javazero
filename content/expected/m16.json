@@ -1,0 +1,23 @@
+{
+ "01": "OrderService written by Ada\nPaymentService has no @Author",
+ "02": "createOrder: POST /orders (auth required)\nhealth: GET /health (public)\nlistOrders: GET /orders (auth required)",
+ "03": "valid: []\ninvalid: [name must not be blank, quantity must be >= 1, price must be >= 0]",
+ "04": "PASS additionWorks\nFAIL divisionByZeroIsHandled: ArithmeticException: / by zero\nPASS stackStartsEmpty\nFAIL subtractionWorks: expected 3 but was 4\n2 passed, 2 failed",
+ "05": "class Invoice extends Document implements Payable, Comparable\nfields: [dueDate: LocalDate, lines: List, number: String, total: BigDecimal]",
+ "06": "> greet Ada\nHello, Ada!\n> shout java\nJAVA!\n> dance now\nunknown command: dance",
+ "07": "loaded UpperCasePlugin -> HELLO\nloaded ReversePlugin -> olleh\nskipped Main$NotAPlugin: does not implement Plugin\nskipped com.example.Missing: class not found",
+ "08": "password field is private: true\nread via reflection: s3cret\nafter reflective write: changed",
+ "09": "Order { id=42, customer=Ada, total=59.9 }\n{customer=Ada, id=42, total=59.9}",
+ "10": "-> save(Ada)\n<- save returned 1\n-> save(Linus)\n<- save returned 2\n-> findName(2)\n<- findName returned Linus",
+ "11": "computing rate for EUR->USD\n1.08\n1.08\ncomputing rate for EUR->JPY\n150.62\nuncached time call 1\nuncached time call 2",
+ "12": "creating InMemoryOrderRepo\ncreating EmailNotifier\ncreating OrderService\norder 1 placed for Ada; notified: Ada\nsame OrderService instance: true",
+ "13": "GET /users/42 -> user 42\nPOST /users -> created user\nGET /health -> UP\nDELETE /users/7 -> 404 no route",
+ "14": "String is in module java.base\nHttpClient is in module java.net.http\nMain is in a named module: false\njava.base exports java.util: true",
+ "15": "jar entries: [META-INF/MANIFEST.MF, com/example/App.class]\nMain-Class: com.example.App\nImplementation-Version: 1.4.2",
+ "16": "resolved: {guava=33.0, jackson=3.1.3, slf4j=2.0.16}\nconflicts: [guava 32.1 lost to 33.0, slf4j 1.7.36 lost to 2.0.16]",
+ "17": "1.2 in [1.2,2.0): true\n1.10.1 in [1.2,2.0): true\n2.0 in [1.2,2.0): false\n1.1.9 in [1.2,2.0): false\n3.1.3 in [3.0,): true",
+ "18": "mvn package runs: validate compile test package\nmvn verify runs: validate compile test package verify\nmvn clean is not part of the default lifecycle",
+ "19": "public final class ProductBuilder {\n    private String sku;\n    private int stock;\n    private double price;\n    public ProductBuilder sku(String sku) { this.sku = sku; return this; }\n    public ProductBuilder stock(int stock) { this.stock = stock; return this; }\n    public ProductBuilder price(double price) { this.price = price; return this; }\n    public Product build() { return new Product(sku, stock, price); }\n}",
+ "20": "registered: [card, invoice, mobile]\nskipped AbstractProvider: abstract\nskipped LegacyCard: duplicate key card\npay 50.00 with card -> card charged 50.00\npay 120.00 with invoice -> invoice sent for 120.00\npay 9.99 with crypto -> no provider for crypto",
+ "__hash__": "1a589abce107f69fdb673b7f07cf4a0c448e47ff99fec93159385c79ebce909d"
+}

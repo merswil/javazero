@@ -1,0 +1,938 @@
+### 01
+title: Your first lambdas
+level: beginner
+@@task
+A **lambda** is a short anonymous function. Assign lambdas to the standard functional interfaces and call them:
+
+```text
+square(7) = 49
+isEven(10) = true
+greet("Ada") = Hello, Ada
+now: tick
+```
+@@starter
+import java.util.function.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Function<Integer, Integer> square = null; // TODO: x -> x * x
+        Predicate<Integer> isEven = null;         // TODO
+        UnaryOperator<String> greet = null;       // TODO
+        Supplier<String> tick = null;             // TODO: () -> "tick"
+        System.out.println("square(7) = " + square.apply(7));
+        System.out.println("isEven(10) = " + isEven.test(10));
+        System.out.println("greet(\"Ada\") = " + greet.apply("Ada"));
+        System.out.println("now: " + tick.get());
+    }
+}
+@@solution
+import java.util.function.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Function<Integer, Integer> square = x -> x * x;
+        Predicate<Integer> isEven = n -> n % 2 == 0;
+        UnaryOperator<String> greet = name -> "Hello, " + name;
+        Supplier<String> tick = () -> "tick";
+        System.out.println("square(7) = " + square.apply(7));
+        System.out.println("isEven(10) = " + isEven.test(10));
+        System.out.println("greet(\"Ada\") = " + greet.apply("Ada"));
+        System.out.println("now: " + tick.get());
+    }
+}
+@@hint
+`Function<T, R>` has `apply`, `Predicate<T>` has `test`, `Supplier<T>` has `get`, `Consumer<T>` has `accept`.
+
+### 02
+title: Method references
+level: beginner
+refactor: yes
+@@task
+Replace each lambda with an equivalent **method reference** (`Class::method` or `object::method`). This is a refactoring exercise: the output stays the same.
+
+```text
+[ADA, LINUS, GRACE]
+[3, 5, 5]
+[Ada, Grace, Linus]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> names = new ArrayList<>(List.of("Ada", "Linus", "Grace"));
+        System.out.println(names.stream().map(s -> s.toUpperCase()).toList());   // TODO: String::toUpperCase
+        System.out.println(names.stream().map(s -> s.length()).toList());        // TODO
+        names.sort((a, b) -> a.compareTo(b));                                    // TODO
+        System.out.println(names);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> names = new ArrayList<>(List.of("Ada", "Linus", "Grace"));
+        System.out.println(names.stream().map(String::toUpperCase).toList());
+        System.out.println(names.stream().map(String::length).toList());
+        names.sort(String::compareTo);
+        System.out.println(names);
+    }
+}
+@@hint
+`s -> s.toUpperCase()` becomes `String::toUpperCase`; `(a, b) -> a.compareTo(b)` becomes `String::compareTo`.
+
+### 03
+title: filter, map, collect
+level: beginner
+@@task
+From a list of prices, keep those over 10, add 25.5% VAT, round to cents and collect into a list:
+
+```text
+[15.06, 125.5, 25.1]
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Double> net = List.of(12.0, 4.5, 100.0, 9.99, 20.0);
+        List<Double> gross = List.of(); // TODO: stream().filter(...).map(...).toList()
+        System.out.println(gross);
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Double> net = List.of(12.0, 4.5, 100.0, 9.99, 20.0);
+        List<Double> gross = net.stream()
+                .filter(p -> p > 10)
+                .map(p -> Math.round(p * 1.255 * 100) / 100.0)
+                .toList();
+        System.out.println(gross);
+    }
+}
+@@hint
+Rounding to cents: `Math.round(x * 100) / 100.0`. (Real money code uses `BigDecimal`, Module 12.)
+
+### 04
+title: Sum, average and statistics
+level: beginner
+@@task
+Use `IntStream` and `summaryStatistics()` on order quantities:
+
+```text
+count=6, sum=47, min=2, max=15, average=7.83
+sum of 1..100 = 5050
+```
+@@starter
+import java.util.IntSummaryStatistics;
+import java.util.List;
+import java.util.stream.IntStream;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> qty = List.of(5, 15, 2, 8, 7, 10);
+        IntSummaryStatistics s = null; // TODO: qty.stream().mapToInt(Integer::intValue).summaryStatistics()
+        System.out.printf("count=%d, sum=%d, min=%d, max=%d, average=%.2f%n", s.getCount(), s.getSum(), s.getMin(), s.getMax(), s.getAverage());
+        System.out.println("sum of 1..100 = " + 0); // TODO: IntStream.rangeClosed
+    }
+}
+@@solution
+import java.util.IntSummaryStatistics;
+import java.util.List;
+import java.util.stream.IntStream;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> qty = List.of(5, 15, 2, 8, 7, 10);
+        IntSummaryStatistics s = qty.stream().mapToInt(Integer::intValue).summaryStatistics();
+        System.out.printf("count=%d, sum=%d, min=%d, max=%d, average=%.2f%n", s.getCount(), s.getSum(), s.getMin(), s.getMax(), s.getAverage());
+        System.out.println("sum of 1..100 = " + IntStream.rangeClosed(1, 100).sum());
+    }
+}
+@@hint
+Primitive streams (`IntStream`, `LongStream`, `DoubleStream`) avoid boxing and offer `sum`, `average` and `summaryStatistics`.
+
+### 05
+title: Joining strings
+level: beginner
+@@task
+Use `Collectors.joining` to build a sentence and a CSV line:
+
+```text
+Ada, Linus and Grace
+"Ada";"Linus";"Grace"
+```
+@@starter
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> names = List.of("Ada", "Linus", "Grace");
+        String first = ""; // TODO: all but last joined with ", ", then " and " + last
+        String csv = "";   // TODO: each wrapped in quotes, joined with ";"
+        System.out.println(first);
+        System.out.println(csv);
+    }
+}
+@@solution
+import java.util.List;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> names = List.of("Ada", "Linus", "Grace");
+        String first = names.subList(0, names.size() - 1).stream().collect(Collectors.joining(", "))
+                + " and " + names.get(names.size() - 1);
+        String csv = names.stream().map(n -> "\"" + n + "\"").collect(Collectors.joining(";"));
+        System.out.println(first);
+        System.out.println(csv);
+    }
+}
+@@hint
+`subList(0, size - 1)` gives all but the last element.
+
+### 06
+title: Group and count
+level: intermediate
+@@task
+Group orders by city and count them, then by city summing the totals. Use a `TreeMap` factory so the output is sorted:
+
+```text
+counts: {Espoo=2, Helsinki=3, Tampere=1}
+totals: {Espoo=75.0, Helsinki=260.5, Tampere=99.9}
+```
+@@starter
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Order(String city, double total) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Order> orders = List.of(new Order("Helsinki", 120), new Order("Espoo", 50), new Order("Helsinki", 40.5),
+                new Order("Tampere", 99.9), new Order("Espoo", 25), new Order("Helsinki", 100));
+        Map<String, Long> counts = null; // TODO: groupingBy(Order::city, TreeMap::new, counting())
+        Map<String, Double> totals = null; // TODO: summingDouble
+        System.out.println("counts: " + counts);
+        System.out.println("totals: " + totals);
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Order(String city, double total) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Order> orders = List.of(new Order("Helsinki", 120), new Order("Espoo", 50), new Order("Helsinki", 40.5),
+                new Order("Tampere", 99.9), new Order("Espoo", 25), new Order("Helsinki", 100));
+        Map<String, Long> counts = orders.stream()
+                .collect(Collectors.groupingBy(Order::city, TreeMap::new, Collectors.counting()));
+        Map<String, Double> totals = orders.stream()
+                .collect(Collectors.groupingBy(Order::city, TreeMap::new, Collectors.summingDouble(Order::total)));
+        System.out.println("counts: " + counts);
+        System.out.println("totals: " + totals);
+    }
+}
+@@hint
+The three-argument `groupingBy(classifier, mapFactory, downstream)` controls both the map type and what is collected per group.
+
+### 07
+title: partitioningBy
+level: intermediate
+@@task
+Split exam results into passed (≥ 50) and failed, collecting names:
+
+```text
+passed: [Ada, Grace, Ken]
+failed: [Linus, Barbara]
+```
+@@starter
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Result(String name, int score) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Result> rs = List.of(new Result("Ada", 91), new Result("Linus", 42), new Result("Grace", 77),
+                new Result("Barbara", 49), new Result("Ken", 50));
+        Map<Boolean, List<String>> parts = null; // TODO: partitioningBy(..., mapping(Result::name, toList()))
+        System.out.println("passed: " + parts.get(true));
+        System.out.println("failed: " + parts.get(false));
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Result(String name, int score) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Result> rs = List.of(new Result("Ada", 91), new Result("Linus", 42), new Result("Grace", 77),
+                new Result("Barbara", 49), new Result("Ken", 50));
+        Map<Boolean, List<String>> parts = rs.stream()
+                .collect(Collectors.partitioningBy(r -> r.score() >= 50,
+                        Collectors.mapping(Result::name, Collectors.toList())));
+        System.out.println("passed: " + parts.get(true));
+        System.out.println("failed: " + parts.get(false));
+    }
+}
+@@hint
+`partitioningBy` always produces both keys, `true` and `false`, even when a group is empty.
+
+### 08
+title: flatMap
+level: intermediate
+@@task
+Each order has several lines. Use `flatMap` to get one stream of all lines, then list the distinct SKUs sorted and the total quantity:
+
+```text
+skus: [INK, PAD, PEN]
+total quantity: 12
+```
+@@starter
+import java.util.List;
+
+record Line(String sku, int qty) {}
+record Order(int id, List<Line> lines) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Order> orders = List.of(
+                new Order(1, List.of(new Line("PEN", 3), new Line("PAD", 1))),
+                new Order(2, List.of(new Line("PEN", 2))),
+                new Order(3, List.of(new Line("INK", 5), new Line("PAD", 1))));
+        // TODO
+    }
+}
+@@solution
+import java.util.List;
+
+record Line(String sku, int qty) {}
+record Order(int id, List<Line> lines) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Order> orders = List.of(
+                new Order(1, List.of(new Line("PEN", 3), new Line("PAD", 1))),
+                new Order(2, List.of(new Line("PEN", 2))),
+                new Order(3, List.of(new Line("INK", 5), new Line("PAD", 1))));
+        List<String> skus = orders.stream().flatMap(o -> o.lines().stream()).map(Line::sku).distinct().sorted().toList();
+        int total = orders.stream().flatMap(o -> o.lines().stream()).mapToInt(Line::qty).sum();
+        System.out.println("skus: " + skus);
+        System.out.println("total quantity: " + total);
+    }
+}
+@@hint
+`map` turns each order into one thing; `flatMap` turns each order into a stream of things and flattens them.
+
+### 09
+title: reduce
+level: intermediate
+@@task
+`reduce` combines all elements into one value. Compute the product of numbers, the longest word, and a string concatenation:
+
+```text
+product: 120
+longest: sustainability
+concat: a-b-c
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        int product = 0; // TODO: List.of(1, 2, 3, 4, 5).stream().reduce(1, (a, b) -> a * b)
+        String longest = ""; // TODO: reduce with a BinaryOperator returning the longer word
+        String concat = "";  // TODO: reduce that joins with "-" (careful with the first element)
+        System.out.println("product: " + product);
+        System.out.println("longest: " + longest);
+        System.out.println("concat: " + concat);
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        int product = List.of(1, 2, 3, 4, 5).stream().reduce(1, (a, b) -> a * b);
+        String longest = List.of("java", "sustainability", "code", "stream").stream()
+                .reduce((a, b) -> a.length() >= b.length() ? a : b).orElse("");
+        String concat = List.of("a", "b", "c").stream().reduce((a, b) -> a + "-" + b).orElse("");
+        System.out.println("product: " + product);
+        System.out.println("longest: " + longest);
+        System.out.println("concat: " + concat);
+    }
+}
+@@hint
+`reduce(identity, op)` returns a value; `reduce(op)` returns an `Optional` because the stream might be empty.
+
+### 10
+title: toMap with merge
+level: intermediate
+@@task
+Build a map from SKU to price. Duplicate keys throw by default; supply a merge function that keeps the **lowest** price, and a `TreeMap` factory:
+
+```text
+{INK=7.5, PAD=4.2, PEN=1.1}
+```
+@@starter
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Offer(String sku, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Offer> offers = List.of(new Offer("PEN", 1.2), new Offer("PAD", 4.5), new Offer("PEN", 1.1),
+                new Offer("INK", 7.5), new Offer("PAD", 4.2));
+        Map<String, Double> best = null; // TODO: Collectors.toMap(key, value, merge, TreeMap::new)
+        System.out.println(best);
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Offer(String sku, double price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Offer> offers = List.of(new Offer("PEN", 1.2), new Offer("PAD", 4.5), new Offer("PEN", 1.1),
+                new Offer("INK", 7.5), new Offer("PAD", 4.2));
+        Map<String, Double> best = offers.stream()
+                .collect(Collectors.toMap(Offer::sku, Offer::price, Math::min, TreeMap::new));
+        System.out.println(best);
+    }
+}
+@@hint
+`Math::min` is a valid `BinaryOperator<Double>` for merging two values for the same key.
+
+### 11
+title: Sorting, limiting and skipping
+level: intermediate
+@@task
+Show page 2 (3 items per page) of products sorted by price descending, then by name:
+
+```text
+page 2: [Lamp 35.0, Mouse 25.0, Pen 25.0]
+```
+@@starter
+import java.util.*;
+
+record Product(String name, double price) {
+    @Override public String toString() { return name + " " + price; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> ps = List.of(new Product("Pen", 25), new Product("Desk", 300), new Product("Lamp", 35),
+                new Product("Chair", 150), new Product("Mouse", 25), new Product("Monitor", 220), new Product("Cable", 9));
+        int page = 2, size = 3;
+        List<Product> result = List.of(); // TODO: sorted(...).skip(...).limit(...).toList()
+        System.out.println("page " + page + ": " + result);
+    }
+}
+@@solution
+import java.util.*;
+
+record Product(String name, double price) {
+    @Override public String toString() { return name + " " + price; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Product> ps = List.of(new Product("Pen", 25), new Product("Desk", 300), new Product("Lamp", 35),
+                new Product("Chair", 150), new Product("Mouse", 25), new Product("Monitor", 220), new Product("Cable", 9));
+        int page = 2, size = 3;
+        List<Product> result = ps.stream()
+                .sorted(Comparator.comparingDouble(Product::price).reversed().thenComparing(Product::name))
+                .skip((long) (page - 1) * size)
+                .limit(size)
+                .toList();
+        System.out.println("page " + page + ": " + result);
+    }
+}
+@@hint
+Page `p` with size `s` skips `(p - 1) * s` elements. Pagination always needs a total, stable sort order (here the name breaks price ties).
+
+### 12
+title: Composing functions and predicates
+level: intermediate
+@@task
+Combine small functions with `andThen`/`compose` and predicates with `and`/`or`/`negate`:
+
+```text
+slug("  Hello World  ") = hello-world
+valid usernames: [ada_l, grace99]
+```
+
+A valid username is 3–12 characters long **and** contains only letters, digits or `_`, and is **not** in the reserved list.
+@@starter
+import java.util.*;
+import java.util.function.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Function<String, String> trim = String::strip;
+        Function<String, String> lower = String::toLowerCase;
+        Function<String, String> dashes = s -> s.replaceAll("\\s+", "-");
+        Function<String, String> slug = trim; // TODO: trim.andThen(lower).andThen(dashes)
+        System.out.println("slug(\"  Hello World  \") = " + slug.apply("  Hello World  "));
+
+        Predicate<String> lengthOk = s -> s.length() >= 3 && s.length() <= 12;
+        Predicate<String> charsOk = s -> s.matches("\\w+");
+        Predicate<String> reserved = s -> Set.of("admin", "root").contains(s);
+        Predicate<String> valid = lengthOk; // TODO: combine
+        List<String> candidates = List.of("ada_l", "x", "root", "grace99", "bad name", "averyveryverylongname");
+        System.out.println("valid usernames: " + candidates.stream().filter(valid).toList());
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.*;
+
+public class Main {
+    public static void main(String[] args) {
+        Function<String, String> trim = String::strip;
+        Function<String, String> lower = String::toLowerCase;
+        Function<String, String> dashes = s -> s.replaceAll("\\s+", "-");
+        Function<String, String> slug = trim.andThen(lower).andThen(dashes);
+        System.out.println("slug(\"  Hello World  \") = " + slug.apply("  Hello World  "));
+
+        Predicate<String> lengthOk = s -> s.length() >= 3 && s.length() <= 12;
+        Predicate<String> charsOk = s -> s.matches("\\w+");
+        Predicate<String> reserved = s -> Set.of("admin", "root").contains(s);
+        Predicate<String> valid = lengthOk.and(charsOk).and(reserved.negate());
+        List<String> candidates = List.of("ada_l", "x", "root", "grace99", "bad name", "averyveryverylongname");
+        System.out.println("valid usernames: " + candidates.stream().filter(valid).toList());
+    }
+}
+@@hint
+`f.andThen(g)` applies `f` first, then `g`; `f.compose(g)` applies `g` first.
+
+### 13
+title: Optional chaining
+level: intermediate
+@@task
+Find the email of the first active admin, if any, upper-cased. Chain `filter`, `findFirst`, `map` and `orElse`, never calling `get()`:
+
+```text
+first active admin: GRACE@EXAMPLE.COM
+first active auditor: none
+```
+@@starter
+import java.util.*;
+
+record User(String name, String role, boolean active, String email) {}
+
+public class Main {
+    static String firstActive(List<User> users, String role) {
+        return "none"; // TODO
+    }
+
+    public static void main(String[] args) {
+        List<User> users = List.of(new User("Ada", "admin", false, "ada@example.com"),
+                new User("Linus", "dev", true, "linus@example.com"),
+                new User("Grace", "admin", true, "grace@example.com"));
+        System.out.println("first active admin: " + firstActive(users, "admin"));
+        System.out.println("first active auditor: " + firstActive(users, "auditor"));
+    }
+}
+@@solution
+import java.util.*;
+
+record User(String name, String role, boolean active, String email) {}
+
+public class Main {
+    static String firstActive(List<User> users, String role) {
+        return users.stream()
+                .filter(u -> u.role().equals(role))
+                .filter(User::active)
+                .findFirst()
+                .map(User::email)
+                .map(String::toUpperCase)
+                .orElse("none");
+    }
+
+    public static void main(String[] args) {
+        List<User> users = List.of(new User("Ada", "admin", false, "ada@example.com"),
+                new User("Linus", "dev", true, "linus@example.com"),
+                new User("Grace", "admin", true, "grace@example.com"));
+        System.out.println("first active admin: " + firstActive(users, "admin"));
+        System.out.println("first active auditor: " + firstActive(users, "auditor"));
+    }
+}
+@@hint
+`findFirst()` returns an `Optional`; `map` on an empty Optional does nothing.
+
+### 14
+title: Laziness and short-circuiting
+level: advanced
+@@task
+Streams are **lazy**: nothing runs until a terminal operation, and elements flow one at a time. Add `peek` logging to see that only the needed elements are processed:
+
+```text
+filter 3
+filter 8
+map 8
+filter 12
+map 12
+result: [80, 120]
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> result = List.of(3, 8, 12, 5, 20, 1).stream()
+                .filter(n -> n > 5)       // TODO: print "filter n" inside
+                .map(n -> n * 10)         // TODO: print "map n" inside
+                .limit(2)
+                .toList();
+        System.out.println("result: " + result);
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> result = List.of(3, 8, 12, 5, 20, 1).stream()
+                .filter(n -> { System.out.println("filter " + n); return n > 5; })
+                .map(n -> { System.out.println("map " + n); return n * 10; })
+                .limit(2)
+                .toList();
+        System.out.println("result: " + result);
+    }
+}
+@@hint
+Because `limit(2)` is satisfied after 12, elements 5, 20 and 1 are never examined.
+
+### 15
+title: Infinite streams
+level: advanced
+@@task
+Generate sequences lazily with `Stream.iterate` and stop with `takeWhile`:
+
+```text
+powers of 2 below 1000: [1, 2, 4, 8, 16, 32, 64, 128, 256, 512]
+first 10 Fibonacci: [0, 1, 1, 2, 3, 5, 8, 13, 21, 34]
+```
+@@starter
+import java.util.List;
+import java.util.stream.Stream;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> powers = List.of(); // TODO: Stream.iterate(1, n -> n * 2).takeWhile(...)
+        List<Long> fib = List.of();       // TODO: iterate over long[] pairs {a, b} -> {b, a + b}, map to [0], limit 10
+        System.out.println("powers of 2 below 1000: " + powers);
+        System.out.println("first 10 Fibonacci: " + fib);
+    }
+}
+@@solution
+import java.util.List;
+import java.util.stream.Stream;
+
+public class Main {
+    public static void main(String[] args) {
+        List<Integer> powers = Stream.iterate(1, n -> n * 2).takeWhile(n -> n < 1000).toList();
+        List<Long> fib = Stream.iterate(new long[]{0, 1}, p -> new long[]{p[1], p[0] + p[1]})
+                .map(p -> p[0])
+                .limit(10)
+                .toList();
+        System.out.println("powers of 2 below 1000: " + powers);
+        System.out.println("first 10 Fibonacci: " + fib);
+    }
+}
+@@hint
+An infinite stream is fine as long as something (`limit`, `takeWhile`, `findFirst`) stops it.
+
+### 16
+title: Sales report
+level: advanced
+@@task
+Build a report from sales records with streams: revenue per product (descending), the best month, and the average order value:
+
+```text
+revenue by product:
+  laptop 2400.00
+  monitor 660.00
+  mouse 75.00
+best month: 2026-03 (1640.00)
+average order value: 627.00
+```
+@@starter
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Sale(String month, String product, int qty, double unitPrice) {
+    double revenue() { return qty * unitPrice; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Sale> sales = List.of(
+                new Sale("2026-02", "laptop", 1, 1200), new Sale("2026-02", "mouse", 3, 25),
+                new Sale("2026-03", "laptop", 1, 1200), new Sale("2026-03", "monitor", 2, 220),
+                new Sale("2026-03", "mouse", 0, 25), new Sale("2026-04", "monitor", 1, 220));
+        // TODO
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Sale(String month, String product, int qty, double unitPrice) {
+    double revenue() { return qty * unitPrice; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Sale> sales = List.of(
+                new Sale("2026-02", "laptop", 1, 1200), new Sale("2026-02", "mouse", 3, 25),
+                new Sale("2026-03", "laptop", 1, 1200), new Sale("2026-03", "monitor", 2, 220),
+                new Sale("2026-03", "mouse", 0, 25), new Sale("2026-04", "monitor", 1, 220));
+        Map<String, Double> byProduct = sales.stream()
+                .collect(Collectors.groupingBy(Sale::product, Collectors.summingDouble(Sale::revenue)));
+        System.out.println("revenue by product:");
+        byProduct.entrySet().stream()
+                .sorted(Map.Entry.<String, Double>comparingByValue().reversed())
+                .forEach(e -> System.out.printf("  %s %.2f%n", e.getKey(), e.getValue()));
+        Map.Entry<String, Double> best = sales.stream()
+                .collect(Collectors.groupingBy(Sale::month, Collectors.summingDouble(Sale::revenue)))
+                .entrySet().stream().max(Map.Entry.comparingByValue()).orElseThrow();
+        System.out.printf("best month: %s (%.2f)%n", best.getKey(), best.getValue());
+        double avg = sales.stream().filter(s -> s.qty() > 0).mapToDouble(Sale::revenue).average().orElse(0);
+        System.out.printf("average order value: %.2f%n", avg);
+    }
+}
+@@hint
+Ignore the zero-quantity line when averaging order values. Sorting map entries by value needs `Map.Entry.comparingByValue()`.
+
+### 17
+title: collectingAndThen and teeing
+level: advanced
+@@task
+Use `collectingAndThen` to make an unmodifiable sorted list, and `Collectors.teeing` to compute the minimum and maximum in **one** pass:
+
+```text
+sorted, unmodifiable: [ada, grace, linus]
+range: 3 .. 42
+```
+@@starter
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> sorted = List.of(); // TODO: collectingAndThen(toList(), list -> { sort; return unmodifiableList })
+        System.out.println("sorted, unmodifiable: " + sorted);
+        String range = ""; // TODO: teeing(minBy(...), maxBy(...), (min, max) -> min.get() + " .. " + max.get())
+        System.out.println("range: " + range);
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+public class Main {
+    public static void main(String[] args) {
+        List<String> sorted = List.of("linus", "ada", "grace").stream()
+                .collect(Collectors.collectingAndThen(Collectors.toList(), list -> {
+                    Collections.sort(list);
+                    return Collections.unmodifiableList(list);
+                }));
+        System.out.println("sorted, unmodifiable: " + sorted);
+        String range = List.of(17, 3, 42, 8).stream()
+                .collect(Collectors.teeing(
+                        Collectors.minBy(Comparator.<Integer>naturalOrder()),
+                        Collectors.maxBy(Comparator.<Integer>naturalOrder()),
+                        (min, max) -> min.get() + " .. " + max.get()));
+        System.out.println("range: " + range);
+    }
+}
+@@hint
+`teeing` sends every element to two collectors and merges their results.
+
+### 18
+title: Write your own functional interface
+level: intermediate
+@@task
+Define a `@FunctionalInterface` `Validator<T>` that returns a list of error messages, with a default `and` that combines two validators. Validate products:
+
+```text
+Product[name=Pen, price=1.2]: []
+Product[name=, price=-3.0]: [name is blank, price must be positive]
+```
+@@starter
+import java.util.*;
+
+record Product(String name, double price) {}
+
+@FunctionalInterface
+interface Validator<T> {
+    List<String> validate(T value);
+    // TODO: default Validator<T> and(Validator<T> other)
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Validator<Product> name = p -> p.name().isBlank() ? List.of("name is blank") : List.of();
+        Validator<Product> price = p -> p.price() > 0 ? List.of() : List.of("price must be positive");
+        Validator<Product> all = name; // TODO: name.and(price)
+        for (Product p : List.of(new Product("Pen", 1.2), new Product("", -3))) {
+            System.out.println(p + ": " + all.validate(p));
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+record Product(String name, double price) {}
+
+@FunctionalInterface
+interface Validator<T> {
+    List<String> validate(T value);
+
+    default Validator<T> and(Validator<T> other) {
+        return value -> {
+            List<String> errors = new ArrayList<>(validate(value));
+            errors.addAll(other.validate(value));
+            return errors;
+        };
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Validator<Product> name = p -> p.name().isBlank() ? List.of("name is blank") : List.of();
+        Validator<Product> price = p -> p.price() > 0 ? List.of() : List.of("price must be positive");
+        Validator<Product> all = name.and(price);
+        for (Product p : List.of(new Product("Pen", 1.2), new Product("", -3))) {
+            System.out.println(p + ": " + all.validate(p));
+        }
+    }
+}
+@@hint
+A functional interface has exactly one abstract method, so any lambda with the right shape implements it. Default methods do not count.
+
+### 19
+title: Word statistics in one pipeline
+level: challenge
+@@task
+From a paragraph, compute the 3 most frequent words of 4+ letters (ties alphabetical), the number of distinct words, and the average word length:
+
+```text
+top words: [code=3, java=3, runs=3]
+distinct words: 15
+average length: 3.61
+```
+@@starter
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = """
+                Java code runs on the JVM. Java runs everywhere a JVM runs,
+                and good Java code is code that is easy to read.""";
+        List<String> words = Arrays.stream(text.toLowerCase().split("[^a-z]+")).filter(w -> !w.isEmpty()).toList();
+        // TODO
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.Function;
+import java.util.stream.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = """
+                Java code runs on the JVM. Java runs everywhere a JVM runs,
+                and good Java code is code that is easy to read.""";
+        List<String> words = Arrays.stream(text.toLowerCase().split("[^a-z]+")).filter(w -> !w.isEmpty()).toList();
+        List<String> top = words.stream()
+                .filter(w -> w.length() >= 4)
+                .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+                .entrySet().stream()
+                .sorted(Map.Entry.<String, Long>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .limit(3)
+                .map(e -> e.getKey() + "=" + e.getValue())
+                .toList();
+        System.out.println("top words: " + top);
+        System.out.println("distinct words: " + words.stream().distinct().count());
+        System.out.printf("average length: %.2f%n", words.stream().mapToInt(String::length).average().orElse(0));
+    }
+}
+@@hint
+`groupingBy(Function.identity(), counting())` gives word → count. Then stream the entries and sort them.
+
+### 20
+title: Inventory alerts with streams
+level: challenge
+@@task
+Given stock levels and daily sales over a week, find products that will run out within 7 days at their average sales rate. Print them sorted by days left, and the reorder quantity needed to cover 30 days:
+
+```text
+INK: 4 in stock, sells 2.00/day, runs out in 2.0 days, reorder 56
+PEN: 20 in stock, sells 4.00/day, runs out in 5.0 days, reorder 100
+```
+@@starter
+import java.util.*;
+import java.util.stream.*;
+
+record Stock(String sku, int onHand) {}
+record DailySale(String sku, int qty) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Stock> stock = List.of(new Stock("PEN", 20), new Stock("PAD", 50), new Stock("INK", 4), new Stock("CLIP", 100));
+        List<DailySale> week = new ArrayList<>();
+        int[][] perDay = {{5, 1, 2, 0}, {3, 2, 2, 1}, {4, 0, 3, 0}, {4, 1, 1, 2}, {5, 2, 2, 0}, {3, 1, 2, 1}, {4, 0, 2, 0}};
+        String[] skus = {"PEN", "PAD", "INK", "CLIP"};
+        for (int[] day : perDay) for (int i = 0; i < skus.length; i++) week.add(new DailySale(skus[i], day[i]));
+        // TODO: average per sku over 7 days; daysLeft = onHand / avg; keep daysLeft <= 7;
+        //       reorder = ceil(avg * 30) - onHand
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.*;
+
+record Stock(String sku, int onHand) {}
+record DailySale(String sku, int qty) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Stock> stock = List.of(new Stock("PEN", 20), new Stock("PAD", 50), new Stock("INK", 4), new Stock("CLIP", 100));
+        List<DailySale> week = new ArrayList<>();
+        int[][] perDay = {{5, 1, 2, 0}, {3, 2, 2, 1}, {4, 0, 3, 0}, {4, 1, 1, 2}, {5, 2, 2, 0}, {3, 1, 2, 1}, {4, 0, 2, 0}};
+        String[] skus = {"PEN", "PAD", "INK", "CLIP"};
+        for (int[] day : perDay) for (int i = 0; i < skus.length; i++) week.add(new DailySale(skus[i], day[i]));
+        Map<String, Double> avg = week.stream()
+                .collect(Collectors.groupingBy(DailySale::sku, Collectors.summingInt(DailySale::qty)))
+                .entrySet().stream()
+                .collect(Collectors.toMap(Map.Entry::getKey, e -> e.getValue() / 7.0));
+        record Alert(String sku, int onHand, double rate, double daysLeft) {}
+        stock.stream()
+                .filter(s -> avg.getOrDefault(s.sku(), 0.0) > 0)
+                .map(s -> new Alert(s.sku(), s.onHand(), avg.get(s.sku()), s.onHand() / avg.get(s.sku())))
+                .filter(a -> a.daysLeft() <= 7)
+                .sorted(Comparator.comparingDouble(Alert::daysLeft))
+                .forEach(a -> System.out.printf("%s: %d in stock, sells %.2f/day, runs out in %.1f days, reorder %d%n",
+                        a.sku(), a.onHand(), a.rate(), a.daysLeft(), (int) Math.ceil(a.rate() * 30) - a.onHand()));
+    }
+}
+@@hint
+A **local record** (declared inside a method) is a neat way to carry several computed values through a stream.

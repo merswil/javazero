@@ -1,0 +1,23 @@
+{
+ "01": "[milk, bread, eggs]\n[milk, butter, bread, eggs]\n[milk, butter, rye bread, eggs]\n[butter, rye bread, eggs]\ncontains eggs: true, index of eggs: 2, size: 3",
+ "02": "unique in order: [java, spring, sql, docker]\nsorted: [docker, java, spring, sql]\nduplicates removed: 3",
+ "03": "{be=2, is=1, not=1, or=1, question=1, that=1, the=1, to=2}",
+ "04": "both teams: [java, sql]\neither team: [docker, go, java, kotlin, sql]\nonly team A: [docker, kotlin]",
+ "05": "queue serves: ada linus grace\nstack pops: grace linus ada",
+ "06": "dev Grace 5200\ndev Ada 4800\ndev Linus 4800\nops Ken 4100\nops Barbara 3900",
+ "07": "iterator: [SAVE10, WELCOME]\nremoveIf: [SAVE10, WELCOME]",
+ "08": "nested loops: indexes [3, 7] after 22 comparisons\nhash map: indexes [3, 7] after 8 lookups",
+ "09": "[enlist, inlets, listen, silent]\n[google]\n[rat, tar]",
+ "10": "after A, B, C: [A, B, C]\nafter get A: [B, C, A]\nafter put D: [C, A, D]",
+ "11": "top 3: [97, 91, 88]\nheap never held more than 4 elements",
+ "12": "120 g -> 2.50 EUR (band from 0 g)\n500 g -> 4.90 EUR (band from 500 g)\n1999 g -> 7.90 EUR (band from 1000 g)\n25000 g -> 19.90 EUR (band from 5000 g)\nnext band above 1999 g starts at 2000 g",
+ "13": "view: [a, b, c]\ncopy: [a, b]\nview rejects add: true",
+ "14": "input:  [[9, 10], [1, 3], [2, 6], [8, 10], [15, 18], [17, 20]]\nmerged: [[1, 6], [8, 10], [15, 20]]",
+ "15": "shortest path: 15 steps\ncells explored: 27",
+ "16": "[1, 3, -1, -3, 5, 3, 6, 7]\nwindow maxima: [3, 3, 5, 5, 6, 7]",
+ "17": "Espoo: {ink=10, pen=5}\nHelsinki: {pad=20, pen=12}\ntotals: {ink=10, pad=20, pen=17}",
+ "18": "ArrayList shifts:     5250000\nLinkedList node hops: 5249500\ninserting at the front: ArrayList 10499500, LinkedList 0",
+ "19": "1. Grace 980\n2. Ada 875\n2. Linus 875\n4. Ken 820\n5. Barbara 610\n5. Edsger 610\n7. Alan 400",
+ "20": "order: [java-basics, oop, collections, sql, spring, streams, spring-data]\ncycle detected for: [a, b, c]",
+ "__hash__": "9198002e56269b0d641993c53fd93fc1020e2bfafa93d52c9b83c6575e2132b6"
+}

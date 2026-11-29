@@ -1,0 +1,916 @@
+### 01
+title: Positive, negative or zero
+level: beginner
+@@task
+Complete `describe` with an `if` / `else if` / `else` chain:
+
+```text
+-7 is negative
+0 is zero
+42 is positive
+```
+@@starter
+public class Main {
+    static String describe(int n) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{-7, 0, 42}) {
+            System.out.println(n + " is " + describe(n));
+        }
+    }
+}
+@@solution
+public class Main {
+    static String describe(int n) {
+        if (n < 0) {
+            return "negative";
+        } else if (n == 0) {
+            return "zero";
+        } else {
+            return "positive";
+        }
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{-7, 0, 42}) {
+            System.out.println(n + " is " + describe(n));
+        }
+    }
+}
+@@hint
+Test the conditions in order; the first one that is true wins.
+
+### 02
+title: Even or odd
+level: beginner
+@@task
+Use the remainder operator `%` and the conditional operator `?:` to print:
+
+```text
+1 odd
+2 even
+3 odd
+4 even
+5 odd
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 5; i++) {
+            String kind = "?"; // TODO
+            System.out.println(i + " " + kind);
+        }
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 5; i++) {
+            String kind = i % 2 == 0 ? "even" : "odd";
+            System.out.println(i + " " + kind);
+        }
+    }
+}
+@@hint
+A number is even when `i % 2 == 0`.
+
+### 03
+title: Grade letters
+level: beginner
+@@task
+Convert a score 0–100 into a letter: 90+ A, 80+ B, 70+ C, 60+ D, otherwise F.
+
+```text
+95 -> A
+80 -> B
+79 -> C
+61 -> D
+12 -> F
+```
+@@starter
+public class Main {
+    static char grade(int score) {
+        return '?'; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int s : new int[]{95, 80, 79, 61, 12}) {
+            System.out.println(s + " -> " + grade(s));
+        }
+    }
+}
+@@solution
+public class Main {
+    static char grade(int score) {
+        if (score >= 90) return 'A';
+        if (score >= 80) return 'B';
+        if (score >= 70) return 'C';
+        if (score >= 60) return 'D';
+        return 'F';
+    }
+
+    public static void main(String[] args) {
+        for (int s : new int[]{95, 80, 79, 61, 12}) {
+            System.out.println(s + " -> " + grade(s));
+        }
+    }
+}
+@@hint
+Check from the highest threshold down. Once a `return` runs, the method ends, so you do not need `else`.
+
+### 04
+title: Leap years
+level: beginner
+@@task
+A year is a leap year if it is divisible by 4, except century years, which must be divisible by 400. Combine conditions with `&&` and `||`:
+
+```text
+1900 false
+2000 true
+2024 true
+2026 false
+```
+@@starter
+public class Main {
+    static boolean isLeap(int year) {
+        return false; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int y : new int[]{1900, 2000, 2024, 2026}) {
+            System.out.println(y + " " + isLeap(y));
+        }
+    }
+}
+@@solution
+public class Main {
+    static boolean isLeap(int year) {
+        return (year % 4 == 0 && year % 100 != 0) || year % 400 == 0;
+    }
+
+    public static void main(String[] args) {
+        for (int y : new int[]{1900, 2000, 2024, 2026}) {
+            System.out.println(y + " " + isLeap(y));
+        }
+    }
+}
+@@hint
+"Divisible by 4 and not by 100, or divisible by 400."
+
+### 05
+title: Count down with while
+level: beginner
+@@task
+Use a `while` loop to print a countdown from 5 to 1, then `Liftoff!`:
+
+```text
+5
+4
+3
+2
+1
+Liftoff!
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        // TODO: while loop
+        System.out.println("Liftoff!");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        while (n > 0) {
+            System.out.println(n);
+            n--;
+        }
+        System.out.println("Liftoff!");
+    }
+}
+@@hint
+Make sure the loop changes `n`, or it will never stop.
+
+### 06
+title: Sum and average with for
+level: beginner
+@@task
+Use a `for` loop to compute the sum of 1..100 and the sum of the even numbers in that range:
+
+```text
+sum 1..100 = 5050
+sum of evens = 2550
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int sum = 0;
+        int evens = 0;
+        // TODO: one for loop from 1 to 100
+        System.out.println("sum 1..100 = " + sum);
+        System.out.println("sum of evens = " + evens);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int sum = 0;
+        int evens = 0;
+        for (int i = 1; i <= 100; i++) {
+            sum += i;
+            if (i % 2 == 0) evens += i;
+        }
+        System.out.println("sum 1..100 = " + sum);
+        System.out.println("sum of evens = " + evens);
+    }
+}
+@@hint
+`for (int i = 1; i <= 100; i++) { ... }` visits every number once.
+
+### 07
+title: FizzBuzz
+level: beginner
+@@task
+For 1 to 15 print `Fizz` for multiples of 3, `Buzz` for multiples of 5, `FizzBuzz` for multiples of both, otherwise the number:
+
+```text
+1
+2
+Fizz
+4
+Buzz
+Fizz
+7
+8
+Fizz
+Buzz
+11
+Fizz
+13
+14
+FizzBuzz
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 15; i++) {
+            // TODO
+        }
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        for (int i = 1; i <= 15; i++) {
+            if (i % 15 == 0) System.out.println("FizzBuzz");
+            else if (i % 3 == 0) System.out.println("Fizz");
+            else if (i % 5 == 0) System.out.println("Buzz");
+            else System.out.println(i);
+        }
+    }
+}
+@@hint
+Test "multiple of both" (`i % 15 == 0`) first, otherwise the `Fizz` branch would catch 15.
+
+### 08
+title: Day type with switch
+level: beginner
+@@task
+Use an arrow `switch` expression with multiple labels per case:
+
+```text
+MONDAY: workday
+SATURDAY: weekend
+SUNDAY: weekend
+WEDNESDAY: workday
+```
+@@starter
+public class Main {
+    static String dayType(String day) {
+        return ""; // TODO: switch expression
+    }
+
+    public static void main(String[] args) {
+        for (String d : new String[]{"MONDAY", "SATURDAY", "SUNDAY", "WEDNESDAY"}) {
+            System.out.println(d + ": " + dayType(d));
+        }
+    }
+}
+@@solution
+public class Main {
+    static String dayType(String day) {
+        return switch (day) {
+            case "SATURDAY", "SUNDAY" -> "weekend";
+            default -> "workday";
+        };
+    }
+
+    public static void main(String[] args) {
+        for (String d : new String[]{"MONDAY", "SATURDAY", "SUNDAY", "WEDNESDAY"}) {
+            System.out.println(d + ": " + dayType(d));
+        }
+    }
+}
+@@hint
+`case "SATURDAY", "SUNDAY" -> "weekend";` matches either label. Arrow cases never fall through.
+
+### 09
+title: Multiplication table
+level: intermediate
+@@task
+Use nested loops to print the 1–5 multiplication table, each cell right-aligned in 4 characters (`%4d`):
+
+```text
+   1   2   3   4   5
+   2   4   6   8  10
+   3   6   9  12  15
+   4   8  12  16  20
+   5  10  15  20  25
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: outer loop for rows, inner loop for columns
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        for (int row = 1; row <= 5; row++) {
+            for (int col = 1; col <= 5; col++) {
+                System.out.printf("%4d", row * col);
+            }
+            System.out.println();
+        }
+    }
+}
+@@hint
+Print each cell with `printf("%4d", row * col)` and end each row with `println()`.
+
+### 10
+title: Right triangle of stars
+level: intermediate
+@@task
+Print a triangle with `n = 5` rows, then a centred pyramid with 4 rows:
+
+```text
+*
+**
+***
+****
+*****
+   *
+  ***
+ *****
+*******
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        // TODO: triangle
+        int h = 4;
+        // TODO: pyramid (row r has h - r spaces and 2r - 1 stars)
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int n = 5;
+        for (int r = 1; r <= n; r++) {
+            System.out.println("*".repeat(r));
+        }
+        int h = 4;
+        for (int r = 1; r <= h; r++) {
+            System.out.println(" ".repeat(h - r) + "*".repeat(2 * r - 1));
+        }
+    }
+}
+@@hint
+Row `r` of the triangle has `r` stars. Row `r` of the pyramid has `h - r` spaces followed by `2r - 1` stars.
+
+### 11
+title: Is it prime?
+level: intermediate
+@@task
+A prime has exactly two divisors. Check divisors up to the square root, and stop early with `return` as soon as you find one:
+
+```text
+primes below 40: 2 3 5 7 11 13 17 19 23 29 31 37
+```
+@@starter
+public class Main {
+    static boolean isPrime(int n) {
+        return false; // TODO
+    }
+
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("primes below 40:");
+        for (int i = 0; i < 40; i++) {
+            if (isPrime(i)) sb.append(' ').append(i);
+        }
+        System.out.println(sb);
+    }
+}
+@@solution
+public class Main {
+    static boolean isPrime(int n) {
+        if (n < 2) return false;
+        for (int d = 2; (long) d * d <= n; d++) {
+            if (n % d == 0) return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder("primes below 40:");
+        for (int i = 0; i < 40; i++) {
+            if (isPrime(i)) sb.append(' ').append(i);
+        }
+        System.out.println(sb);
+    }
+}
+@@hint
+Numbers below 2 are not prime. If `n` has a divisor larger than its square root, it also has one smaller, so `d * d <= n` is enough.
+
+### 12
+title: Sum of digits
+level: intermediate
+@@task
+Use a `while` loop with `% 10` (last digit) and `/ 10` (drop the last digit):
+
+```text
+digit sum of 0 = 0
+digit sum of 7 = 7
+digit sum of 9045 = 18
+digit sum of 2147483647 = 46
+```
+@@starter
+public class Main {
+    static int digitSum(int n) {
+        return 0; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 7, 9045, Integer.MAX_VALUE}) {
+            System.out.println("digit sum of " + n + " = " + digitSum(n));
+        }
+    }
+}
+@@solution
+public class Main {
+    static int digitSum(int n) {
+        int sum = 0;
+        while (n > 0) {
+            sum += n % 10;
+            n /= 10;
+        }
+        return sum;
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 7, 9045, Integer.MAX_VALUE}) {
+            System.out.println("digit sum of " + n + " = " + digitSum(n));
+        }
+    }
+}
+@@hint
+`9045 % 10` is 5 and `9045 / 10` is 904. Repeat until the number becomes 0.
+
+### 13
+title: Collatz steps
+level: intermediate
+@@task
+Starting from `n`, repeat: if even, halve it; if odd, take `3n + 1`; stop at 1. Count the steps:
+
+```text
+1 -> 0 steps
+6 -> 8 steps
+27 -> 111 steps
+97 -> 118 steps
+```
+@@starter
+public class Main {
+    static int steps(long n) {
+        return 0; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (long n : new long[]{1, 6, 27, 97}) {
+            System.out.println(n + " -> " + steps(n) + " steps");
+        }
+    }
+}
+@@solution
+public class Main {
+    static int steps(long n) {
+        int count = 0;
+        while (n != 1) {
+            n = n % 2 == 0 ? n / 2 : 3 * n + 1;
+            count++;
+        }
+        return count;
+    }
+
+    public static void main(String[] args) {
+        for (long n : new long[]{1, 6, 27, 97}) {
+            System.out.println(n + " -> " + steps(n) + " steps");
+        }
+    }
+}
+@@hint
+Loop `while (n != 1)` and increment a counter each time you change `n`.
+
+### 14
+title: break and continue
+level: intermediate
+@@task
+Scan the readings. Skip negative readings (they are sensor errors) with `continue`, and stop completely at the first reading above 100 with `break`. Print each accepted reading and the total:
+
+```text
+accepted 12
+accepted 40
+accepted 7
+alarm at reading 150, stopping
+total of accepted readings: 59
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int[] readings = {12, -1, 40, -5, 7, 150, 30};
+        int total = 0;
+        for (int r : readings) {
+            // TODO: continue on negatives, break above 100
+            System.out.println("accepted " + r);
+            total += r;
+        }
+        System.out.println("total of accepted readings: " + total);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int[] readings = {12, -1, 40, -5, 7, 150, 30};
+        int total = 0;
+        for (int r : readings) {
+            if (r < 0) continue;
+            if (r > 100) {
+                System.out.println("alarm at reading " + r + ", stopping");
+                break;
+            }
+            System.out.println("accepted " + r);
+            total += r;
+        }
+        System.out.println("total of accepted readings: " + total);
+    }
+}
+@@hint
+`continue` jumps to the next iteration; `break` leaves the loop.
+
+### 15
+title: Guessing game with a strategy
+level: intermediate
+@@task
+The computer thinks of a secret number between 1 and 100. Your program guesses using **binary search**: always guess the middle of the remaining range, and narrow the range with the answer "too high" or "too low". Print each guess:
+
+```text
+guess 50: too high
+guess 25: too low
+guess 37: too high
+guess 31: too high
+guess 28: too high
+guess 26: too low
+guess 27: correct after 7 guesses
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int secret = 27;
+        int low = 1, high = 100, guesses = 0;
+        while (true) {
+            int guess = (low + high) / 2;
+            guesses++;
+            // TODO: compare guess with secret, print, update low/high or stop
+            break;
+        }
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int secret = 27;
+        int low = 1, high = 100, guesses = 0;
+        while (true) {
+            int guess = (low + high) / 2;
+            guesses++;
+            if (guess == secret) {
+                System.out.println("guess " + guess + ": correct after " + guesses + " guesses");
+                break;
+            } else if (guess > secret) {
+                System.out.println("guess " + guess + ": too high");
+                high = guess - 1;
+            } else {
+                System.out.println("guess " + guess + ": too low");
+                low = guess + 1;
+            }
+        }
+    }
+}
+@@hint
+If the guess is too high, the secret is at most `guess - 1`; if too low, at least `guess + 1`.
+@@explain
+Binary search halves the range each time, so any number from 1 to 100 is found in at most 7 guesses (2^7 = 128 > 100).
+
+### 16
+title: do-while menu
+level: advanced
+@@task
+A menu-driven calculator reads commands until `quit`. Commands come from the array (instead of the keyboard). Use a `do`/`while` loop and a `switch`:
+
+```text
+> add 5
+value = 5
+> mul 4
+value = 20
+> sub 3
+value = 17
+> div 0
+error: division by zero
+> pow 2
+error: unknown command pow
+> quit
+bye, final value 17
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String[] input = {"add 5", "mul 4", "sub 3", "div 0", "pow 2", "quit"};
+        int value = 0;
+        int i = 0;
+        String line;
+        do {
+            line = input[i++];
+            System.out.println("> " + line);
+            String[] parts = line.split(" ");
+            String cmd = parts[0];
+            // TODO: switch on cmd; parse parts[1] with Integer.parseInt for arithmetic
+        } while (!line.equals("quit"));
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String[] input = {"add 5", "mul 4", "sub 3", "div 0", "pow 2", "quit"};
+        int value = 0;
+        int i = 0;
+        String line;
+        do {
+            line = input[i++];
+            System.out.println("> " + line);
+            String[] parts = line.split(" ");
+            String cmd = parts[0];
+            switch (cmd) {
+                case "quit" -> System.out.println("bye, final value " + value);
+                case "add" -> { value += Integer.parseInt(parts[1]); System.out.println("value = " + value); }
+                case "sub" -> { value -= Integer.parseInt(parts[1]); System.out.println("value = " + value); }
+                case "mul" -> { value *= Integer.parseInt(parts[1]); System.out.println("value = " + value); }
+                case "div" -> {
+                    int d = Integer.parseInt(parts[1]);
+                    if (d == 0) System.out.println("error: division by zero");
+                    else { value /= d; System.out.println("value = " + value); }
+                }
+                default -> System.out.println("error: unknown command " + cmd);
+            }
+        } while (!line.equals("quit"));
+    }
+}
+@@hint
+A `do`/`while` loop runs its body at least once and checks the condition at the end. A case with several statements uses braces: `case "add" -> { ...; ...; }`.
+
+### 17
+title: Labeled break
+level: advanced
+@@task
+Find the first pair `(i, j)` with `1 <= i < j <= 20` such that `i * i + j * j == 289`. When found, leave **both** loops at once with a labeled `break`:
+
+```text
+found 8^2 + 15^2 = 289
+checked 119 pairs
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int checked = 0;
+        // TODO: label the outer loop and break out of it from the inner loop
+        for (int i = 1; i <= 20; i++) {
+            for (int j = i + 1; j <= 20; j++) {
+                checked++;
+                if (i * i + j * j == 289) {
+                    System.out.println("found " + i + "^2 + " + j + "^2 = 289");
+                }
+            }
+        }
+        System.out.println("checked " + checked + " pairs");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int checked = 0;
+        search:
+        for (int i = 1; i <= 20; i++) {
+            for (int j = i + 1; j <= 20; j++) {
+                checked++;
+                if (i * i + j * j == 289) {
+                    System.out.println("found " + i + "^2 + " + j + "^2 = 289");
+                    break search;
+                }
+            }
+        }
+        System.out.println("checked " + checked + " pairs");
+    }
+}
+@@hint
+Write `search:` on the line before the outer `for`, then `break search;` inside the inner loop.
+
+### 18
+title: Triangle classifier
+level: advanced
+@@task
+Classify triangles from three side lengths. Invalid if any side is not positive or the triangle inequality fails (the two shorter sides must add up to more than the longest). Then: equilateral, isosceles or scalene; and also report right-angled when `a² + b² = c²` for the sorted sides.
+
+```text
+3 4 5: scalene, right-angled
+2 2 2: equilateral
+5 5 8: isosceles
+1 2 3: invalid
+0 4 4: invalid
+5 12 13: scalene, right-angled
+```
+@@starter
+public class Main {
+    static String classify(int a, int b, int c) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        int[][] cases = {{3, 4, 5}, {2, 2, 2}, {5, 5, 8}, {1, 2, 3}, {0, 4, 4}, {5, 12, 13}};
+        for (int[] t : cases) {
+            System.out.println(t[0] + " " + t[1] + " " + t[2] + ": " + classify(t[0], t[1], t[2]));
+        }
+    }
+}
+@@solution
+public class Main {
+    static String classify(int a, int b, int c) {
+        if (a <= 0 || b <= 0 || c <= 0) return "invalid";
+        int max = Math.max(a, Math.max(b, c));
+        int sum = a + b + c;
+        if (sum - max <= max) return "invalid";
+        String kind;
+        if (a == b && b == c) kind = "equilateral";
+        else if (a == b || b == c || a == c) kind = "isosceles";
+        else kind = "scalene";
+        long squares = (long) a * a + (long) b * b + (long) c * c;
+        if (squares - (long) max * max == (long) max * max) kind += ", right-angled";
+        return kind;
+    }
+
+    public static void main(String[] args) {
+        int[][] cases = {{3, 4, 5}, {2, 2, 2}, {5, 5, 8}, {1, 2, 3}, {0, 4, 4}, {5, 12, 13}};
+        for (int[] t : cases) {
+            System.out.println(t[0] + " " + t[1] + " " + t[2] + ": " + classify(t[0], t[1], t[2]));
+        }
+    }
+}
+@@hint
+You do not need to sort: the two shorter sides add up to `a + b + c - max`, and the sum of their squares is `a² + b² + c² - max²`.
+
+### 19
+title: Password strength checker
+level: challenge
+@@task
+Score a password: +1 for length ≥ 8, +1 for length ≥ 12, +1 if it has a lower-case letter, +1 for an upper-case letter, +1 for a digit, +1 for any other character. Score 0–2 is `weak`, 3–4 `medium`, 5–6 `strong`. Loop over the characters with `Character.isLowerCase`, `isUpperCase` and `isDigit`.
+
+```text
+abc: score 1 weak
+password1: score 3 medium
+Password1: score 4 medium
+Tr0ub4dor&3: score 5 strong
+correct-Horse-battery-9: score 6 strong
+```
+@@starter
+public class Main {
+    static int score(String pw) {
+        return 0; // TODO
+    }
+
+    static String label(int score) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (String pw : new String[]{"abc", "password1", "Password1", "Tr0ub4dor&3", "correct-Horse-battery-9"}) {
+            int s = score(pw);
+            System.out.println(pw + ": score " + s + " " + label(s));
+        }
+    }
+}
+@@solution
+public class Main {
+    static int score(String pw) {
+        boolean lower = false, upper = false, digit = false, other = false;
+        for (char c : pw.toCharArray()) {
+            if (Character.isLowerCase(c)) lower = true;
+            else if (Character.isUpperCase(c)) upper = true;
+            else if (Character.isDigit(c)) digit = true;
+            else other = true;
+        }
+        int s = 0;
+        if (pw.length() >= 8) s++;
+        if (pw.length() >= 12) s++;
+        if (lower) s++;
+        if (upper) s++;
+        if (digit) s++;
+        if (other) s++;
+        return s;
+    }
+
+    static String label(int score) {
+        if (score <= 2) return "weak";
+        if (score <= 4) return "medium";
+        return "strong";
+    }
+
+    public static void main(String[] args) {
+        for (String pw : new String[]{"abc", "password1", "Password1", "Tr0ub4dor&3", "correct-Horse-battery-9"}) {
+            int s = score(pw);
+            System.out.println(pw + ": score " + s + " " + label(s));
+        }
+    }
+}
+@@hint
+Use four `boolean` flags while looping over the characters, then add up the points.
+
+### 20
+title: Number to words
+level: challenge
+@@task
+Write `words(int n)` for 0 to 999 in English: `0 -> zero`, `15 -> fifteen`, `42 -> forty-two`, `300 -> three hundred`, `999 -> nine hundred ninety-nine`. Use arrays of words and `/` and `%`:
+
+```text
+0: zero
+7: seven
+15: fifteen
+42: forty-two
+100: one hundred
+115: one hundred fifteen
+300: three hundred
+999: nine hundred ninety-nine
+```
+@@starter
+public class Main {
+    static final String[] SMALL = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"};
+    static final String[] TENS = {"", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"};
+
+    static String words(int n) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 7, 15, 42, 100, 115, 300, 999}) {
+            System.out.println(n + ": " + words(n));
+        }
+    }
+}
+@@solution
+public class Main {
+    static final String[] SMALL = {"zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"};
+    static final String[] TENS = {"", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"};
+
+    static String below100(int n) {
+        if (n < 20) return SMALL[n];
+        String t = TENS[n / 10];
+        return n % 10 == 0 ? t : t + "-" + SMALL[n % 10];
+    }
+
+    static String words(int n) {
+        if (n < 100) return below100(n);
+        String h = SMALL[n / 100] + " hundred";
+        return n % 100 == 0 ? h : h + " " + below100(n % 100);
+    }
+
+    public static void main(String[] args) {
+        for (int n : new int[]{0, 7, 15, 42, 100, 115, 300, 999}) {
+            System.out.println(n + ": " + words(n));
+        }
+    }
+}
+@@hint
+Split the problem: write a helper for numbers below 100 (below 20 is a direct lookup; otherwise tens word plus `-` plus units), then add `"x hundred"` in front when needed.

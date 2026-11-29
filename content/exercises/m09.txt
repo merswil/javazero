@@ -1,0 +1,1215 @@
+### 01
+title: A generic Box
+level: beginner
+refactor: yes
+@@task
+Make `Box` generic so it can hold any type safely, without casts. This is a refactoring exercise: the output stays the same, but the cast must disappear.
+
+```text
+Box[Hello]
+Box[42]
+length: 5
+```
+@@starter
+class Box /* TODO: <T> */ {
+    private Object value; // TODO: T
+
+    Box(Object value) { this.value = value; }
+    Object get() { return value; }
+    @Override public String toString() { return "Box[" + value + "]"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Box text = new Box("Hello");   // TODO: Box<String>
+        Box number = new Box(42);      // TODO: Box<Integer>
+        System.out.println(text);
+        System.out.println(number);
+        String s = (String) text.get(); // TODO: no cast needed once generic
+        System.out.println("length: " + s.length());
+    }
+}
+@@solution
+class Box<T> {
+    private final T value;
+
+    Box(T value) { this.value = value; }
+    T get() { return value; }
+    @Override public String toString() { return "Box[" + value + "]"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Box<String> text = new Box<>("Hello");
+        Box<Integer> number = new Box<>(42);
+        System.out.println(text);
+        System.out.println(number);
+        String s = text.get();
+        System.out.println("length: " + s.length());
+    }
+}
+@@hint
+Declare a type parameter after the class name, `class Box<T>`, and use `T` wherever the value's type appears. `new Box<>(...)` lets the compiler infer `T` (the "diamond").
+
+### 02
+title: A Pair with two types
+level: beginner
+@@task
+Write `Pair<A, B>` as a record and a generic method `swap` that returns a `Pair<B, A>`:
+
+```text
+Pair[first=Ada, second=36]
+Pair[first=36, second=Ada]
+```
+@@starter
+// TODO: record Pair<A, B>(A first, B second) with Pair<B, A> swap()
+
+public class Main {
+    public static void main(String[] args) {
+        // Pair<String, Integer> p = new Pair<>("Ada", 36);
+        // System.out.println(p);
+        // Pair<Integer, String> q = p.swap();
+        // System.out.println(q);
+    }
+}
+@@solution
+record Pair<A, B>(A first, B second) {
+    Pair<B, A> swap() { return new Pair<>(second, first); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Pair<String, Integer> p = new Pair<>("Ada", 36);
+        System.out.println(p);
+        Pair<Integer, String> q = p.swap();
+        System.out.println(q);
+    }
+}
+@@hint
+Records can be generic: `record Pair<A, B>(A first, B second) { ... }`.
+
+### 03
+title: A generic method
+level: beginner
+@@task
+Write a static generic method `firstOrDefault` that returns the first element of a list, or the default when the list is empty:
+
+```text
+apple
+none
+7
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    // TODO: static <T> T firstOrDefault(List<T> list, T fallback)
+
+    public static void main(String[] args) {
+        // System.out.println(firstOrDefault(List.of("apple", "pear"), "none"));
+        // System.out.println(firstOrDefault(List.<String>of(), "none"));
+        // System.out.println(firstOrDefault(List.of(7, 8, 9), 0));
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    static <T> T firstOrDefault(List<T> list, T fallback) {
+        return list.isEmpty() ? fallback : list.get(0);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(firstOrDefault(List.of("apple", "pear"), "none"));
+        System.out.println(firstOrDefault(List.<String>of(), "none"));
+        System.out.println(firstOrDefault(List.of(7, 8, 9), 0));
+    }
+}
+@@hint
+For a generic **method**, the type parameter goes before the return type: `static <T> T name(...)`.
+
+### 04
+title: Bounded type parameters
+level: intermediate
+@@task
+Write `max` for any list of `Comparable` elements. The bound `<T extends Comparable<T>>` lets you call `compareTo`:
+
+```text
+max of [3, 17, 8] = 17
+max of [pear, apple, zucchini] = zucchini
+max of [2026-01-15, 2025-12-31] = 2026-01-15
+```
+@@starter
+import java.time.LocalDate;
+import java.util.List;
+
+public class Main {
+    static <T extends Comparable<T>> T max(List<T> items) {
+        return items.get(0); // TODO
+    }
+
+    public static void main(String[] args) {
+        System.out.println("max of [3, 17, 8] = " + max(List.of(3, 17, 8)));
+        System.out.println("max of [pear, apple, zucchini] = " + max(List.of("pear", "apple", "zucchini")));
+        System.out.println("max of [2026-01-15, 2025-12-31] = " + max(List.of(LocalDate.of(2026, 1, 15), LocalDate.of(2025, 12, 31))));
+    }
+}
+@@solution
+import java.time.LocalDate;
+import java.util.List;
+
+public class Main {
+    static <T extends Comparable<? super T>> T max(List<T> items) {
+        T best = items.get(0);
+        for (T item : items) {
+            if (item.compareTo(best) > 0) best = item;
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("max of [3, 17, 8] = " + max(List.of(3, 17, 8)));
+        System.out.println("max of [pear, apple, zucchini] = " + max(List.of("pear", "apple", "zucchini")));
+        System.out.println("max of [2026-01-15, 2025-12-31] = " + max(List.of(LocalDate.of(2026, 1, 15), LocalDate.of(2025, 12, 31))));
+    }
+}
+@@hint
+`LocalDate` implements `Comparable<ChronoLocalDate>`, not `Comparable<LocalDate>`, so the most flexible bound is `<T extends Comparable<? super T>>`.
+
+### 05
+title: Upper-bounded wildcards
+level: intermediate
+@@task
+`List<Integer>` is **not** a `List<Number>`. To accept lists of any numeric type, use `List<? extends Number>`:
+
+```text
+sum of ints = 6.0
+sum of doubles = 4.5
+sum of longs = 3.0E10
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    static double sum(List<Number> numbers) { // TODO: change the parameter type
+        double total = 0;
+        for (Number n : numbers) total += n.doubleValue();
+        return total;
+    }
+
+    public static void main(String[] args) {
+        // System.out.println("sum of ints = " + sum(List.of(1, 2, 3)));
+        // System.out.println("sum of doubles = " + sum(List.of(1.5, 3.0)));
+        // System.out.println("sum of longs = " + sum(List.of(10_000_000_000L, 20_000_000_000L)));
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    static double sum(List<? extends Number> numbers) {
+        double total = 0;
+        for (Number n : numbers) total += n.doubleValue();
+        return total;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("sum of ints = " + sum(List.of(1, 2, 3)));
+        System.out.println("sum of doubles = " + sum(List.of(1.5, 3.0)));
+        System.out.println("sum of longs = " + sum(List.of(10_000_000_000L, 20_000_000_000L)));
+    }
+}
+@@hint
+You can **read** `Number`s from a `List<? extends Number>`, but you cannot add to it (the compiler does not know the exact element type).
+
+### 06
+title: Lower-bounded wildcards
+level: intermediate
+@@task
+`fillWithSquares` adds `Integer`s. Accept a `List<? super Integer>` so it works for lists of `Integer`, `Number` or `Object`:
+
+```text
+[1, 4, 9]
+[1, 4, 9]
+[start, 1, 4, 9]
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static void fillWithSquares(List<Integer> target, int n) { // TODO: List<? super Integer>
+        for (int i = 1; i <= n; i++) target.add(i * i);
+    }
+
+    public static void main(String[] args) {
+        List<Integer> ints = new ArrayList<>();
+        List<Number> nums = new ArrayList<>();
+        List<Object> objs = new ArrayList<>(List.of("start"));
+        fillWithSquares(ints, 3);
+        // fillWithSquares(nums, 3);
+        // fillWithSquares(objs, 3);
+        System.out.println(ints);
+        System.out.println(nums);
+        System.out.println(objs);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static void fillWithSquares(List<? super Integer> target, int n) {
+        for (int i = 1; i <= n; i++) target.add(i * i);
+    }
+
+    public static void main(String[] args) {
+        List<Integer> ints = new ArrayList<>();
+        List<Number> nums = new ArrayList<>();
+        List<Object> objs = new ArrayList<>(List.of("start"));
+        fillWithSquares(ints, 3);
+        fillWithSquares(nums, 3);
+        fillWithSquares(objs, 3);
+        System.out.println(ints);
+        System.out.println(nums);
+        System.out.println(objs);
+    }
+}
+@@hint
+Remember **PECS**: Producer `extends`, Consumer `super`. This list consumes the integers you put into it.
+
+### 07
+title: PECS copy
+level: intermediate
+@@task
+Write the classic `copy(List<? super T> dest, List<? extends T> src)` that copies every element, and use it to copy integers into a list of numbers:
+
+```text
+dest: [0.5, 1, 2, 3]
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    // TODO: static <T> void copy(List<? super T> dest, List<? extends T> src)
+
+    public static void main(String[] args) {
+        List<Number> dest = new ArrayList<>(List.of(0.5));
+        List<Integer> src = List.of(1, 2, 3);
+        // copy(dest, src);
+        System.out.println("dest: " + dest);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static <T> void copy(List<? super T> dest, List<? extends T> src) {
+        for (T item : src) dest.add(item);
+    }
+
+    public static void main(String[] args) {
+        List<Number> dest = new ArrayList<>(List.of(0.5));
+        List<Integer> src = List.of(1, 2, 3);
+        copy(dest, src);
+        System.out.println("dest: " + dest);
+    }
+}
+@@hint
+Here the compiler infers `T = Integer`: `src` produces `Integer`s and `dest` (a `List<Number>`) can consume them.
+
+### 08
+title: Generic stack
+level: intermediate
+@@task
+Turn the `IntStack` idea into a generic `Stack<T>` backed by an `ArrayList`. `pop` on an empty stack returns an empty `Optional`:
+
+```text
+pushed: [a, b, c]
+pop: c
+pop: b
+peek: a
+pop: a
+pop on empty: Optional.empty
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+class Stack<T> {
+    private final List<T> items = new ArrayList<>();
+    void push(T item) { /* TODO */ }
+    Optional<T> pop() { return Optional.empty(); }  // TODO
+    Optional<T> peek() { return Optional.empty(); } // TODO
+    @Override public String toString() { return items.toString(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Stack<String> s = new Stack<>();
+        s.push("a"); s.push("b"); s.push("c");
+        System.out.println("pushed: " + s);
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("peek: " + s.peek().orElseThrow());
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("pop on empty: " + s.pop());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+class Stack<T> {
+    private final List<T> items = new ArrayList<>();
+    void push(T item) { items.add(item); }
+    Optional<T> pop() { return items.isEmpty() ? Optional.empty() : Optional.of(items.remove(items.size() - 1)); }
+    Optional<T> peek() { return items.isEmpty() ? Optional.empty() : Optional.of(items.get(items.size() - 1)); }
+    @Override public String toString() { return items.toString(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Stack<String> s = new Stack<>();
+        s.push("a"); s.push("b"); s.push("c");
+        System.out.println("pushed: " + s);
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("peek: " + s.peek().orElseThrow());
+        System.out.println("pop: " + s.pop().orElseThrow());
+        System.out.println("pop on empty: " + s.pop());
+    }
+}
+@@hint
+The top of the stack is the end of the list: `items.remove(items.size() - 1)`. (In real code, `ArrayDeque` is the standard stack.)
+
+### 09
+title: Generic repository interface
+level: intermediate
+@@task
+Define `Repository<T, ID>` with `save`, `findById` and `findAll`, and an in-memory implementation that works for any entity with an id function. Use it for two entity types:
+
+```text
+User[id=1, name=Ada]
+Optional.empty
+[Product[sku=PEN, price=120], Product[sku=PAD, price=450]]
+```
+@@starter
+import java.util.*;
+import java.util.function.Function;
+
+interface Repository<T, ID> {
+    T save(T entity);
+    Optional<T> findById(ID id);
+    List<T> findAll();
+}
+
+class InMemoryRepository<T, ID> implements Repository<T, ID> {
+    private final Map<ID, T> store = new LinkedHashMap<>();
+    private final Function<T, ID> idOf;
+    InMemoryRepository(Function<T, ID> idOf) { this.idOf = idOf; }
+    // TODO: implement the three methods
+    public T save(T entity) { return entity; }
+    public Optional<T> findById(ID id) { return Optional.empty(); }
+    public List<T> findAll() { return List.of(); }
+}
+
+record User(long id, String name) {}
+record Product(String sku, int price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        Repository<User, Long> users = new InMemoryRepository<>(User::id);
+        users.save(new User(1, "Ada"));
+        System.out.println(users.findById(1L).orElseThrow());
+        System.out.println(users.findById(2L));
+        Repository<Product, String> products = new InMemoryRepository<>(Product::sku);
+        products.save(new Product("PEN", 120));
+        products.save(new Product("PAD", 450));
+        System.out.println(products.findAll());
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.Function;
+
+interface Repository<T, ID> {
+    T save(T entity);
+    Optional<T> findById(ID id);
+    List<T> findAll();
+}
+
+class InMemoryRepository<T, ID> implements Repository<T, ID> {
+    private final Map<ID, T> store = new LinkedHashMap<>();
+    private final Function<T, ID> idOf;
+    InMemoryRepository(Function<T, ID> idOf) { this.idOf = idOf; }
+    public T save(T entity) { store.put(idOf.apply(entity), entity); return entity; }
+    public Optional<T> findById(ID id) { return Optional.ofNullable(store.get(id)); }
+    public List<T> findAll() { return List.copyOf(store.values()); }
+}
+
+record User(long id, String name) {}
+record Product(String sku, int price) {}
+
+public class Main {
+    public static void main(String[] args) {
+        Repository<User, Long> users = new InMemoryRepository<>(User::id);
+        users.save(new User(1, "Ada"));
+        System.out.println(users.findById(1L).orElseThrow());
+        System.out.println(users.findById(2L));
+        Repository<Product, String> products = new InMemoryRepository<>(Product::sku);
+        products.save(new Product("PEN", 120));
+        products.save(new Product("PAD", 450));
+        System.out.println(products.findAll());
+    }
+}
+@@hint
+`idOf.apply(entity)` extracts the key. This is the same shape as Spring Data's `CrudRepository<T, ID>` (Module 22).
+
+### 10
+title: Generic cache with expiry
+level: advanced
+@@task
+A `Cache<K, V>` stores values with an expiry time based on an injected clock (a `long[]` here, so the test controls time). `getOrCompute` returns a cached value or computes and stores it:
+
+```text
+compute price(PEN)
+120
+120
+compute price(PEN)
+120
+hits: 1, misses: 2
+```
+@@starter
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
+
+class Cache<K, V> {
+    private record Entry<V>(V value, long expiresAt) {}
+    private final Map<K, Entry<V>> map = new HashMap<>();
+    private final long ttl;
+    private final LongSupplier clock;
+    int hits = 0, misses = 0;
+
+    Cache(long ttl, LongSupplier clock) { this.ttl = ttl; this.clock = clock; }
+
+    V getOrCompute(K key, Function<K, V> loader) {
+        return loader.apply(key); // TODO: use the map; count hits and misses
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] now = {0};
+        Cache<String, Integer> cache = new Cache<>(100, () -> now[0]);
+        Function<String, Integer> price = sku -> { System.out.println("compute price(" + sku + ")"); return 120; };
+        System.out.println(cache.getOrCompute("PEN", price));
+        now[0] = 50;
+        System.out.println(cache.getOrCompute("PEN", price));
+        now[0] = 150;
+        System.out.println(cache.getOrCompute("PEN", price));
+        System.out.println("hits: " + cache.hits + ", misses: " + cache.misses);
+    }
+}
+@@solution
+import java.util.HashMap;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.function.LongSupplier;
+
+class Cache<K, V> {
+    private record Entry<V>(V value, long expiresAt) {}
+    private final Map<K, Entry<V>> map = new HashMap<>();
+    private final long ttl;
+    private final LongSupplier clock;
+    int hits = 0, misses = 0;
+
+    Cache(long ttl, LongSupplier clock) { this.ttl = ttl; this.clock = clock; }
+
+    V getOrCompute(K key, Function<K, V> loader) {
+        long now = clock.getAsLong();
+        Entry<V> e = map.get(key);
+        if (e != null && e.expiresAt() > now) {
+            hits++;
+            return e.value();
+        }
+        misses++;
+        V value = loader.apply(key);
+        map.put(key, new Entry<>(value, now + ttl));
+        return value;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        long[] now = {0};
+        Cache<String, Integer> cache = new Cache<>(100, () -> now[0]);
+        Function<String, Integer> price = sku -> { System.out.println("compute price(" + sku + ")"); return 120; };
+        System.out.println(cache.getOrCompute("PEN", price));
+        now[0] = 50;
+        System.out.println(cache.getOrCompute("PEN", price));
+        now[0] = 150;
+        System.out.println(cache.getOrCompute("PEN", price));
+        System.out.println("hits: " + cache.hits + ", misses: " + cache.misses);
+    }
+}
+@@hint
+Injecting the clock (instead of calling `System.currentTimeMillis()` inside) makes time-dependent code testable.
+
+### 11
+title: Type erasure and generic arrays
+level: advanced
+@@task
+Because of **erasure**, `T` is unknown at run time, so `new T[n]` does not compile. Pass a `Class<T>` token and use `java.lang.reflect.Array.newInstance` to build a typed array:
+
+```text
+class [Ljava.lang.String; length 3
+[x, x, x]
+class [Ljava.lang.Integer; length 2
+[7, 7]
+```
+@@starter
+import java.lang.reflect.Array;
+import java.util.Arrays;
+
+public class Main {
+    static <T> T[] filled(Class<T> type, int n, T value) {
+        return null; // TODO: create with Array.newInstance and fill
+    }
+
+    public static void main(String[] args) {
+        String[] s = filled(String.class, 3, "x");
+        System.out.println(s.getClass() + " length " + s.length);
+        System.out.println(Arrays.toString(s));
+        Integer[] i = filled(Integer.class, 2, 7);
+        System.out.println(i.getClass() + " length " + i.length);
+        System.out.println(Arrays.toString(i));
+    }
+}
+@@solution
+import java.lang.reflect.Array;
+import java.util.Arrays;
+
+public class Main {
+    @SuppressWarnings("unchecked")
+    static <T> T[] filled(Class<T> type, int n, T value) {
+        T[] arr = (T[]) Array.newInstance(type, n);
+        Arrays.fill(arr, value);
+        return arr;
+    }
+
+    public static void main(String[] args) {
+        String[] s = filled(String.class, 3, "x");
+        System.out.println(s.getClass() + " length " + s.length);
+        System.out.println(Arrays.toString(s));
+        Integer[] i = filled(Integer.class, 2, 7);
+        System.out.println(i.getClass() + " length " + i.length);
+        System.out.println(Arrays.toString(i));
+    }
+}
+@@hint
+`Array.newInstance` returns `Object`; cast it to `T[]` and suppress the unchecked warning, which is safe here because the class token guarantees the type.
+
+### 12
+title: Heap pollution with raw types
+level: advanced
+@@task
+Raw types (generic types used without `<...>`) switch off type checking. The starter puts an `Integer` into a `List<String>` through a raw reference, and the error only appears later, far from the bug. Fix `addLegacy` to take a `List<String>` so the mistake becomes a **compile** error, and correct the call:
+
+```text
+names: [Ada, Linus]
+total length: 8
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static void addLegacy(List list) { // raw type: anything goes
+        list.add(42);
+    }
+
+    public static void main(String[] args) {
+        List<String> names = new ArrayList<>(List.of("Ada"));
+        addLegacy(names);
+        System.out.println("names: " + names);
+        int total = 0;
+        for (String n : names) total += n.length(); // ClassCastException here, far from the bug
+        System.out.println("total length: " + total);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static void addLegacy(List<String> list) {
+        list.add("Linus");
+    }
+
+    public static void main(String[] args) {
+        List<String> names = new ArrayList<>(List.of("Ada"));
+        addLegacy(names);
+        System.out.println("names: " + names);
+        int total = 0;
+        for (String n : names) total += n.length();
+        System.out.println("total length: " + total);
+    }
+}
+@@hint
+With `List<String>` as the parameter type, `list.add(42)` no longer compiles. Make the method add the name `"Linus"` instead.
+
+### 13
+title: Typesafe heterogeneous container
+level: advanced
+@@task
+Store values of **different** types in one map, keyed by their `Class`, while keeping type safety on the way out (a pattern from *Effective Java*). Use `type.cast` instead of an unchecked cast:
+
+```text
+String: Ada
+Integer: 36
+Boolean: true
+Double: null
+```
+@@starter
+import java.util.HashMap;
+import java.util.Map;
+
+class Favorites {
+    private final Map<Class<?>, Object> map = new HashMap<>();
+    <T> void put(Class<T> type, T value) { /* TODO */ }
+    <T> T get(Class<T> type) { return null; } // TODO
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Favorites f = new Favorites();
+        f.put(String.class, "Ada");
+        f.put(Integer.class, 36);
+        f.put(Boolean.class, true);
+        String s = f.get(String.class);
+        int i = f.get(Integer.class);
+        System.out.println("String: " + s);
+        System.out.println("Integer: " + i);
+        System.out.println("Boolean: " + f.get(Boolean.class));
+        System.out.println("Double: " + f.get(Double.class));
+    }
+}
+@@solution
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+
+class Favorites {
+    private final Map<Class<?>, Object> map = new HashMap<>();
+    <T> void put(Class<T> type, T value) { map.put(Objects.requireNonNull(type), type.cast(value)); }
+    <T> T get(Class<T> type) { return type.cast(map.get(type)); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Favorites f = new Favorites();
+        f.put(String.class, "Ada");
+        f.put(Integer.class, 36);
+        f.put(Boolean.class, true);
+        String s = f.get(String.class);
+        int i = f.get(Integer.class);
+        System.out.println("String: " + s);
+        System.out.println("Integer: " + i);
+        System.out.println("Boolean: " + f.get(Boolean.class));
+        System.out.println("Double: " + f.get(Double.class));
+    }
+}
+@@hint
+`type.cast(obj)` returns `obj` typed as `T`, or throws `ClassCastException` if it is the wrong type; `cast(null)` returns `null`.
+
+### 14
+title: Multiple bounds
+level: advanced
+@@task
+A type parameter can have several bounds: `<T extends Number & Comparable<T>>`. Write `clamp(value, min, max)` that works for any such type:
+
+```text
+clamp(15, 0, 10) = 10
+clamp(-2.5, -1.0, 1.0) = -1.0
+clamp(7L, 0L, 100L) = 7
+```
+@@starter
+public class Main {
+    // TODO: static <T extends Number & Comparable<T>> T clamp(T value, T min, T max)
+
+    public static void main(String[] args) {
+        // System.out.println("clamp(15, 0, 10) = " + clamp(15, 0, 10));
+        // System.out.println("clamp(-2.5, -1.0, 1.0) = " + clamp(-2.5, -1.0, 1.0));
+        // System.out.println("clamp(7L, 0L, 100L) = " + clamp(7L, 0L, 100L));
+    }
+}
+@@solution
+public class Main {
+    static <T extends Number & Comparable<T>> T clamp(T value, T min, T max) {
+        if (value.compareTo(min) < 0) return min;
+        if (value.compareTo(max) > 0) return max;
+        return value;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("clamp(15, 0, 10) = " + clamp(15, 0, 10));
+        System.out.println("clamp(-2.5, -1.0, 1.0) = " + clamp(-2.5, -1.0, 1.0));
+        System.out.println("clamp(7L, 0L, 100L) = " + clamp(7L, 0L, 100L));
+    }
+}
+@@hint
+With multiple bounds, the class (`Number`) comes first, then interfaces joined with `&`.
+
+### 15
+title: Generic filter and map utilities
+level: intermediate
+@@task
+Write two generic utilities using functional interfaces: `filter(list, predicate)` and `map(list, function)`:
+
+```text
+evens: [2, 4, 6]
+lengths: [3, 5, 6]
+long names upper: [LINUS, GRACE]
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+public class Main {
+    static <T> List<T> filter(List<T> items, Predicate<? super T> keep) {
+        return items; // TODO
+    }
+
+    static <T, R> List<R> map(List<T> items, Function<? super T, ? extends R> f) {
+        return new ArrayList<>(); // TODO
+    }
+
+    public static void main(String[] args) {
+        System.out.println("evens: " + filter(List.of(1, 2, 3, 4, 5, 6), n -> n % 2 == 0));
+        List<String> names = List.of("Ada", "Linus", "Grace!");
+        System.out.println("lengths: " + map(names, String::length));
+        System.out.println("long names upper: " + map(filter(List.of("Ada", "Linus", "Grace"), s -> s.length() > 3), String::toUpperCase));
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+public class Main {
+    static <T> List<T> filter(List<T> items, Predicate<? super T> keep) {
+        List<T> out = new ArrayList<>();
+        for (T item : items) if (keep.test(item)) out.add(item);
+        return out;
+    }
+
+    static <T, R> List<R> map(List<T> items, Function<? super T, ? extends R> f) {
+        List<R> out = new ArrayList<>(items.size());
+        for (T item : items) out.add(f.apply(item));
+        return out;
+    }
+
+    public static void main(String[] args) {
+        System.out.println("evens: " + filter(List.of(1, 2, 3, 4, 5, 6), n -> n % 2 == 0));
+        List<String> names = List.of("Ada", "Linus", "Grace!");
+        System.out.println("lengths: " + map(names, String::length));
+        System.out.println("long names upper: " + map(filter(List.of("Ada", "Linus", "Grace"), s -> s.length() > 3), String::toUpperCase));
+    }
+}
+@@hint
+These are exactly what `stream().filter(...)` and `stream().map(...)` do (Module 11), written by hand.
+
+### 16
+title: A generic Result type
+level: advanced
+@@task
+Make the `Result` idea from Module 7 generic: `Result<T>` is `Ok<T>` or `Err<T>`, with a `map` that transforms the value only when it is `Ok`:
+
+```text
+Ok[value=84]
+Err[message=not a number: x]
+Ok[value=HELLO]
+```
+@@starter
+import java.util.function.Function;
+
+sealed interface Result<T> permits Ok, Err {
+    // TODO: default <R> Result<R> map(Function<? super T, ? extends R> f)
+}
+record Ok<T>(T value) implements Result<T> {}
+record Err<T>(String message) implements Result<T> {}
+
+public class Main {
+    static Result<Integer> parse(String s) {
+        try { return new Ok<>(Integer.parseInt(s)); }
+        catch (NumberFormatException e) { return new Err<>("not a number: " + s); }
+    }
+
+    public static void main(String[] args) {
+        // System.out.println(parse("42").map(n -> n * 2));
+        // System.out.println(parse("x").map(n -> n * 2));
+        // System.out.println(new Ok<>("hello").map(String::toUpperCase));
+    }
+}
+@@solution
+import java.util.function.Function;
+
+sealed interface Result<T> permits Ok, Err {
+    default <R> Result<R> map(Function<? super T, ? extends R> f) {
+        return switch (this) {
+            case Ok<T> ok -> new Ok<>(f.apply(ok.value()));
+            case Err<T> err -> new Err<>(err.message());
+        };
+    }
+}
+record Ok<T>(T value) implements Result<T> {}
+record Err<T>(String message) implements Result<T> {}
+
+public class Main {
+    static Result<Integer> parse(String s) {
+        try { return new Ok<>(Integer.parseInt(s)); }
+        catch (NumberFormatException e) { return new Err<>("not a number: " + s); }
+    }
+
+    public static void main(String[] args) {
+        System.out.println(parse("42").map(n -> n * 2));
+        System.out.println(parse("x").map(n -> n * 2));
+        System.out.println(new Ok<>("hello").map(String::toUpperCase));
+    }
+}
+@@hint
+An `Err<T>` has no value to transform; create a new `Err<R>` with the same message.
+
+### 17
+title: Generic min-max in one pass
+level: intermediate
+@@task
+Return both the smallest and largest element in one pass, as a generic record `MinMax<T>`, using a `Comparator<? super T>`:
+
+```text
+MinMax[min=1, max=9]
+MinMax[min=fig, max=banana]
+```
+
+(The second line compares strings by length.)
+@@starter
+import java.util.Comparator;
+import java.util.List;
+
+record MinMax<T>(T min, T max) {}
+
+public class Main {
+    static <T> MinMax<T> minMax(List<T> items, Comparator<? super T> cmp) {
+        return new MinMax<>(items.get(0), items.get(0)); // TODO
+    }
+
+    public static void main(String[] args) {
+        System.out.println(minMax(List.of(4, 1, 9, 7), Comparator.naturalOrder()));
+        System.out.println(minMax(List.of("apple", "fig", "banana", "kiwi"), Comparator.comparingInt(String::length)));
+    }
+}
+@@solution
+import java.util.Comparator;
+import java.util.List;
+
+record MinMax<T>(T min, T max) {}
+
+public class Main {
+    static <T> MinMax<T> minMax(List<T> items, Comparator<? super T> cmp) {
+        T min = items.get(0), max = items.get(0);
+        for (T item : items) {
+            if (cmp.compare(item, min) < 0) min = item;
+            if (cmp.compare(item, max) > 0) max = item;
+        }
+        return new MinMax<>(min, max);
+    }
+
+    public static void main(String[] args) {
+        System.out.println(minMax(List.of(4, 1, 9, 7), Comparator.naturalOrder()));
+        System.out.println(minMax(List.of("apple", "fig", "banana", "kiwi"), Comparator.comparingInt(String::length)));
+    }
+}
+@@hint
+With a strict `>` comparison, the first element of maximal length (`banana`, length 6) wins.
+
+### 18
+title: Typed event bus
+level: challenge
+@@task
+Register handlers per event **type** with `Class<E>` tokens, and dispatch each event to the handlers registered for its exact class:
+
+```text
+order handler: OrderPlaced[id=7, total=59.9]
+audit: OrderPlaced[id=7, total=59.9]
+user handler: UserRegistered[email=ada@example.com]
+no handlers for String
+```
+@@starter
+import java.util.*;
+import java.util.function.Consumer;
+
+record OrderPlaced(int id, double total) {}
+record UserRegistered(String email) {}
+
+class TypedBus {
+    private final Map<Class<?>, List<Consumer<?>>> handlers = new HashMap<>();
+
+    <E> void on(Class<E> type, Consumer<? super E> handler) {
+        // TODO
+    }
+
+    @SuppressWarnings("unchecked")
+    void publish(Object event) {
+        // TODO: look up handlers for event.getClass(); if none, print "no handlers for <SimpleName>"
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        TypedBus bus = new TypedBus();
+        bus.on(OrderPlaced.class, e -> System.out.println("order handler: " + e));
+        bus.on(OrderPlaced.class, e -> System.out.println("audit: " + e));
+        bus.on(UserRegistered.class, e -> System.out.println("user handler: " + e));
+        bus.publish(new OrderPlaced(7, 59.9));
+        bus.publish(new UserRegistered("ada@example.com"));
+        bus.publish("just a string");
+    }
+}
+@@solution
+import java.util.*;
+import java.util.function.Consumer;
+
+record OrderPlaced(int id, double total) {}
+record UserRegistered(String email) {}
+
+class TypedBus {
+    private final Map<Class<?>, List<Consumer<?>>> handlers = new HashMap<>();
+
+    <E> void on(Class<E> type, Consumer<? super E> handler) {
+        handlers.computeIfAbsent(type, k -> new ArrayList<>()).add(handler);
+    }
+
+    @SuppressWarnings("unchecked")
+    void publish(Object event) {
+        List<Consumer<?>> list = handlers.getOrDefault(event.getClass(), List.of());
+        if (list.isEmpty()) {
+            System.out.println("no handlers for " + event.getClass().getSimpleName());
+            return;
+        }
+        for (Consumer<?> h : list) ((Consumer<Object>) h).accept(event);
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        TypedBus bus = new TypedBus();
+        bus.on(OrderPlaced.class, e -> System.out.println("order handler: " + e));
+        bus.on(OrderPlaced.class, e -> System.out.println("audit: " + e));
+        bus.on(UserRegistered.class, e -> System.out.println("user handler: " + e));
+        bus.publish(new OrderPlaced(7, 59.9));
+        bus.publish(new UserRegistered("ada@example.com"));
+        bus.publish("just a string");
+    }
+}
+@@hint
+The registration method guarantees each list only holds handlers for its key's type, so the unchecked cast in `publish` is safe; that guarantee is the point of the `Class<E>` parameter.
+
+### 19
+title: A generic binary search tree
+level: challenge
+@@task
+Implement a small `Bst<K extends Comparable<K>, V>` with `put` (insert or replace), `get` (returns `Optional<V>`) and an in-order traversal that returns the keys sorted:
+
+```text
+keys in order: [apple, banana, cherry, fig, kiwi]
+get cherry: Optional[3]
+get mango: Optional.empty
+size: 5
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+class Bst<K extends Comparable<K>, V> {
+    private class Node {
+        final K key; V value; Node left, right;
+        Node(K key, V value) { this.key = key; this.value = value; }
+    }
+    private Node root;
+    private int size;
+
+    void put(K key, V value) { /* TODO */ }
+    Optional<V> get(K key) { return Optional.empty(); } // TODO
+    List<K> keys() { return new ArrayList<>(); }         // TODO: in-order
+    int size() { return size; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Bst<String, Integer> t = new Bst<>();
+        String[] words = {"fig", "banana", "kiwi", "apple", "cherry", "banana"};
+        for (int i = 0; i < words.length; i++) t.put(words[i], i + 1);
+        t.put("cherry", 3);
+        System.out.println("keys in order: " + t.keys());
+        System.out.println("get cherry: " + t.get("cherry"));
+        System.out.println("get mango: " + t.get("mango"));
+        System.out.println("size: " + t.size());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+class Bst<K extends Comparable<K>, V> {
+    private class Node {
+        final K key; V value; Node left, right;
+        Node(K key, V value) { this.key = key; this.value = value; }
+    }
+    private Node root;
+    private int size;
+
+    void put(K key, V value) { root = put(root, key, value); }
+
+    private Node put(Node n, K key, V value) {
+        if (n == null) { size++; return new Node(key, value); }
+        int c = key.compareTo(n.key);
+        if (c < 0) n.left = put(n.left, key, value);
+        else if (c > 0) n.right = put(n.right, key, value);
+        else n.value = value;
+        return n;
+    }
+
+    Optional<V> get(K key) {
+        Node n = root;
+        while (n != null) {
+            int c = key.compareTo(n.key);
+            if (c == 0) return Optional.of(n.value);
+            n = c < 0 ? n.left : n.right;
+        }
+        return Optional.empty();
+    }
+
+    List<K> keys() {
+        List<K> out = new ArrayList<>();
+        inOrder(root, out);
+        return out;
+    }
+
+    private void inOrder(Node n, List<K> out) {
+        if (n == null) return;
+        inOrder(n.left, out);
+        out.add(n.key);
+        inOrder(n.right, out);
+    }
+
+    int size() { return size; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Bst<String, Integer> t = new Bst<>();
+        String[] words = {"fig", "banana", "kiwi", "apple", "cherry", "banana"};
+        for (int i = 0; i < words.length; i++) t.put(words[i], i + 1);
+        t.put("cherry", 3);
+        System.out.println("keys in order: " + t.keys());
+        System.out.println("get cherry: " + t.get("cherry"));
+        System.out.println("get mango: " + t.get("mango"));
+        System.out.println("size: " + t.size());
+    }
+}
+@@hint
+The recursive `put` returns the (possibly new) subtree root so the parent can link it. Count `size` only when a new node is created, not on replacement.
+
+### 20
+title: Generic pipeline of stages
+level: challenge
+@@task
+Build a type-safe processing pipeline: `Pipeline<I, O>` wraps a `Function<I, O>` and `then(Function<O, R>)` returns a `Pipeline<I, R>`. The compiler must reject stages whose types do not line up. Build a pipeline from a raw CSV line to a formatted price:
+
+```text
+" PEN-01 ; 1.20 ; 3 " -> PEN-01: 3 x 1.20 = 3.60
+" PAD-02 ; 4.50 ; 2 " -> PAD-02: 2 x 4.50 = 9.00
+stages: 4
+```
+@@starter
+import java.util.function.Function;
+
+final class Pipeline<I, O> {
+    private final Function<I, O> f;
+    private final int stages;
+    private Pipeline(Function<I, O> f, int stages) { this.f = f; this.stages = stages; }
+
+    static <T> Pipeline<T, T> start() { return new Pipeline<>(Function.identity(), 0); }
+
+    <R> Pipeline<I, R> then(Function<? super O, ? extends R> next) {
+        return null; // TODO: compose, increment stages
+    }
+
+    O run(I input) { return f.apply(input); }
+    int stages() { return stages; }
+}
+
+record Line(String sku, double price, int qty) {}
+
+public class Main {
+    public static void main(String[] args) {
+        Pipeline<String, String> p = Pipeline.<String>start()
+                .then(String::strip)
+                .then(s -> s.split("\\s*;\\s*"))
+                .then(parts -> new Line(parts[0], Double.parseDouble(parts[1]), Integer.parseInt(parts[2])))
+                .then(l -> String.format("%s: %d x %.2f = %.2f", l.sku(), l.qty(), l.price(), l.price() * l.qty()));
+        for (String raw : new String[]{" PEN-01 ; 1.20 ; 3 ", " PAD-02 ; 4.50 ; 2 "}) {
+            System.out.println("\"" + raw + "\" -> " + p.run(raw));
+        }
+        System.out.println("stages: " + p.stages());
+    }
+}
+@@solution
+import java.util.function.Function;
+
+final class Pipeline<I, O> {
+    private final Function<I, O> f;
+    private final int stages;
+    private Pipeline(Function<I, O> f, int stages) { this.f = f; this.stages = stages; }
+
+    static <T> Pipeline<T, T> start() { return new Pipeline<>(Function.identity(), 0); }
+
+    <R> Pipeline<I, R> then(Function<? super O, ? extends R> next) {
+        Function<I, R> composed = input -> next.apply(f.apply(input));
+        return new Pipeline<>(composed, stages + 1);
+    }
+
+    O run(I input) { return f.apply(input); }
+    int stages() { return stages; }
+}
+
+record Line(String sku, double price, int qty) {}
+
+public class Main {
+    public static void main(String[] args) {
+        Pipeline<String, String> p = Pipeline.<String>start()
+                .then(String::strip)
+                .then(s -> s.split("\\s*;\\s*"))
+                .then(parts -> new Line(parts[0], Double.parseDouble(parts[1]), Integer.parseInt(parts[2])))
+                .then(l -> String.format("%s: %d x %.2f = %.2f", l.sku(), l.qty(), l.price(), l.price() * l.qty()));
+        for (String raw : new String[]{" PEN-01 ; 1.20 ; 3 ", " PAD-02 ; 4.50 ; 2 "}) {
+            System.out.println("\"" + raw + "\" -> " + p.run(raw));
+        }
+        System.out.println("stages: " + p.stages());
+    }
+}
+@@hint
+Composition: the new function feeds the input through the existing `f`, then through `next`. Each `then` returns a new immutable pipeline.

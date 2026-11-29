@@ -1,0 +1,23 @@
+{
+ "01": "\"42\" -> 42\n\"4 2\" -> not a number\n\"\" -> not a number\n\"-7\" -> -7",
+ "02": "10 / 2 = 5\ndone dividing 10 by 2\nerror: / by zero\ndone dividing 1 by 0",
+ "03": "withdrew 30, balance 70\nrejected: amount must be positive: -5\nrejected: insufficient funds: balance 70, requested 100",
+ "04": "index 5: array index problem\nnull text: null reference\nabc: bad number\nok: 12",
+ "05": "reserved 3 x PEN\ncannot reserve 10 x PAD: short by 6",
+ "06": "open db\nopen file\nworking...\nclose file\nclose db\ncaught: disk full",
+ "07": "primary: query failed\nsuppressed: close failed",
+ "08": "ConfigException: invalid value for port: 80a\ncaused by NumberFormatException: For input string: \"80a\"",
+ "09": "created User[ada]\nNullPointerException: email must not be null",
+ "10": "imported 3 rows\nline 3: expected 3 fields but got 2\nline 4: age is not a number: \"forty\"\nline 6: age out of range: 212",
+ "11": "attempt 1 failed: timeout\nattempt 2 failed: timeout\nattempt 3 succeeded: data\nattempt 1 failed: service down\nattempt 2 failed: service down\ngave up: service down",
+ "12": "cleanup\ncaught: important failure",
+ "13": "ada -> ADA@EXAMPLE.COM\nbob -> no email on file\neve -> no email on file",
+ "14": "404 Not Found: product 99 does not exist\n400 Bad Request: name must not be blank; price must be positive\n500 Internal Server Error: unexpected error",
+ "15": "exception: ArithmeticException: / by zero\nat average\nat report\nat main",
+ "16": "valid: Registration[username=ada_l, email=ada@example.com, password=s3cret-Pass, age=36]\ninvalid:\n - username must be 3-20 letters, digits or _\n - email must contain @\n - password must have at least 8 characters\n - age must be at least 13",
+ "17": "loaded a.txt\nfailed: b.txt is locked (UncheckedIOException wrapping IOException)",
+ "18": "call 1: error (failures 1)\ncall 2: error (failures 2)\ncall 3: error (failures 3, circuit OPEN)\ncall 4: fallback (skipped)\ncall 5: fallback (skipped)\nservice calls: 3, skipped: 2",
+ "19": "batch 1 committed: {A=40, B=60, C=0}\nbatch 2 rolled back: insufficient funds in B\nbalances unchanged: {A=40, B=60, C=0}",
+ "20": "processed: 3 ok, 4 failed\nIllegalArgumentException: 2 (first: order 2: quantity must be positive)\nIllegalStateException: 1 (first: order 4: product DISCONTINUED is discontinued)\nNullPointerException: 1 (first: order 6: order is null)",
+ "__hash__": "21700b38268363e97f6b0560eedb734f97a659546b8eb44c29a9233a60ad0e78"
+}

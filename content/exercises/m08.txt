@@ -1,0 +1,1249 @@
+### 01
+title: Catch a parsing error
+level: beginner
+@@task
+`Integer.parseInt` throws `NumberFormatException` for invalid text. Catch it and print a friendly message instead of crashing:
+
+```text
+"42" -> 42
+"4 2" -> not a number
+"" -> not a number
+"-7" -> -7
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        for (String s : new String[]{"42", "4 2", "", "-7"}) {
+            int n = Integer.parseInt(s); // TODO: try/catch
+            System.out.println("\"" + s + "\" -> " + n);
+        }
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        for (String s : new String[]{"42", "4 2", "", "-7"}) {
+            try {
+                int n = Integer.parseInt(s);
+                System.out.println("\"" + s + "\" -> " + n);
+            } catch (NumberFormatException e) {
+                System.out.println("\"" + s + "\" -> not a number");
+            }
+        }
+    }
+}
+@@hint
+Put only the code that can fail, and what depends on its result, inside `try`.
+
+### 02
+title: finally always runs
+level: beginner
+@@task
+`finally` runs whether the `try` block succeeds, throws, or returns. Complete `divide` so the program prints:
+
+```text
+10 / 2 = 5
+done dividing 10 by 2
+error: / by zero
+done dividing 1 by 0
+```
+@@starter
+public class Main {
+    static void divide(int a, int b) {
+        // TODO: try { print result } catch (ArithmeticException e) { print "error: " + message } finally { print "done ..." }
+    }
+
+    public static void main(String[] args) {
+        divide(10, 2);
+        divide(1, 0);
+    }
+}
+@@solution
+public class Main {
+    static void divide(int a, int b) {
+        try {
+            System.out.println(a + " / " + b + " = " + (a / b));
+        } catch (ArithmeticException e) {
+            System.out.println("error: " + e.getMessage());
+        } finally {
+            System.out.println("done dividing " + a + " by " + b);
+        }
+    }
+
+    public static void main(String[] args) {
+        divide(10, 2);
+        divide(1, 0);
+    }
+}
+@@hint
+Integer division by zero throws `ArithmeticException` with the message `/ by zero`.
+
+### 03
+title: Throwing exceptions
+level: beginner
+@@task
+Make `withdraw` throw `IllegalArgumentException` for a non-positive amount and `IllegalStateException` when the balance is too low. `main` catches both:
+
+```text
+withdrew 30, balance 70
+rejected: amount must be positive: -5
+rejected: insufficient funds: balance 70, requested 100
+```
+@@starter
+public class Main {
+    static long balance = 100;
+
+    static void withdraw(long amount) {
+        // TODO: validate and throw
+        balance -= amount;
+        System.out.println("withdrew " + amount + ", balance " + balance);
+    }
+
+    public static void main(String[] args) {
+        for (long a : new long[]{30, -5, 100}) {
+            try {
+                withdraw(a);
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                System.out.println("rejected: " + e.getMessage());
+            }
+        }
+    }
+}
+@@solution
+public class Main {
+    static long balance = 100;
+
+    static void withdraw(long amount) {
+        if (amount <= 0) throw new IllegalArgumentException("amount must be positive: " + amount);
+        if (amount > balance) throw new IllegalStateException("insufficient funds: balance " + balance + ", requested " + amount);
+        balance -= amount;
+        System.out.println("withdrew " + amount + ", balance " + balance);
+    }
+
+    public static void main(String[] args) {
+        for (long a : new long[]{30, -5, 100}) {
+            try {
+                withdraw(a);
+            } catch (IllegalArgumentException | IllegalStateException e) {
+                System.out.println("rejected: " + e.getMessage());
+            }
+        }
+    }
+}
+@@hint
+`IllegalArgumentException` means "the caller passed a bad value"; `IllegalStateException` means "the object is not in a state where this is allowed". A **multi-catch** (`A | B`) handles both the same way.
+
+### 04
+title: Catch order matters
+level: beginner
+@@task
+Catch blocks are tried in order, so more specific exceptions must come first. Complete the handler so each problem gets its own message:
+
+```text
+index 5: array index problem
+null text: null reference
+abc: bad number
+ok: 12
+```
+@@starter
+public class Main {
+    static String process(String text, int index) {
+        try {
+            int[] arr = new int[3];
+            arr[index] = Integer.parseInt(text.trim());
+            return "ok: " + arr[index];
+        } catch (RuntimeException e) {
+            return "something failed"; // TODO: add specific catches BEFORE this one
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("index 5: " + process("1", 5));
+        System.out.println("null text: " + process(null, 0));
+        System.out.println("abc: " + process("abc", 0));
+        System.out.println(process("12", 1));
+    }
+}
+@@solution
+public class Main {
+    static String process(String text, int index) {
+        try {
+            int[] arr = new int[3];
+            arr[index] = Integer.parseInt(text.trim());
+            return "ok: " + arr[index];
+        } catch (ArrayIndexOutOfBoundsException e) {
+            return "array index problem";
+        } catch (NullPointerException e) {
+            return "null reference";
+        } catch (NumberFormatException e) {
+            return "bad number";
+        } catch (RuntimeException e) {
+            return "something failed";
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("index 5: " + process("1", 5));
+        System.out.println("null text: " + process(null, 0));
+        System.out.println("abc: " + process("abc", 0));
+        System.out.println(process("12", 1));
+    }
+}
+@@hint
+If `catch (RuntimeException e)` came first, the specific catches below it would be unreachable, and the compiler would reject them.
+
+### 05
+title: A custom checked exception
+level: intermediate
+@@task
+Create a **checked** exception `InsufficientStockException extends Exception` carrying the SKU and the shortage. Checked exceptions must be declared with `throws` and handled by callers:
+
+```text
+reserved 3 x PEN
+cannot reserve 10 x PAD: short by 6
+```
+@@starter
+import java.util.HashMap;
+import java.util.Map;
+
+// TODO: class InsufficientStockException extends Exception with sku() and shortBy()
+
+public class Main {
+    static final Map<String, Integer> stock = new HashMap<>(Map.of("PEN", 5, "PAD", 4));
+
+    static void reserve(String sku, int qty) /* TODO: throws ... */ {
+        int have = stock.get(sku);
+        // TODO: throw if have < qty
+        stock.put(sku, have - qty);
+        System.out.println("reserved " + qty + " x " + sku);
+    }
+
+    public static void main(String[] args) {
+        reserve("PEN", 3);
+        reserve("PAD", 10); // TODO: catch and print "cannot reserve 10 x PAD: short by 6"
+    }
+}
+@@solution
+import java.util.HashMap;
+import java.util.Map;
+
+class InsufficientStockException extends Exception {
+    private final String sku;
+    private final int shortBy;
+
+    InsufficientStockException(String sku, int shortBy) {
+        super("insufficient stock for " + sku + ", short by " + shortBy);
+        this.sku = sku;
+        this.shortBy = shortBy;
+    }
+
+    String sku() { return sku; }
+    int shortBy() { return shortBy; }
+}
+
+public class Main {
+    static final Map<String, Integer> stock = new HashMap<>(Map.of("PEN", 5, "PAD", 4));
+
+    static void reserve(String sku, int qty) throws InsufficientStockException {
+        int have = stock.get(sku);
+        if (have < qty) throw new InsufficientStockException(sku, qty - have);
+        stock.put(sku, have - qty);
+        System.out.println("reserved " + qty + " x " + sku);
+    }
+
+    public static void main(String[] args) {
+        try {
+            reserve("PEN", 3);
+            reserve("PAD", 10);
+        } catch (InsufficientStockException e) {
+            System.out.println("cannot reserve 10 x " + e.sku() + ": short by " + e.shortBy());
+        }
+    }
+}
+@@hint
+Pass a message to `super(...)` so the exception also prints well in logs. Extra fields let callers react programmatically.
+
+### 06
+title: try-with-resources
+level: intermediate
+@@task
+Any `AutoCloseable` used in `try (...)` is closed automatically, in **reverse** order of opening, even if the body throws:
+
+```text
+open db
+open file
+working...
+close file
+close db
+caught: disk full
+```
+@@starter
+class Resource implements AutoCloseable {
+    private final String name;
+    Resource(String name) { this.name = name; System.out.println("open " + name); }
+    @Override public void close() { System.out.println("close " + name); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // TODO: try (Resource db = ...; Resource file = ...) { print working...; throw new IllegalStateException("disk full"); }
+        //       catch and print "caught: " + message
+    }
+}
+@@solution
+class Resource implements AutoCloseable {
+    private final String name;
+    Resource(String name) { this.name = name; System.out.println("open " + name); }
+    @Override public void close() { System.out.println("close " + name); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try (Resource db = new Resource("db"); Resource file = new Resource("file")) {
+            System.out.println("working...");
+            throw new IllegalStateException("disk full");
+        } catch (IllegalStateException e) {
+            System.out.println("caught: " + e.getMessage());
+        }
+    }
+}
+@@hint
+Resources are closed before the `catch` block runs.
+
+### 07
+title: Suppressed exceptions
+level: advanced
+@@task
+If both the body **and** `close()` throw, try-with-resources keeps the body's exception and attaches the close failure as **suppressed** (an old-style `finally` would lose the original). Show it:
+
+```text
+primary: query failed
+suppressed: close failed
+```
+@@starter
+class Connection implements AutoCloseable {
+    @Override public void close() { throw new IllegalStateException("close failed"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try (Connection c = new Connection()) {
+            throw new RuntimeException("query failed");
+        } catch (RuntimeException e) {
+            System.out.println("primary: " + e.getMessage());
+            // TODO: print each e.getSuppressed() message
+        }
+    }
+}
+@@solution
+class Connection implements AutoCloseable {
+    @Override public void close() { throw new IllegalStateException("close failed"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        try (Connection c = new Connection()) {
+            throw new RuntimeException("query failed");
+        } catch (RuntimeException e) {
+            System.out.println("primary: " + e.getMessage());
+            for (Throwable s : e.getSuppressed()) System.out.println("suppressed: " + s.getMessage());
+        }
+    }
+}
+@@hint
+`getSuppressed()` returns an array of `Throwable`.
+
+### 08
+title: Exception chaining
+level: intermediate
+@@task
+When translating a low-level exception into a higher-level one, keep the original as the **cause**. Wrap the `NumberFormatException` in a `ConfigException`, then walk the cause chain:
+
+```text
+ConfigException: invalid value for port: 80a
+caused by NumberFormatException: For input string: "80a"
+```
+@@starter
+import java.util.Map;
+
+class ConfigException extends RuntimeException {
+    ConfigException(String message, Throwable cause) { super(message, cause); }
+}
+
+public class Main {
+    static int port(Map<String, String> config) {
+        String raw = config.get("port");
+        return Integer.parseInt(raw); // TODO: catch and wrap in ConfigException with the cause
+    }
+
+    public static void main(String[] args) {
+        try {
+            port(Map.of("port", "80a"));
+        } catch (RuntimeException e) {
+            // TODO: print e and each cause: "ClassName: message", causes prefixed with "caused by "
+        }
+    }
+}
+@@solution
+import java.util.Map;
+
+class ConfigException extends RuntimeException {
+    ConfigException(String message, Throwable cause) { super(message, cause); }
+}
+
+public class Main {
+    static int port(Map<String, String> config) {
+        String raw = config.get("port");
+        try {
+            return Integer.parseInt(raw);
+        } catch (NumberFormatException e) {
+            throw new ConfigException("invalid value for port: " + raw, e);
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            port(Map.of("port", "80a"));
+        } catch (RuntimeException e) {
+            Throwable t = e;
+            String prefix = "";
+            while (t != null) {
+                System.out.println(prefix + t.getClass().getSimpleName() + ": " + t.getMessage());
+                prefix = "caused by ";
+                t = t.getCause();
+            }
+        }
+    }
+}
+@@hint
+Pass the caught exception as the second constructor argument. Never write `throw new X(e.getMessage())`: it throws away the original stack trace.
+
+### 09
+title: Fail fast with requireNonNull
+level: beginner
+@@task
+Check arguments at the start of a constructor so a bad object is never created. Use `Objects.requireNonNull(value, message)`:
+
+```text
+created User[ada]
+NullPointerException: email must not be null
+```
+@@starter
+import java.util.Objects;
+
+class User {
+    private final String name;
+    private final String email;
+
+    User(String name, String email) {
+        this.name = name;   // TODO: requireNonNull
+        this.email = email; // TODO: requireNonNull
+    }
+
+    @Override public String toString() { return "User[" + name + "]"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("created " + new User("ada", "ada@example.com"));
+        try {
+            new User("linus", null);
+            System.out.println("created a broken user!");
+        } catch (NullPointerException e) {
+            System.out.println("NullPointerException: " + e.getMessage());
+        }
+    }
+}
+@@solution
+import java.util.Objects;
+
+class User {
+    private final String name;
+    private final String email;
+
+    User(String name, String email) {
+        this.name = Objects.requireNonNull(name, "name must not be null");
+        this.email = Objects.requireNonNull(email, "email must not be null");
+    }
+
+    @Override public String toString() { return "User[" + name + "]"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("created " + new User("ada", "ada@example.com"));
+        try {
+            new User("linus", null);
+            System.out.println("created a broken user!");
+        } catch (NullPointerException e) {
+            System.out.println("NullPointerException: " + e.getMessage());
+        }
+    }
+}
+@@hint
+`requireNonNull` returns its argument, so you can check and assign in one line.
+
+### 10
+title: Safe file importer
+level: intermediate
+@@task
+Import CSV lines `name,age,email`. A bad line must not stop the import: collect a clear error per line number and import the rest:
+
+```text
+imported 3 rows
+line 3: expected 3 fields but got 2
+line 4: age is not a number: "forty"
+line 6: age out of range: 212
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+record Person(String name, int age, String email) {}
+
+public class Main {
+    static Person parse(String line) {
+        // TODO: throw IllegalArgumentException with the messages shown in the task
+        String[] f = line.split(",");
+        return new Person(f[0].trim(), Integer.parseInt(f[1].trim()), f[2].trim());
+    }
+
+    public static void main(String[] args) {
+        String csv = """
+                Ada,36,ada@example.com
+                Linus,54,linus@example.com
+                Grace,grace@example.com
+                Alan,forty,alan@example.com
+                Margaret,87,margaret@example.com
+                Ken,212,ken@example.com
+                """;
+        List<Person> ok = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        String[] lines = csv.strip().split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            ok.add(parse(lines[i])); // TODO: catch per line, record "line N: message"
+        }
+        System.out.println("imported " + ok.size() + " rows");
+        errors.forEach(System.out::println);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+record Person(String name, int age, String email) {}
+
+public class Main {
+    static Person parse(String line) {
+        String[] f = line.split(",");
+        if (f.length != 3) throw new IllegalArgumentException("expected 3 fields but got " + f.length);
+        int age;
+        try {
+            age = Integer.parseInt(f[1].trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException("age is not a number: \"" + f[1].trim() + "\"", e);
+        }
+        if (age < 0 || age > 150) throw new IllegalArgumentException("age out of range: " + age);
+        return new Person(f[0].trim(), age, f[2].trim());
+    }
+
+    public static void main(String[] args) {
+        String csv = """
+                Ada,36,ada@example.com
+                Linus,54,linus@example.com
+                Grace,grace@example.com
+                Alan,forty,alan@example.com
+                Margaret,87,margaret@example.com
+                Ken,212,ken@example.com
+                """;
+        List<Person> ok = new ArrayList<>();
+        List<String> errors = new ArrayList<>();
+        String[] lines = csv.strip().split("\n");
+        for (int i = 0; i < lines.length; i++) {
+            try {
+                ok.add(parse(lines[i]));
+            } catch (IllegalArgumentException e) {
+                errors.add("line " + (i + 1) + ": " + e.getMessage());
+            }
+        }
+        System.out.println("imported " + ok.size() + " rows");
+        errors.forEach(System.out::println);
+    }
+}
+@@hint
+Validate in `parse` and throw with a precise message; catch in the loop so one bad line only affects itself. `NumberFormatException` is itself an `IllegalArgumentException`, so wrap it to give a clearer message.
+
+### 11
+title: Retry with exceptions
+level: intermediate
+@@task
+A flaky service fails twice before succeeding. Write `retry(task, maxAttempts)` that retries on `RuntimeException` and gives up after the limit by rethrowing the last failure:
+
+```text
+attempt 1 failed: timeout
+attempt 2 failed: timeout
+attempt 3 succeeded: data
+attempt 1 failed: service down
+attempt 2 failed: service down
+gave up: service down
+```
+@@starter
+import java.util.function.Supplier;
+
+public class Main {
+    static <T> T retry(Supplier<T> task, int maxAttempts) {
+        return task.get(); // TODO: loop, print each failure, rethrow the last one
+    }
+
+    public static void main(String[] args) {
+        int[] calls = {0};
+        Supplier<String> flaky = () -> {
+            if (++calls[0] < 3) throw new RuntimeException("timeout");
+            return "data";
+        };
+        System.out.println(retry(flaky, 5));
+        try {
+            retry(() -> { throw new RuntimeException("service down"); }, 2);
+        } catch (RuntimeException e) {
+            System.out.println("gave up: " + e.getMessage());
+        }
+    }
+}
+@@solution
+import java.util.function.Supplier;
+
+public class Main {
+    static <T> T retry(Supplier<T> task, int maxAttempts) {
+        RuntimeException last = null;
+        for (int attempt = 1; attempt <= maxAttempts; attempt++) {
+            try {
+                T result = task.get();
+                System.out.print("attempt " + attempt + " succeeded: ");
+                return result;
+            } catch (RuntimeException e) {
+                last = e;
+                System.out.println("attempt " + attempt + " failed: " + e.getMessage());
+            }
+        }
+        throw last;
+    }
+
+    public static void main(String[] args) {
+        int[] calls = {0};
+        Supplier<String> flaky = () -> {
+            if (++calls[0] < 3) throw new RuntimeException("timeout");
+            return "data";
+        };
+        System.out.println(retry(flaky, 5));
+        try {
+            retry(() -> { throw new RuntimeException("service down"); }, 2);
+        } catch (RuntimeException e) {
+            System.out.println("gave up: " + e.getMessage());
+        }
+    }
+}
+@@hint
+Remember the last exception in a variable outside the loop; after the loop ends, throw it. (Real systems also wait between attempts; see Module 25.)
+
+### 12
+title: The return-in-finally trap
+level: advanced
+@@task
+A `return` inside `finally` silently **discards** any exception from `try`. Run the starter to see the bug: the error disappears. Fix `riskyBad` by moving the cleanup so the exception propagates:
+
+```text
+cleanup
+caught: important failure
+```
+@@starter
+public class Main {
+    @SuppressWarnings("finally")
+    static int riskyBad() {
+        try {
+            throw new IllegalStateException("important failure");
+        } finally {
+            System.out.println("cleanup");
+            return -1; // swallows the exception!
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            int r = riskyBad();
+            System.out.println("returned " + r + " and the failure was lost");
+        } catch (IllegalStateException e) {
+            System.out.println("caught: " + e.getMessage());
+        }
+    }
+}
+@@solution
+public class Main {
+    static int riskyBad() {
+        try {
+            throw new IllegalStateException("important failure");
+        } finally {
+            System.out.println("cleanup");
+        }
+    }
+
+    public static void main(String[] args) {
+        try {
+            int r = riskyBad();
+            System.out.println("returned " + r + " and the failure was lost");
+        } catch (IllegalStateException e) {
+            System.out.println("caught: " + e.getMessage());
+        }
+    }
+}
+@@hint
+Never `return` (or `throw`) from a `finally` block. Use `finally` only for cleanup.
+
+### 13
+title: Optional instead of null
+level: intermediate
+@@task
+Return `Optional` for "maybe absent" results instead of `null` or exceptions. Complete `findEmail` and use `map`/`orElse`:
+
+```text
+ada -> ADA@EXAMPLE.COM
+bob -> no email on file
+eve -> no email on file
+```
+@@starter
+import java.util.Map;
+import java.util.Optional;
+
+public class Main {
+    static final Map<String, String> EMAILS = Map.of("ada", "ada@example.com", "eve", "");
+
+    static Optional<String> findEmail(String user) {
+        return Optional.empty(); // TODO: absent when missing or blank
+    }
+
+    public static void main(String[] args) {
+        for (String u : new String[]{"ada", "bob", "eve"}) {
+            System.out.println(u + " -> " + findEmail(u).map(String::toUpperCase).orElse("no email on file"));
+        }
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.Optional;
+
+public class Main {
+    static final Map<String, String> EMAILS = Map.of("ada", "ada@example.com", "eve", "");
+
+    static Optional<String> findEmail(String user) {
+        return Optional.ofNullable(EMAILS.get(user)).filter(e -> !e.isBlank());
+    }
+
+    public static void main(String[] args) {
+        for (String u : new String[]{"ada", "bob", "eve"}) {
+            System.out.println(u + " -> " + findEmail(u).map(String::toUpperCase).orElse("no email on file"));
+        }
+    }
+}
+@@hint
+`Optional.ofNullable(x)` is empty when `x` is null; `.filter(...)` empties it when the condition fails.
+
+### 14
+title: Exception hierarchy for an API
+level: advanced
+@@task
+Design a small hierarchy: abstract `ShopException extends RuntimeException` with an HTTP-like `status()`; `NotFoundException` (404) and `ValidationException` (400, with a list of field errors). One handler maps any of them to a response line:
+
+```text
+404 Not Found: product 99 does not exist
+400 Bad Request: name must not be blank; price must be positive
+500 Internal Server Error: unexpected error
+```
+@@starter
+import java.util.List;
+
+abstract class ShopException extends RuntimeException {
+    ShopException(String message) { super(message); }
+    abstract int status();
+}
+
+// TODO: NotFoundException (404) and ValidationException (400, takes List<String> errors joined with "; ")
+
+public class Main {
+    static String handle(Runnable action) {
+        try {
+            action.run();
+            return "200 OK";
+        } catch (RuntimeException e) {
+            return "TODO"; // TODO: ShopException -> status + reason + message; others -> 500 "unexpected error"
+        }
+    }
+
+    static String reason(int status) {
+        return switch (status) { case 400 -> "Bad Request"; case 404 -> "Not Found"; default -> "Internal Server Error"; };
+    }
+
+    public static void main(String[] args) {
+        // System.out.println(handle(() -> { throw new NotFoundException("product 99 does not exist"); }));
+        // System.out.println(handle(() -> { throw new ValidationException(List.of("name must not be blank", "price must be positive")); }));
+        System.out.println(handle(() -> { throw new NullPointerException("secret internal detail"); }));
+    }
+}
+@@solution
+import java.util.List;
+
+abstract class ShopException extends RuntimeException {
+    ShopException(String message) { super(message); }
+    abstract int status();
+}
+
+class NotFoundException extends ShopException {
+    NotFoundException(String message) { super(message); }
+    int status() { return 404; }
+}
+
+class ValidationException extends ShopException {
+    private final List<String> errors;
+    ValidationException(List<String> errors) { super(String.join("; ", errors)); this.errors = List.copyOf(errors); }
+    List<String> errors() { return errors; }
+    int status() { return 400; }
+}
+
+public class Main {
+    static String handle(Runnable action) {
+        try {
+            action.run();
+            return "200 OK";
+        } catch (ShopException e) {
+            return e.status() + " " + reason(e.status()) + ": " + e.getMessage();
+        } catch (RuntimeException e) {
+            return "500 " + reason(500) + ": unexpected error";
+        }
+    }
+
+    static String reason(int status) {
+        return switch (status) { case 400 -> "Bad Request"; case 404 -> "Not Found"; default -> "Internal Server Error"; };
+    }
+
+    public static void main(String[] args) {
+        System.out.println(handle(() -> { throw new NotFoundException("product 99 does not exist"); }));
+        System.out.println(handle(() -> { throw new ValidationException(List.of("name must not be blank", "price must be positive")); }));
+        System.out.println(handle(() -> { throw new NullPointerException("secret internal detail"); }));
+    }
+}
+@@hint
+Never expose an unexpected exception's message to clients; it may leak internals. This handler is exactly what Spring's `@RestControllerAdvice` does in Module 21.
+
+### 15
+title: Stack traces tell the story
+level: intermediate
+@@task
+Read a stack trace programmatically. Trigger an exception three calls deep and print the method names from `getStackTrace()` (only methods of `Main`):
+
+```text
+exception: ArithmeticException: / by zero
+at average
+at report
+at main
+```
+@@starter
+public class Main {
+    static int average(int total, int count) { return total / count; }
+    static String report(int total, int count) { return "avg " + average(total, count); }
+
+    public static void main(String[] args) {
+        try {
+            report(10, 0);
+        } catch (ArithmeticException e) {
+            System.out.println("exception: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            // TODO: for each StackTraceElement whose class is Main, print "at " + method name
+        }
+    }
+}
+@@solution
+public class Main {
+    static int average(int total, int count) { return total / count; }
+    static String report(int total, int count) { return "avg " + average(total, count); }
+
+    public static void main(String[] args) {
+        try {
+            report(10, 0);
+        } catch (ArithmeticException e) {
+            System.out.println("exception: " + e.getClass().getSimpleName() + ": " + e.getMessage());
+            for (StackTraceElement el : e.getStackTrace()) {
+                if (el.getClassName().equals("Main")) System.out.println("at " + el.getMethodName());
+            }
+        }
+    }
+}
+@@hint
+The first element is where the exception was thrown; each next one is the caller. Read real stack traces top-down to the first line of **your** code.
+
+### 16
+title: Validation that collects all errors
+level: advanced
+@@task
+Throwing on the first error frustrates users with forms. Validate a registration completely and throw one `ValidationException` listing every problem:
+
+```text
+valid: Registration[username=ada_l, email=ada@example.com, password=s3cret-Pass, age=36]
+invalid:
+ - username must be 3-20 letters, digits or _
+ - email must contain @
+ - password must have at least 8 characters
+ - age must be at least 13
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+class ValidationException extends RuntimeException {
+    final List<String> errors;
+    ValidationException(List<String> errors) { super(String.join(", ", errors)); this.errors = errors; }
+}
+
+record Registration(String username, String email, String password, int age) {
+    Registration {
+        List<String> errors = new ArrayList<>();
+        // TODO: add every failed rule; throw if any
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("valid: " + new Registration("ada_l", "ada@example.com", "s3cret-Pass", 36));
+        try {
+            new Registration("a!", "ada.example.com", "short", 9);
+        } catch (ValidationException e) {
+            System.out.println("invalid:");
+            e.errors.forEach(err -> System.out.println(" - " + err));
+        }
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+class ValidationException extends RuntimeException {
+    final List<String> errors;
+    ValidationException(List<String> errors) { super(String.join(", ", errors)); this.errors = errors; }
+}
+
+record Registration(String username, String email, String password, int age) {
+    Registration {
+        List<String> errors = new ArrayList<>();
+        if (username == null || !username.matches("\\w{3,20}")) errors.add("username must be 3-20 letters, digits or _");
+        if (email == null || !email.contains("@")) errors.add("email must contain @");
+        if (password == null || password.length() < 8) errors.add("password must have at least 8 characters");
+        if (age < 13) errors.add("age must be at least 13");
+        if (!errors.isEmpty()) throw new ValidationException(List.copyOf(errors));
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("valid: " + new Registration("ada_l", "ada@example.com", "s3cret-Pass", 36));
+        try {
+            new Registration("a!", "ada.example.com", "short", 9);
+        } catch (ValidationException e) {
+            System.out.println("invalid:");
+            e.errors.forEach(err -> System.out.println(" - " + err));
+        }
+    }
+}
+@@hint
+`\w` in a regular expression matches a letter, digit or underscore; `{3,20}` repeats it 3 to 20 times.
+
+### 17
+title: Checked versus unchecked
+level: intermediate
+@@task
+Lambdas such as those in `forEach` cannot throw checked exceptions. Wrap the checked `java.io.IOException` thrown by `load` in the standard `UncheckedIOException`, and unwrap it at the top:
+
+```text
+loaded a.txt
+failed: b.txt is locked (UncheckedIOException wrapping IOException)
+```
+@@starter
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+
+public class Main {
+    static String load(String name) throws IOException {
+        if (name.startsWith("b")) throw new IOException(name + " is locked");
+        return "loaded " + name;
+    }
+
+    public static void main(String[] args) {
+        try {
+            List.of("a.txt", "b.txt").forEach(name -> {
+                // TODO: call load, wrap IOException in UncheckedIOException
+            });
+        } catch (UncheckedIOException e) {
+            System.out.println("failed: " + e.getCause().getMessage()
+                    + " (" + e.getClass().getSimpleName() + " wrapping " + e.getCause().getClass().getSimpleName() + ")");
+        }
+    }
+}
+@@solution
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.List;
+
+public class Main {
+    static String load(String name) throws IOException {
+        if (name.startsWith("b")) throw new IOException(name + " is locked");
+        return "loaded " + name;
+    }
+
+    public static void main(String[] args) {
+        try {
+            List.of("a.txt", "b.txt").forEach(name -> {
+                try {
+                    System.out.println(load(name));
+                } catch (IOException e) {
+                    throw new UncheckedIOException(e);
+                }
+            });
+        } catch (UncheckedIOException e) {
+            System.out.println("failed: " + e.getCause().getMessage()
+                    + " (" + e.getClass().getSimpleName() + " wrapping " + e.getCause().getClass().getSimpleName() + ")");
+        }
+    }
+}
+@@hint
+`UncheckedIOException` exists precisely for this: it carries an `IOException` through code that cannot declare it.
+
+### 18
+title: Circuit-breaker style fallback
+level: challenge
+@@task
+Call a failing service. After 3 consecutive failures, stop calling it (the circuit "opens") and return a fallback immediately for the next calls, counting skipped calls. A success resets the count:
+
+```text
+call 1: error (failures 1)
+call 2: error (failures 2)
+call 3: error (failures 3, circuit OPEN)
+call 4: fallback (skipped)
+call 5: fallback (skipped)
+service calls: 3, skipped: 2
+```
+@@starter
+import java.util.function.Supplier;
+
+class Breaker {
+    private final int threshold;
+    private int failures = 0;
+    int calls = 0, skipped = 0;
+    Breaker(int threshold) { this.threshold = threshold; }
+
+    String call(Supplier<String> service) {
+        return ""; // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Breaker b = new Breaker(3);
+        Supplier<String> down = () -> { throw new RuntimeException("connection refused"); };
+        for (int i = 1; i <= 5; i++) System.out.println("call " + i + ": " + b.call(down));
+        System.out.println("service calls: " + b.calls + ", skipped: " + b.skipped);
+    }
+}
+@@solution
+import java.util.function.Supplier;
+
+class Breaker {
+    private final int threshold;
+    private int failures = 0;
+    int calls = 0, skipped = 0;
+    Breaker(int threshold) { this.threshold = threshold; }
+
+    String call(Supplier<String> service) {
+        if (failures >= threshold) {
+            skipped++;
+            return "fallback (skipped)";
+        }
+        calls++;
+        try {
+            String r = service.get();
+            failures = 0;
+            return r;
+        } catch (RuntimeException e) {
+            failures++;
+            return "error (failures " + failures + (failures >= threshold ? ", circuit OPEN)" : ")");
+        }
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Breaker b = new Breaker(3);
+        Supplier<String> down = () -> { throw new RuntimeException("connection refused"); };
+        for (int i = 1; i <= 5; i++) System.out.println("call " + i + ": " + b.call(down));
+        System.out.println("service calls: " + b.calls + ", skipped: " + b.skipped);
+    }
+}
+@@hint
+Check the open state **before** calling the service. A real circuit breaker also re-tries after a cool-down period (Module 27 covers Resilience4j).
+
+### 19
+title: Transaction rollback with exceptions
+level: challenge
+@@task
+`transferAll` applies several transfers as one unit: if any fails, every change made so far must be undone (rolled back) and the exception rethrown. Use a list of undo actions:
+
+```text
+batch 1 committed: {A=40, B=60, C=0}
+batch 2 rolled back: insufficient funds in B
+balances unchanged: {A=40, B=60, C=0}
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    static final Map<String, Integer> balances = new TreeMap<>(Map.of("A", 100, "B", 0, "C", 0));
+
+    static void transfer(String from, String to, int amount) {
+        if (balances.get(from) < amount) throw new IllegalStateException("insufficient funds in " + from);
+        balances.merge(from, -amount, Integer::sum);
+        balances.merge(to, amount, Integer::sum);
+    }
+
+    static void transferAll(String[][] batch) {
+        List<Runnable> undo = new ArrayList<>();
+        // TODO: for each transfer, do it and push an undo action; on exception, run undos in reverse and rethrow
+    }
+
+    public static void main(String[] args) {
+        transferAll(new String[][]{{"A", "B", "60"}});
+        System.out.println("batch 1 committed: " + balances);
+        try {
+            transferAll(new String[][]{{"A", "C", "40"}, {"B", "C", "100"}});
+        } catch (IllegalStateException e) {
+            System.out.println("batch 2 rolled back: " + e.getMessage());
+        }
+        System.out.println("balances unchanged: " + balances);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+
+public class Main {
+    static final Map<String, Integer> balances = new TreeMap<>(Map.of("A", 100, "B", 0, "C", 0));
+
+    static void transfer(String from, String to, int amount) {
+        if (balances.get(from) < amount) throw new IllegalStateException("insufficient funds in " + from);
+        balances.merge(from, -amount, Integer::sum);
+        balances.merge(to, amount, Integer::sum);
+    }
+
+    static void transferAll(String[][] batch) {
+        List<Runnable> undo = new ArrayList<>();
+        try {
+            for (String[] t : batch) {
+                String from = t[0], to = t[1];
+                int amount = Integer.parseInt(t[2]);
+                transfer(from, to, amount);
+                undo.add(() -> transfer(to, from, amount));
+            }
+        } catch (RuntimeException e) {
+            for (int i = undo.size() - 1; i >= 0; i--) undo.get(i).run();
+            throw e;
+        }
+    }
+
+    public static void main(String[] args) {
+        transferAll(new String[][]{{"A", "B", "60"}});
+        System.out.println("batch 1 committed: " + balances);
+        try {
+            transferAll(new String[][]{{"A", "C", "40"}, {"B", "C", "100"}});
+        } catch (IllegalStateException e) {
+            System.out.println("batch 2 rolled back: " + e.getMessage());
+        }
+        System.out.println("balances unchanged: " + balances);
+    }
+}
+@@hint
+Record an undo step only **after** the step succeeded. Undo in reverse order, then rethrow the original exception with `throw e;`.
+@@explain
+This is what a database transaction does for you automatically (Module 19). The same "compensating action" idea reappears in sagas across microservices (Module 27).
+
+### 20
+title: Error report for a batch job
+level: challenge
+@@task
+Process orders; different failures are classified and counted, and processing continues. Print a summary sorted by error type, and the first error of each type. A `null` order counts as an `NullPointerException` bug:
+
+```text
+processed: 3 ok, 4 failed
+IllegalArgumentException: 2 (first: order 2: quantity must be positive)
+IllegalStateException: 1 (first: order 4: product DISCONTINUED is discontinued)
+NullPointerException: 1 (first: order 6: order is null)
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+
+record Order(int id, String sku, int qty) {}
+
+public class Main {
+    static void process(Order o) {
+        // TODO: null -> NullPointerException("order is null"); qty <= 0 -> IllegalArgumentException;
+        //       sku "DISCONTINUED" -> IllegalStateException
+    }
+
+    public static void main(String[] args) {
+        Order[] orders = { new Order(1, "PEN", 2), new Order(2, "PAD", 0), new Order(3, "INK", 1),
+                new Order(4, "DISCONTINUED", 1), new Order(5, "PEN", -1), null, new Order(7, "PAD", 3) };
+        Map<String, Integer> counts = new TreeMap<>();
+        Map<String, String> first = new TreeMap<>();
+        int ok = 0;
+        for (int i = 0; i < orders.length; i++) {
+            process(orders[i]); // TODO: catch RuntimeException, classify by simple class name
+            ok++;
+        }
+        System.out.println("processed: " + ok + " ok, " + (orders.length - ok) + " failed");
+        counts.forEach((type, n) -> System.out.println(type + ": " + n + " (first: " + first.get(type) + ")"));
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+
+record Order(int id, String sku, int qty) {}
+
+public class Main {
+    static void process(Order o) {
+        if (o == null) throw new NullPointerException("order is null");
+        if (o.qty() <= 0) throw new IllegalArgumentException("quantity must be positive");
+        if (o.sku().equals("DISCONTINUED")) throw new IllegalStateException("product " + o.sku() + " is discontinued");
+    }
+
+    public static void main(String[] args) {
+        Order[] orders = { new Order(1, "PEN", 2), new Order(2, "PAD", 0), new Order(3, "INK", 1),
+                new Order(4, "DISCONTINUED", 1), new Order(5, "PEN", -1), null, new Order(7, "PAD", 3) };
+        Map<String, Integer> counts = new TreeMap<>();
+        Map<String, String> first = new TreeMap<>();
+        int ok = 0;
+        for (int i = 0; i < orders.length; i++) {
+            try {
+                process(orders[i]);
+                ok++;
+            } catch (RuntimeException e) {
+                String type = e.getClass().getSimpleName();
+                counts.merge(type, 1, Integer::sum);
+                first.putIfAbsent(type, "order " + (i + 1) + ": " + e.getMessage());
+            }
+        }
+        System.out.println("processed: " + ok + " ok, " + (orders.length - ok) + " failed");
+        counts.forEach((type, n) -> System.out.println(type + ": " + n + " (first: " + first.get(type) + ")"));
+    }
+}
+@@hint
+`putIfAbsent` keeps only the first message per type. Catching broad `RuntimeException` is appropriate here, at the top of a batch loop, because one bad record must not stop the job.

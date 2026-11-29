@@ -1,0 +1,805 @@
+### 01
+title: Declare and print variables
+level: beginner
+@@task
+Declare a `String name = "Ada"`, an `int year = 1815` and a `double height = 1.65`, then print:
+
+```text
+Ada was born in 1815 and was 1.65 m tall.
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: declare name, year and height
+        // TODO: print the sentence using the variables
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String name = "Ada";
+        int year = 1815;
+        double height = 1.65;
+        System.out.println(name + " was born in " + year + " and was " + height + " m tall.");
+    }
+}
+@@hint
+Join variables into text with `+`: `name + " was born in " + year`.
+
+### 02
+title: Swap two values
+level: beginner
+@@task
+Swap the values of `a` and `b` using a third temporary variable, so the program prints:
+
+```text
+before: a=3, b=8
+after:  a=8, b=3
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int a = 3;
+        int b = 8;
+        System.out.println("before: a=" + a + ", b=" + b);
+        // TODO: swap a and b using a temporary variable
+        System.out.println("after:  a=" + a + ", b=" + b);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int a = 3;
+        int b = 8;
+        System.out.println("before: a=" + a + ", b=" + b);
+        int tmp = a;
+        a = b;
+        b = tmp;
+        System.out.println("after:  a=" + a + ", b=" + b);
+    }
+}
+@@hint
+`int tmp = a; a = b; b = tmp;`: save one value before you overwrite it.
+
+### 03
+title: Integer division and remainder
+level: beginner
+@@task
+A shop packs eggs in boxes of 6. For 47 eggs, compute the number of full boxes with `/` and the leftover eggs with `%` (remainder):
+
+```text
+47 eggs: 7 full boxes, 5 left over
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int eggs = 47;
+        int boxSize = 6;
+        int boxes = 0;    // TODO
+        int leftover = 0; // TODO
+        System.out.println(eggs + " eggs: " + boxes + " full boxes, " + leftover + " left over");
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int eggs = 47;
+        int boxSize = 6;
+        int boxes = eggs / boxSize;
+        int leftover = eggs % boxSize;
+        System.out.println(eggs + " eggs: " + boxes + " full boxes, " + leftover + " left over");
+    }
+}
+@@hint
+With two `int` values, `/` drops the fractional part and `%` gives what remains.
+
+### 04
+title: Seconds to hours, minutes, seconds
+level: beginner
+@@task
+Convert `totalSeconds = 9999` into hours, minutes and seconds using `/` and `%`, and print it as `HH:MM:SS` with `printf("%02d:%02d:%02d%n", ...)` (the `02` pads with zeros to two digits):
+
+```text
+9999 seconds = 02:46:39
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int totalSeconds = 9999;
+        int hours = 0;   // TODO
+        int minutes = 0; // TODO
+        int seconds = 0; // TODO
+        System.out.printf("%d seconds = %02d:%02d:%02d%n", totalSeconds, hours, minutes, seconds);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int totalSeconds = 9999;
+        int hours = totalSeconds / 3600;
+        int minutes = totalSeconds % 3600 / 60;
+        int seconds = totalSeconds % 60;
+        System.out.printf("%d seconds = %02d:%02d:%02d%n", totalSeconds, hours, minutes, seconds);
+    }
+}
+@@hint
+An hour has 3600 seconds. What is left after removing whole hours is `totalSeconds % 3600`; divide that by 60 for minutes.
+
+### 05
+title: Celsius to Fahrenheit
+level: beginner
+@@task
+Complete `toFahrenheit` using `F = C × 9 / 5 + 32` with `double` arithmetic. Print with one decimal:
+
+```text
+-40.0 C = -40.0 F
+0.0 C = 32.0 F
+21.5 C = 70.7 F
+100.0 C = 212.0 F
+```
+@@starter
+public class Main {
+    static double toFahrenheit(double celsius) {
+        return 0; // TODO
+    }
+
+    public static void main(String[] args) {
+        double[] temps = {-40, 0, 21.5, 100};
+        for (double c : temps) {
+            System.out.printf("%.1f C = %.1f F%n", c, toFahrenheit(c));
+        }
+    }
+}
+@@solution
+public class Main {
+    static double toFahrenheit(double celsius) {
+        return celsius * 9 / 5 + 32;
+    }
+
+    public static void main(String[] args) {
+        double[] temps = {-40, 0, 21.5, 100};
+        for (double c : temps) {
+            System.out.printf("%.1f C = %.1f F%n", c, toFahrenheit(c));
+        }
+    }
+}
+@@hint
+Because `celsius` is a `double`, `celsius * 9 / 5` is computed in floating point, so there is no integer-division surprise.
+
+### 06
+title: Casting between types
+level: beginner
+@@task
+Use casts to print:
+
+```text
+(int) 9.99 = 9
+(double) 7 / 2 = 3.5
+(char) 65 = A
+(int) 'z' = 122
+Math.round(9.5) = 10
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("(int) 9.99 = " + 0);          // TODO: cast 9.99 to int
+        System.out.println("(double) 7 / 2 = " + 0);      // TODO
+        System.out.println("(char) 65 = " + 0);           // TODO
+        System.out.println("(int) 'z' = " + 0);           // TODO
+        System.out.println("Math.round(9.5) = " + 0);     // TODO
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("(int) 9.99 = " + (int) 9.99);
+        System.out.println("(double) 7 / 2 = " + (double) 7 / 2);
+        System.out.println("(char) 65 = " + (char) 65);
+        System.out.println("(int) 'z' = " + (int) 'z');
+        System.out.println("Math.round(9.5) = " + Math.round(9.5));
+    }
+}
+@@hint
+A cast truncates towards zero: `(int) 9.99` is 9. `(double) 7 / 2` casts 7 first, so the division happens in floating point.
+
+### 07
+title: Integer overflow
+level: intermediate
+@@task
+An `int` holds values up to 2,147,483,647. Show what happens when you go past it, and fix it with `long`:
+
+```text
+int max: 2147483647
+int max + 1: -2147483648
+long max + 1: 2147483648
+Math.addExact detected overflow
+```
+
+For the last line, call `Math.addExact(Integer.MAX_VALUE, 1)` inside `try` and print the message in the `catch`.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int max = Integer.MAX_VALUE;
+        System.out.println("int max: " + max);
+        // TODO: print max + 1 as int, then as long
+        try {
+            // TODO: Math.addExact(Integer.MAX_VALUE, 1)
+        } catch (ArithmeticException e) {
+            System.out.println("Math.addExact detected overflow");
+        }
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int max = Integer.MAX_VALUE;
+        System.out.println("int max: " + max);
+        System.out.println("int max + 1: " + (max + 1));
+        System.out.println("long max + 1: " + ((long) max + 1));
+        try {
+            Math.addExact(Integer.MAX_VALUE, 1);
+        } catch (ArithmeticException e) {
+            System.out.println("Math.addExact detected overflow");
+        }
+    }
+}
+@@hint
+`(long) max + 1` converts before adding, so the sum is computed as a `long`. `max + 1` is computed as an `int` and wraps around.
+
+### 08
+title: Increment operators
+level: intermediate
+@@task
+Predict, then confirm. Complete the lines so the program prints exactly:
+
+```text
+x++ returns 5, x is now 6
+++y returns 6, y is now 6
+total after += and *=: 24
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        int x = 5;
+        int a = 0; // TODO: a = x++
+        System.out.println("x++ returns " + a + ", x is now " + x);
+        int y = 5;
+        int b = 0; // TODO: b = ++y
+        System.out.println("++y returns " + b + ", y is now " + y);
+        int total = 10;
+        // TODO: add 2 with +=, then multiply by 2 with *=
+        System.out.println("total after += and *=: " + total);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        int x = 5;
+        int a = x++;
+        System.out.println("x++ returns " + a + ", x is now " + x);
+        int y = 5;
+        int b = ++y;
+        System.out.println("++y returns " + b + ", y is now " + y);
+        int total = 10;
+        total += 2;
+        total *= 2;
+        System.out.println("total after += and *=: " + total);
+    }
+}
+@@hint
+`x++` gives the old value and then increments; `++y` increments first and gives the new value.
+
+### 09
+title: String basics
+level: beginner
+@@task
+For `s = "Backend Developer"` print its length, first character, last character and an upper-case version:
+
+```text
+length: 17
+first: B
+last: r
+upper: BACKEND DEVELOPER
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String s = "Backend Developer";
+        // TODO: use length(), charAt(...) and toUpperCase()
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String s = "Backend Developer";
+        System.out.println("length: " + s.length());
+        System.out.println("first: " + s.charAt(0));
+        System.out.println("last: " + s.charAt(s.length() - 1));
+        System.out.println("upper: " + s.toUpperCase());
+    }
+}
+@@hint
+Indexes start at 0, so the last character is at `s.length() - 1`.
+
+### 10
+title: Extract parts of an email
+level: intermediate
+@@task
+Complete `user` and `domain` using `indexOf('@')` and `substring`:
+
+```text
+ada@example.com -> user=ada, domain=example.com
+linus.t@kernel.org -> user=linus.t, domain=kernel.org
+```
+@@starter
+public class Main {
+    static String user(String email) {
+        return ""; // TODO
+    }
+
+    static String domain(String email) {
+        return ""; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (String e : new String[]{"ada@example.com", "linus.t@kernel.org"}) {
+            System.out.println(e + " -> user=" + user(e) + ", domain=" + domain(e));
+        }
+    }
+}
+@@solution
+public class Main {
+    static String user(String email) {
+        return email.substring(0, email.indexOf('@'));
+    }
+
+    static String domain(String email) {
+        return email.substring(email.indexOf('@') + 1);
+    }
+
+    public static void main(String[] args) {
+        for (String e : new String[]{"ada@example.com", "linus.t@kernel.org"}) {
+            System.out.println(e + " -> user=" + user(e) + ", domain=" + domain(e));
+        }
+    }
+}
+@@hint
+`substring(a, b)` returns the characters from index `a` up to but not including `b`; `substring(a)` runs to the end.
+
+### 11
+title: Comparing strings correctly
+level: intermediate
+@@task
+`==` compares whether two references point to the same object; `equals` compares the characters. Complete the comparisons to print:
+
+```text
+equals: true
+equalsIgnoreCase: true
+compareTo apple vs banana is negative: true
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String a = "java";
+        String b = new String("java");
+        String c = "JAVA";
+        System.out.println("equals: " + false);            // TODO: a vs b with equals
+        System.out.println("equalsIgnoreCase: " + false);  // TODO: a vs c
+        System.out.println("compareTo apple vs banana is negative: " + false); // TODO
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String a = "java";
+        String b = new String("java");
+        String c = "JAVA";
+        System.out.println("equals: " + a.equals(b));
+        System.out.println("equalsIgnoreCase: " + a.equalsIgnoreCase(c));
+        System.out.println("compareTo apple vs banana is negative: " + ("apple".compareTo("banana") < 0));
+    }
+}
+@@hint
+`compareTo` returns a negative number when the first string sorts before the second.
+@@explain
+`a == b` would be `false` here because `new String("java")` creates a separate object. Always use `equals` to compare text.
+
+### 12
+title: Clean up user input
+level: intermediate
+@@task
+Complete `clean` so it removes surrounding spaces (`strip`), turns inner runs of spaces into a single space and lower-cases the result:
+
+```text
+[  Hello    World  ] -> [hello world]
+[JAVA   Is   FUN] -> [java is fun]
+[   ] -> []
+```
+
+`s.replaceAll(" +", " ")` replaces one or more spaces with one space.
+@@starter
+public class Main {
+    static String clean(String s) {
+        return s; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"  Hello    World  ", "JAVA   Is   FUN", "   "}) {
+            System.out.println("[" + s + "] -> [" + clean(s) + "]");
+        }
+    }
+}
+@@solution
+public class Main {
+    static String clean(String s) {
+        return s.strip().replaceAll(" +", " ").toLowerCase();
+    }
+
+    public static void main(String[] args) {
+        for (String s : new String[]{"  Hello    World  ", "JAVA   Is   FUN", "   "}) {
+            System.out.println("[" + s + "] -> [" + clean(s) + "]");
+        }
+    }
+}
+@@hint
+Strings are immutable: each method returns a new string, so chain them: `s.strip().replaceAll(...).toLowerCase()`.
+
+### 13
+title: Parse numbers from text
+level: intermediate
+@@task
+Input often arrives as text. Parse the values, compute the total price and print it:
+
+```text
+quantity=3, unit price=19.99, total=59.97
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String quantityText = "3";
+        String priceText = "19.99";
+        int quantity = 0;   // TODO: Integer.parseInt
+        double price = 0;   // TODO: Double.parseDouble
+        double total = quantity * price;
+        System.out.printf("quantity=%d, unit price=%.2f, total=%.2f%n", quantity, price, total);
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String quantityText = "3";
+        String priceText = "19.99";
+        int quantity = Integer.parseInt(quantityText);
+        double price = Double.parseDouble(priceText);
+        double total = quantity * price;
+        System.out.printf("quantity=%d, unit price=%.2f, total=%.2f%n", quantity, price, total);
+    }
+}
+@@hint
+`Integer.parseInt("3")` returns the `int` 3. It throws `NumberFormatException` for text such as `"three"` (Module 8 handles that).
+
+### 14
+title: Build a string with StringBuilder
+level: intermediate
+@@task
+Repeated `+` in a loop creates many temporary strings. Use a `StringBuilder` to build the numbers 1 to 10 separated by commas, then reverse the builder:
+
+```text
+1,2,3,4,5,6,7,8,9,10
+01,9,8,7,6,5,4,3,2,1
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 10; i++) {
+            // TODO: append i, and a comma except after the last number
+        }
+        System.out.println(sb);
+        System.out.println(sb.reverse());
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 1; i <= 10; i++) {
+            sb.append(i);
+            if (i < 10) sb.append(',');
+        }
+        System.out.println(sb);
+        System.out.println(sb.reverse());
+    }
+}
+@@hint
+`sb.append(i)` adds the number's digits. Note that `reverse()` reverses characters, so `10` becomes `01`.
+
+### 15
+title: Character arithmetic
+level: intermediate
+@@task
+A `char` is a number (its Unicode code). Complete `shift` to implement a Caesar cipher for upper-case letters: move each letter `k` places forward, wrapping from Z to A. Leave other characters unchanged.
+
+```text
+HELLO, WORLD! -> KHOOR, ZRUOG!
+XYZ -> ABC
+```
+@@starter
+public class Main {
+    static String shift(String text, int k) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            // TODO: shift A-Z by k with wrap-around, keep other characters
+            sb.append(c);
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println("HELLO, WORLD! -> " + shift("HELLO, WORLD!", 3));
+        System.out.println("XYZ -> " + shift("XYZ", 3));
+    }
+}
+@@solution
+public class Main {
+    static String shift(String text, int k) {
+        StringBuilder sb = new StringBuilder();
+        for (char c : text.toCharArray()) {
+            if (c >= 'A' && c <= 'Z') {
+                sb.append((char) ('A' + (c - 'A' + k) % 26));
+            } else {
+                sb.append(c);
+            }
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.println("HELLO, WORLD! -> " + shift("HELLO, WORLD!", 3));
+        System.out.println("XYZ -> " + shift("XYZ", 3));
+    }
+}
+@@hint
+`c - 'A'` gives the letter's position 0..25. Add `k`, take `% 26` to wrap, add `'A'` back and cast to `char`.
+
+### 16
+title: Math methods
+level: beginner
+@@task
+Use `Math` methods to print:
+
+```text
+max(7, 12) = 12
+abs(-4.5) = 4.5
+pow(2, 10) = 1024.0
+sqrt(144) = 12.0
+hypotenuse of 3 and 4 = 5.0
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("max(7, 12) = " + 0);
+        System.out.println("abs(-4.5) = " + 0);
+        System.out.println("pow(2, 10) = " + 0);
+        System.out.println("sqrt(144) = " + 0);
+        System.out.println("hypotenuse of 3 and 4 = " + 0); // sqrt(3*3 + 4*4)
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("max(7, 12) = " + Math.max(7, 12));
+        System.out.println("abs(-4.5) = " + Math.abs(-4.5));
+        System.out.println("pow(2, 10) = " + Math.pow(2, 10));
+        System.out.println("sqrt(144) = " + Math.sqrt(144));
+        System.out.println("hypotenuse of 3 and 4 = " + Math.sqrt(3 * 3 + 4 * 4));
+    }
+}
+@@hint
+`Math.pow` and `Math.sqrt` return `double`, which is why they print with `.0`. `Math.hypot(3, 4)` also works.
+
+### 17
+title: Floating-point surprises
+level: advanced
+@@task
+Show why `double` is unsuitable for money, and compare doubles safely:
+
+```text
+0.1 + 0.2 = 0.30000000000000004
+0.1 + 0.2 == 0.3 ? false
+close enough? true
+1.10 - 1.00 with BigDecimal = 0.10
+```
+
+For "close enough", check `Math.abs(sum - 0.3) < 1e-9`. For the last line use `new java.math.BigDecimal("1.10").subtract(new java.math.BigDecimal("1.00"))`.
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        double sum = 0.1 + 0.2;
+        System.out.println("0.1 + 0.2 = " + sum);
+        // TODO: three more lines
+    }
+}
+@@solution
+import java.math.BigDecimal;
+
+public class Main {
+    public static void main(String[] args) {
+        double sum = 0.1 + 0.2;
+        System.out.println("0.1 + 0.2 = " + sum);
+        System.out.println("0.1 + 0.2 == 0.3 ? " + (sum == 0.3));
+        System.out.println("close enough? " + (Math.abs(sum - 0.3) < 1e-9));
+        System.out.println("1.10 - 1.00 with BigDecimal = " + new BigDecimal("1.10").subtract(new BigDecimal("1.00")));
+    }
+}
+@@hint
+Binary floating point cannot represent 0.1 exactly. `BigDecimal` built from a **string** stores decimal digits exactly.
+
+### 18
+title: Bitwise flags
+level: advanced
+@@task
+Permissions are often stored as bits: READ = 4, WRITE = 2, EXECUTE = 1. Complete the methods using `|` (set), `&` (test) and `& ~` (clear):
+
+```text
+start: 0
+after grant READ and WRITE: 6
+can write? true
+can execute? false
+after revoke WRITE: 4
+binary of 4: 100
+```
+@@starter
+public class Main {
+    static final int READ = 4, WRITE = 2, EXECUTE = 1;
+
+    static int grant(int perms, int flag)  { return perms; } // TODO
+    static int revoke(int perms, int flag) { return perms; } // TODO
+    static boolean has(int perms, int flag) { return false; } // TODO
+
+    public static void main(String[] args) {
+        int p = 0;
+        System.out.println("start: " + p);
+        p = grant(grant(p, READ), WRITE);
+        System.out.println("after grant READ and WRITE: " + p);
+        System.out.println("can write? " + has(p, WRITE));
+        System.out.println("can execute? " + has(p, EXECUTE));
+        p = revoke(p, WRITE);
+        System.out.println("after revoke WRITE: " + p);
+        System.out.println("binary of " + p + ": " + Integer.toBinaryString(p));
+    }
+}
+@@solution
+public class Main {
+    static final int READ = 4, WRITE = 2, EXECUTE = 1;
+
+    static int grant(int perms, int flag)  { return perms | flag; }
+    static int revoke(int perms, int flag) { return perms & ~flag; }
+    static boolean has(int perms, int flag) { return (perms & flag) != 0; }
+
+    public static void main(String[] args) {
+        int p = 0;
+        System.out.println("start: " + p);
+        p = grant(grant(p, READ), WRITE);
+        System.out.println("after grant READ and WRITE: " + p);
+        System.out.println("can write? " + has(p, WRITE));
+        System.out.println("can execute? " + has(p, EXECUTE));
+        p = revoke(p, WRITE);
+        System.out.println("after revoke WRITE: " + p);
+        System.out.println("binary of " + p + ": " + Integer.toBinaryString(p));
+    }
+}
+@@hint
+`~flag` flips every bit of `flag`, so `perms & ~flag` keeps every bit except that one.
+
+### 19
+title: Receipt formatter
+level: challenge
+@@task
+Complete `formatLine` so each line is exactly 30 characters: the item name on the left (shortened with `...` if longer than 18 characters) and the price right-aligned with two decimals and ` EUR`:
+
+```text
+Coffee                4.50 EUR
+Wireless keyboard    49.90 EUR
+Extremely long ...   12.00 EUR
+------------------------------
+TOTAL                66.40 EUR
+```
+
+Use `String.format("%-18s%8.2f EUR", name, price)` and `.length()` to check your work.
+@@starter
+public class Main {
+    static String formatLine(String name, double price) {
+        return name + " " + price; // TODO
+    }
+
+    public static void main(String[] args) {
+        String[] names = {"Coffee", "Wireless keyboard", "Extremely long product name"};
+        double[] prices = {4.50, 49.90, 12.00};
+        double total = 0;
+        for (int i = 0; i < names.length; i++) {
+            System.out.println(formatLine(names[i], prices[i]));
+            total += prices[i];
+        }
+        System.out.println("-".repeat(30));
+        System.out.println(formatLine("TOTAL", total));
+    }
+}
+@@solution
+public class Main {
+    static String formatLine(String name, double price) {
+        String shown = name.length() > 18 ? name.substring(0, 15) + "..." : name;
+        return String.format("%-18s%8.2f EUR", shown, price);
+    }
+
+    public static void main(String[] args) {
+        String[] names = {"Coffee", "Wireless keyboard", "Extremely long product name"};
+        double[] prices = {4.50, 49.90, 12.00};
+        double total = 0;
+        for (int i = 0; i < names.length; i++) {
+            System.out.println(formatLine(names[i], prices[i]));
+            total += prices[i];
+        }
+        System.out.println("-".repeat(30));
+        System.out.println(formatLine("TOTAL", total));
+    }
+}
+@@hint
+18 + 8 + 4 (" EUR") = 30 characters. A shortened name is 15 characters plus `...`.
+
+### 20
+title: Unit converter
+level: challenge
+@@task
+Complete `convert(value, from, to)` for lengths in `mm`, `cm`, `m`, `km`, `in` and `ft`. Convert to metres first, then to the target unit (1 in = 0.0254 m, 1 ft = 0.3048 m). Use a `switch` expression for the factors. Print with up to 4 decimals using `%.4f`:
+
+```text
+1500.0 mm = 1.5000 m
+3.0 km = 3000.0000 m
+12.0 in = 1.0000 ft
+100.0 m = 328.0840 ft
+```
+@@starter
+public class Main {
+    static double toMetres(String unit) {
+        return 1; // TODO: switch expression returning metres per unit
+    }
+
+    static double convert(double value, String from, String to) {
+        return value; // TODO
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("%.1f mm = %.4f m%n", 1500.0, convert(1500, "mm", "m"));
+        System.out.printf("%.1f km = %.4f m%n", 3.0, convert(3, "km", "m"));
+        System.out.printf("%.1f in = %.4f ft%n", 12.0, convert(12, "in", "ft"));
+        System.out.printf("%.1f m = %.4f ft%n", 100.0, convert(100, "m", "ft"));
+    }
+}
+@@solution
+public class Main {
+    static double toMetres(String unit) {
+        return switch (unit) {
+            case "mm" -> 0.001;
+            case "cm" -> 0.01;
+            case "m" -> 1;
+            case "km" -> 1000;
+            case "in" -> 0.0254;
+            case "ft" -> 0.3048;
+            default -> throw new IllegalArgumentException("unknown unit: " + unit);
+        };
+    }
+
+    static double convert(double value, String from, String to) {
+        return value * toMetres(from) / toMetres(to);
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("%.1f mm = %.4f m%n", 1500.0, convert(1500, "mm", "m"));
+        System.out.printf("%.1f km = %.4f m%n", 3.0, convert(3, "km", "m"));
+        System.out.printf("%.1f in = %.4f ft%n", 12.0, convert(12, "in", "ft"));
+        System.out.printf("%.1f m = %.4f ft%n", 100.0, convert(100, "m", "ft"));
+    }
+}
+@@hint
+`value * metresPer(from)` gives metres; dividing by `metresPer(to)` gives the target unit. A switch expression looks like `return switch (unit) { case "mm" -> 0.001; ... default -> throw ...; };`.

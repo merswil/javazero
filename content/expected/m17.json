@@ -1,0 +1,23 @@
+{
+ "01": "PASS max of positives\nPASS max with negatives\nPASS max of equal values\n3/3 tests passed",
+ "02": "PASS empty cart has zero total\nPASS adding items sums their prices\nPASS removing an item reduces the total\n3/3 tests passed",
+ "03": "PASS parseInt rejects letters\nPASS withdraw rejects overdraft with a clear message\nPASS assertThrows fails when nothing is thrown\n3/3 tests passed",
+ "04": "PASS 1900 -> false\nPASS 2000 -> true\nPASS 2023 -> false\nPASS 2024 -> true\nPASS 2100 -> false\n5/5 cases passed",
+ "05": "PASS 0.01 -> 4.90\nPASS 49.99 -> 4.90\nPASS 50.00 -> 0.00\nPASS 50.01 -> 0.00\nPASS 0.00 -> rejected\nPASS -1.00 -> rejected\n6/6 cases passed",
+ "06": "PASS empty -> 0\nPASS single number\nPASS two numbers\nPASS many numbers with newlines\nPASS ignores numbers above 1000\nPASS negatives rejected: negatives not allowed: -2, -7\n6/6 tests passed",
+ "07": "PASS 1 -> I\nPASS 4 -> IV\nPASS 9 -> IX\nPASS 14 -> XIV\nPASS 40 -> XL\nPASS 90 -> XC\nPASS 400 -> CD\nPASS 1994 -> MCMXCIV\nPASS 2026 -> MMXXVI\nPASS 3999 -> MMMCMXCIX\n10/10 passed",
+ "08": "PASS 100 EUR in USD is 108.00\nPASS 100 EUR in EUR is 100.00\nPASS unknown currency is rejected\n3/3 tests passed",
+ "09": "PASS registering sends exactly one welcome email\nPASS the email goes to the new user\nPASS invalid email sends nothing\n3/3 tests passed",
+ "10": "PASS new user gets id 1\nPASS duplicate email is rejected\nPASS findByEmail returns the saved user\n3/3 tests passed",
+ "11": "PASS trial active on day 1\nPASS trial active on its last day\nPASS trial expired after 14 days\n3/3 tests passed",
+ "12": "PASS fluent chain on a good list\nFAIL message: expected size 4 but was 3 for [apple, banana, cherry]\nFAIL message: expected [cherry, apple] to be sorted",
+ "13": "1000 random cases (seed 42)\nPASS output is sorted\nPASS output has the same length\nPASS output is a permutation of the input",
+ "14": "mutant >= becomes >: killed\nmutant 10% becomes 20%: killed\nmutant threshold 100 becomes 99: killed\nmutant returns total unchanged: killed\n4/4 mutants killed",
+ "15": "PASS gutter game scores 0\nPASS all ones scores 20\nPASS one spare\nPASS one strike\nPASS perfect game scores 300\nPASS all spares with 5 scores 150\n6/6 tests passed",
+ "16": "recorded 300 outputs from the legacy implementation\nrefactored implementation matches: 300/300",
+ "17": "PASS parses a valid line\nPASS rejects missing fields\nPASS rejects a non-numeric quantity\nPASS rejects zero quantity\nPASS rejects a lower-case SKU\n5/5 tests passed",
+ "18": "order A-B: PASS add then count, PASS starts empty\norder B-A: PASS starts empty, PASS add then count",
+ "19": "ArrayStack: 4/4 contract tests passed\nLinkedStack: 4/4 contract tests passed\nBuggyStack: 3/4 contract tests passed (failed: pop returns last pushed)",
+ "20": "PASS happy path saves order, charges 59.70, emails once\nPASS out of stock: no charge, no order, no email\nPASS payment failure: stock released, no order, no email\n3/3 scenarios passed",
+ "__hash__": "9ad372687d719f2181f9514d0d7faf4b5d41aff4cfb196c860202b2c6751973e"
+}

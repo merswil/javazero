@@ -1,0 +1,23 @@
+{
+ "01": "Hello, Java!",
+ "02": "Name: Ada\nLanguage: Java\nGoal: backend developer",
+ "03": "Java runs everywhere\nDone",
+ "04": "She said \"hi\"\nPath: C:\\java\\bin",
+ "05": "Compiled and running",
+ "06": "Case matters",
+ "07": "Only this line",
+ "08": "Java 25 is an LTS release\n2 + 3 = 5",
+ "09": "*****\n*   *\n*****",
+ "10": "Seconds in a day: 86400\nMinutes in a week: 10080\nHalf of 7 (int): 3\nHalf of 7 (double): 3.5",
+ "11": "Course: Java Zero\nModules: 28\nPrice: 0.00 EUR",
+ "12": "Apples     12\nPears       7\nPlums     105",
+ "13": "Step 1\nStep 2\nStep 3",
+ "14": "Hello, Ada!\nHello, Linus!\nHello, Grace!",
+ "15": "Java feature version is at least 21: true",
+ "16": "Starting import\nWarning: 2 rows skipped\nImport finished",
+ "17": "Arguments received: 0\nHello, world!",
+ "18": "   ( (\n    ) )\n  ........\n  |      |]\n  \\      /\n   `----'",
+ "19": "==========================\nCoffee      2 x   3.50\nCroissant   3 x   2.80\n==========================\nTotal:    15.40\nVAT incl.: 3.13",
+ "20": "###############\n# Hello, Java #\n###############\n######################\n# Compiled and ready #\n######################",
+ "__hash__": "3d293c5d205e8b821640356b6d56af110ef46e7842c447301220de53a4b475d8"
+}

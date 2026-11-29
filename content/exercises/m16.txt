@@ -1,0 +1,1399 @@
+### 01
+title: Define and read an annotation
+level: beginner
+@@task
+Declare a runtime-retained annotation `@Author` and read it with reflection:
+
+```text
+OrderService written by Ada
+PaymentService has no @Author
+```
+@@starter
+import java.lang.annotation.*;
+
+// TODO: @Retention(RetentionPolicy.RUNTIME) @Target(ElementType.TYPE) @interface Author { String value(); }
+
+/* @Author("Ada") */ class OrderService {}
+class PaymentService {}
+
+public class Main {
+    public static void main(String[] args) {
+        for (Class<?> c : new Class<?>[]{OrderService.class, PaymentService.class}) {
+            // TODO: Author a = c.getAnnotation(Author.class);
+            System.out.println(c.getSimpleName() + " has no @Author");
+        }
+    }
+}
+@@solution
+import java.lang.annotation.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.TYPE)
+@interface Author { String value(); }
+
+@Author("Ada") class OrderService {}
+class PaymentService {}
+
+public class Main {
+    public static void main(String[] args) {
+        for (Class<?> c : new Class<?>[]{OrderService.class, PaymentService.class}) {
+            Author a = c.getAnnotation(Author.class);
+            if (a != null) System.out.println(c.getSimpleName() + " written by " + a.value());
+            else System.out.println(c.getSimpleName() + " has no @Author");
+        }
+    }
+}
+@@hint
+Without `@Retention(RUNTIME)` the annotation is discarded from the class file and reflection cannot see it.
+
+### 02
+title: Annotation elements and defaults
+level: beginner
+@@task
+Annotation elements can have default values. Declare `@Endpoint(path, method = "GET", auth = true)` on methods and print them sorted by name:
+
+```text
+createOrder: POST /orders (auth required)
+health: GET /health (public)
+listOrders: GET /orders (auth required)
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.Method;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@interface Endpoint {
+    String path();
+    // TODO: String method() default "GET"; boolean auth() default true;
+}
+
+class Api {
+    @Endpoint(path = "/orders") void listOrders() {}
+    // TODO: annotate createOrder as POST and health as public
+    void createOrder() {}
+    void health() {}
+    void helper() {}
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Method> ms = new ArrayList<>(Arrays.asList(Api.class.getDeclaredMethods()));
+        ms.sort(Comparator.comparing(Method::getName));
+        for (Method m : ms) {
+            Endpoint e = m.getAnnotation(Endpoint.class);
+            if (e == null) continue;
+            // System.out.println(m.getName() + ": " + e.method() + " " + e.path() + (e.auth() ? " (auth required)" : " (public)"));
+        }
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.Method;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME)
+@Target(ElementType.METHOD)
+@interface Endpoint {
+    String path();
+    String method() default "GET";
+    boolean auth() default true;
+}
+
+class Api {
+    @Endpoint(path = "/orders") void listOrders() {}
+    @Endpoint(path = "/orders", method = "POST") void createOrder() {}
+    @Endpoint(path = "/health", auth = false) void health() {}
+    void helper() {}
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Method> ms = new ArrayList<>(Arrays.asList(Api.class.getDeclaredMethods()));
+        ms.sort(Comparator.comparing(Method::getName));
+        for (Method m : ms) {
+            Endpoint e = m.getAnnotation(Endpoint.class);
+            if (e == null) continue;
+            System.out.println(m.getName() + ": " + e.method() + " " + e.path() + (e.auth() ? " (auth required)" : " (public)"));
+        }
+    }
+}
+@@hint
+`getDeclaredMethods()` returns methods in no particular order, so sort them. This is how Spring MVC finds `@GetMapping` methods.
+
+### 03
+title: Validation with annotations
+level: intermediate
+@@task
+Write a tiny Bean Validation: `@NotBlank` and `@Min(value)` on fields, and a `validate(Object)` that reads them via reflection and returns error messages:
+
+```text
+valid: []
+invalid: [name must not be blank, quantity must be >= 1, price must be >= 0]
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.Field;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) @interface NotBlank {}
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) @interface Min { long value(); }
+
+class OrderForm {
+    @NotBlank String name;
+    @Min(1) int quantity;
+    @Min(0) long price;
+    OrderForm(String name, int quantity, long price) { this.name = name; this.quantity = quantity; this.price = price; }
+}
+
+public class Main {
+    static List<String> validate(Object o) throws IllegalAccessException {
+        List<String> errors = new ArrayList<>();
+        // TODO: for each declared field (in declaration order), setAccessible(true), check annotations
+        return errors;
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.out.println("valid: " + validate(new OrderForm("pen", 2, 120)));
+        System.out.println("invalid: " + validate(new OrderForm(" ", 0, -5)));
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.Field;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) @interface NotBlank {}
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.FIELD) @interface Min { long value(); }
+
+class OrderForm {
+    @NotBlank String name;
+    @Min(1) int quantity;
+    @Min(0) long price;
+    OrderForm(String name, int quantity, long price) { this.name = name; this.quantity = quantity; this.price = price; }
+}
+
+public class Main {
+    static List<String> validate(Object o) throws IllegalAccessException {
+        List<String> errors = new ArrayList<>();
+        for (Field f : o.getClass().getDeclaredFields()) {
+            f.setAccessible(true);
+            Object value = f.get(o);
+            if (f.isAnnotationPresent(NotBlank.class) && (value == null || value.toString().isBlank())) {
+                errors.add(f.getName() + " must not be blank");
+            }
+            Min min = f.getAnnotation(Min.class);
+            if (min != null && ((Number) value).longValue() < min.value()) {
+                errors.add(f.getName() + " must be >= " + min.value());
+            }
+        }
+        return errors;
+    }
+
+    public static void main(String[] args) throws Exception {
+        System.out.println("valid: " + validate(new OrderForm("pen", 2, 120)));
+        System.out.println("invalid: " + validate(new OrderForm(" ", 0, -5)));
+    }
+}
+@@hint
+`f.get(o)` returns primitives boxed (`Integer`, `Long`), so cast to `Number` for numeric checks. Jakarta Bean Validation (used by Spring, Module 21) works on the same principle.
+@@explain
+`getDeclaredFields()` does not guarantee an order in the specification, but HotSpot returns declaration order in practice. Real frameworks avoid relying on it when order matters.
+
+### 04
+title: A mini test runner
+level: intermediate
+@@task
+Build a tiny JUnit: run every method annotated `@Test` (sorted by name), calling `@BeforeEach` first, and report passes and failures. An `AssertionError` or any exception is a failure:
+
+```text
+PASS additionWorks
+FAIL divisionByZeroIsHandled: ArithmeticException: / by zero
+PASS stackStartsEmpty
+FAIL subtractionWorks: expected 3 but was 4
+2 passed, 2 failed
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Test {}
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface BeforeEach {}
+
+class CalculatorTests {
+    List<Integer> stack;
+    @BeforeEach void setUp() { stack = new ArrayList<>(); }
+    static void assertEquals(int expected, int actual) {
+        if (expected != actual) throw new AssertionError("expected " + expected + " but was " + actual);
+    }
+    @Test void additionWorks() { assertEquals(5, 2 + 3); }
+    @Test void subtractionWorks() { assertEquals(3, 7 - 3); }
+    @Test void stackStartsEmpty() { assertEquals(0, stack.size()); stack.add(1); }
+    @Test void divisionByZeroIsHandled() { int zero = 0; assertEquals(0, 1 / zero); }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Class<?> c = CalculatorTests.class;
+        int passed = 0, failed = 0;
+        // TODO: find @Test methods sorted by name; for each: new instance, run @BeforeEach methods, invoke the test
+        //       unwrap InvocationTargetException with getCause()
+        System.out.println(passed + " passed, " + failed + " failed");
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Test {}
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface BeforeEach {}
+
+class CalculatorTests {
+    List<Integer> stack;
+    @BeforeEach void setUp() { stack = new ArrayList<>(); }
+    static void assertEquals(int expected, int actual) {
+        if (expected != actual) throw new AssertionError("expected " + expected + " but was " + actual);
+    }
+    @Test void additionWorks() { assertEquals(5, 2 + 3); }
+    @Test void subtractionWorks() { assertEquals(3, 7 - 3); }
+    @Test void stackStartsEmpty() { assertEquals(0, stack.size()); stack.add(1); }
+    @Test void divisionByZeroIsHandled() { int zero = 0; assertEquals(0, 1 / zero); }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Class<?> c = CalculatorTests.class;
+        int passed = 0, failed = 0;
+        List<Method> tests = new ArrayList<>(), before = new ArrayList<>();
+        for (Method m : c.getDeclaredMethods()) {
+            if (m.isAnnotationPresent(Test.class)) tests.add(m);
+            if (m.isAnnotationPresent(BeforeEach.class)) before.add(m);
+        }
+        tests.sort(Comparator.comparing(Method::getName));
+        for (Method t : tests) {
+            Object instance = c.getDeclaredConstructor().newInstance();
+            try {
+                for (Method b : before) { b.setAccessible(true); b.invoke(instance); }
+                t.setAccessible(true);
+                t.invoke(instance);
+                System.out.println("PASS " + t.getName());
+                passed++;
+            } catch (InvocationTargetException e) {
+                Throwable cause = e.getCause();
+                String msg = cause instanceof AssertionError ? cause.getMessage() : cause.getClass().getSimpleName() + ": " + cause.getMessage();
+                System.out.println("FAIL " + t.getName() + ": " + msg);
+                failed++;
+            }
+        }
+        System.out.println(passed + " passed, " + failed + " failed");
+    }
+}
+@@hint
+A fresh instance per test keeps tests independent, exactly like JUnit. Reflection wraps exceptions thrown by the invoked method in `InvocationTargetException`.
+
+### 05
+title: Inspect a class
+level: beginner
+@@task
+List a class's declared fields (name and type, sorted by name), its superclass and the interfaces it implements:
+
+```text
+class Invoice extends Document implements Payable, Comparable
+fields: [dueDate: LocalDate, lines: List, number: String, total: BigDecimal]
+```
+@@starter
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.lang.reflect.Field;
+import java.util.*;
+
+interface Payable {}
+abstract class Document {}
+class Invoice extends Document implements Payable, Comparable<Invoice> {
+    private String number;
+    private BigDecimal total;
+    private LocalDate dueDate;
+    private List<String> lines;
+    public int compareTo(Invoice o) { return 0; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Class<?> c = Invoice.class;
+        // TODO: getSimpleName, getSuperclass, getInterfaces, getDeclaredFields
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.lang.reflect.Field;
+import java.util.*;
+
+interface Payable {}
+abstract class Document {}
+class Invoice extends Document implements Payable, Comparable<Invoice> {
+    private String number;
+    private BigDecimal total;
+    private LocalDate dueDate;
+    private List<String> lines;
+    public int compareTo(Invoice o) { return 0; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Class<?> c = Invoice.class;
+        StringJoiner ifaces = new StringJoiner(", ");
+        for (Class<?> i : c.getInterfaces()) ifaces.add(i.getSimpleName());
+        System.out.println("class " + c.getSimpleName() + " extends " + c.getSuperclass().getSimpleName() + " implements " + ifaces);
+        List<String> fields = new ArrayList<>();
+        for (Field f : c.getDeclaredFields()) fields.add(f.getName() + ": " + f.getType().getSimpleName());
+        Collections.sort(fields);
+        System.out.println("fields: " + fields);
+    }
+}
+@@hint
+`getType()` returns the erased type (`List`, not `List<String>`); `getGenericType()` keeps the type arguments.
+
+### 06
+title: Invoke methods by name
+level: intermediate
+@@task
+A command line tool maps text commands to methods. Look methods up by name with `getMethod` and invoke them; report unknown commands:
+
+```text
+> greet Ada
+Hello, Ada!
+> shout java
+JAVA!
+> dance now
+unknown command: dance
+```
+@@starter
+import java.lang.reflect.Method;
+
+public class Main {
+    public static class Commands {
+        public String greet(String arg) { return "Hello, " + arg + "!"; }
+        public String shout(String arg) { return arg.toUpperCase() + "!"; }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Commands target = new Commands();
+        for (String line : new String[]{"greet Ada", "shout java", "dance now"}) {
+            System.out.println("> " + line);
+            String[] p = line.split(" ", 2);
+            // TODO: Method m = Commands.class.getMethod(p[0], String.class); print m.invoke(target, p[1])
+            //       catch NoSuchMethodException
+        }
+    }
+}
+@@solution
+import java.lang.reflect.Method;
+
+public class Main {
+    public static class Commands {
+        public String greet(String arg) { return "Hello, " + arg + "!"; }
+        public String shout(String arg) { return arg.toUpperCase() + "!"; }
+    }
+
+    public static void main(String[] args) throws Exception {
+        Commands target = new Commands();
+        for (String line : new String[]{"greet Ada", "shout java", "dance now"}) {
+            System.out.println("> " + line);
+            String[] p = line.split(" ", 2);
+            try {
+                Method m = Commands.class.getMethod(p[0], String.class);
+                System.out.println(m.invoke(target, p[1]));
+            } catch (NoSuchMethodException e) {
+                System.out.println("unknown command: " + p[0]);
+            }
+        }
+    }
+}
+@@hint
+`getMethod` finds **public** methods (including inherited ones) by name and parameter types.
+
+### 07
+title: Create objects reflectively
+level: intermediate
+@@task
+Plugins are named in configuration as class names. Instantiate each with `Class.forName(name).getDeclaredConstructor().newInstance()`, check it implements `Plugin`, and handle errors:
+
+```text
+loaded UpperCasePlugin -> HELLO
+loaded ReversePlugin -> olleh
+skipped Main$NotAPlugin: does not implement Plugin
+skipped com.example.Missing: class not found
+```
+@@starter
+public class Main {
+    public interface Plugin { String apply(String s); }
+    public static class UpperCasePlugin implements Plugin { public String apply(String s) { return s.toUpperCase(); } }
+    public static class ReversePlugin implements Plugin { public String apply(String s) { return new StringBuilder(s).reverse().toString(); } }
+    public static class NotAPlugin {}
+
+    public static void main(String[] args) throws Exception {
+        String[] config = {"Main$UpperCasePlugin", "Main$ReversePlugin", "Main$NotAPlugin", "com.example.Missing"};
+        for (String name : config) {
+            // TODO
+        }
+    }
+}
+@@solution
+public class Main {
+    public interface Plugin { String apply(String s); }
+    public static class UpperCasePlugin implements Plugin { public String apply(String s) { return s.toUpperCase(); } }
+    public static class ReversePlugin implements Plugin { public String apply(String s) { return new StringBuilder(s).reverse().toString(); } }
+    public static class NotAPlugin {}
+
+    public static void main(String[] args) throws Exception {
+        String[] config = {"Main$UpperCasePlugin", "Main$ReversePlugin", "Main$NotAPlugin", "com.example.Missing"};
+        for (String name : config) {
+            try {
+                Class<?> c = Class.forName(name);
+                if (!Plugin.class.isAssignableFrom(c)) {
+                    System.out.println("skipped " + name + ": does not implement Plugin");
+                    continue;
+                }
+                Plugin p = (Plugin) c.getDeclaredConstructor().newInstance();
+                System.out.println("loaded " + c.getSimpleName() + " -> " + p.apply("hello"));
+            } catch (ClassNotFoundException e) {
+                System.out.println("skipped " + name + ": class not found");
+            }
+        }
+    }
+}
+@@hint
+Nested classes have binary names with `$`: `Main$UpperCasePlugin`. `isAssignableFrom` checks the type before you cast.
+
+### 08
+title: Private access
+level: intermediate
+@@task
+Reflection can read and even change private fields with `setAccessible(true)`. Use it to inspect an object, then explain in a comment why frameworks do this but application code should not:
+
+```text
+password field is private: true
+read via reflection: s3cret
+after reflective write: changed
+```
+@@starter
+import java.lang.reflect.*;
+
+class Credentials {
+    private String password = "s3cret";
+    String peek() { return password; }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Credentials c = new Credentials();
+        Field f = Credentials.class.getDeclaredField("password");
+        // TODO: Modifier.isPrivate(f.getModifiers()); f.setAccessible(true); f.get(c); f.set(c, "changed")
+    }
+}
+@@solution
+import java.lang.reflect.*;
+
+class Credentials {
+    private String password = "s3cret";
+    String peek() { return password; }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Credentials c = new Credentials();
+        Field f = Credentials.class.getDeclaredField("password");
+        System.out.println("password field is private: " + Modifier.isPrivate(f.getModifiers()));
+        f.setAccessible(true);
+        System.out.println("read via reflection: " + f.get(c));
+        // Frameworks (JPA, Jackson, DI containers) need this to populate objects without setters.
+        // Application code should not: it bypasses encapsulation and the class's own rules.
+        f.set(c, "changed");
+        System.out.println("after reflective write: " + c.peek());
+    }
+}
+@@hint
+The module system (JPMS) restricts this across modules: a named module must `opens` a package before other modules may reflect into its private members.
+
+### 09
+title: Generic toString for records
+level: intermediate
+@@task
+Write `describe(Record r)` that lists a record's components and values via `getRecordComponents()`, and `toMap` that converts it to a `Map`:
+
+```text
+Order { id=42, customer=Ada, total=59.9 }
+{customer=Ada, id=42, total=59.9}
+```
+@@starter
+import java.lang.reflect.RecordComponent;
+import java.util.*;
+
+record Order(int id, String customer, double total) {}
+
+public class Main {
+    static String describe(Record r) throws Exception {
+        return ""; // TODO
+    }
+
+    static Map<String, Object> toMap(Record r) throws Exception {
+        return Map.of(); // TODO: TreeMap
+    }
+
+    public static void main(String[] args) throws Exception {
+        Order o = new Order(42, "Ada", 59.9);
+        System.out.println(describe(o));
+        System.out.println(toMap(o));
+    }
+}
+@@solution
+import java.lang.reflect.RecordComponent;
+import java.util.*;
+
+record Order(int id, String customer, double total) {}
+
+public class Main {
+    static String describe(Record r) throws Exception {
+        StringJoiner j = new StringJoiner(", ", r.getClass().getSimpleName() + " { ", " }");
+        for (RecordComponent c : r.getClass().getRecordComponents()) {
+            j.add(c.getName() + "=" + c.getAccessor().invoke(r));
+        }
+        return j.toString();
+    }
+
+    static Map<String, Object> toMap(Record r) throws Exception {
+        Map<String, Object> m = new TreeMap<>();
+        for (RecordComponent c : r.getClass().getRecordComponents()) m.put(c.getName(), c.getAccessor().invoke(r));
+        return m;
+    }
+
+    public static void main(String[] args) throws Exception {
+        Order o = new Order(42, "Ada", 59.9);
+        System.out.println(describe(o));
+        System.out.println(toMap(o));
+    }
+}
+@@hint
+Record components, unlike plain fields, are guaranteed to come back in declaration order. JSON libraries use exactly this to serialise records.
+
+### 10
+title: A logging dynamic proxy
+level: advanced
+@@task
+`java.lang.reflect.Proxy` creates an implementation of an interface at run time, routing every call to an `InvocationHandler`. Wrap a repository so every call is logged with its arguments and result:
+
+```text
+-> save(Ada)
+<- save returned 1
+-> save(Linus)
+<- save returned 2
+-> findName(2)
+<- findName returned Linus
+```
+@@starter
+import java.lang.reflect.*;
+import java.util.*;
+
+interface UserRepo {
+    int save(String name);
+    String findName(int id);
+}
+
+class MemoryRepo implements UserRepo {
+    private final List<String> names = new ArrayList<>();
+    public int save(String name) { names.add(name); return names.size(); }
+    public String findName(int id) { return names.get(id - 1); }
+}
+
+public class Main {
+    @SuppressWarnings("unchecked")
+    static <T> T logging(T target, Class<T> iface) {
+        InvocationHandler h = (proxy, method, args) -> {
+            // TODO: print "-> name(args joined)", call method.invoke(target, args), print "<- name returned result"
+            return method.invoke(target, args);
+        };
+        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, h);
+    }
+
+    public static void main(String[] args) {
+        UserRepo repo = logging(new MemoryRepo(), UserRepo.class);
+        repo.save("Ada");
+        repo.save("Linus");
+        repo.findName(2);
+    }
+}
+@@solution
+import java.lang.reflect.*;
+import java.util.*;
+
+interface UserRepo {
+    int save(String name);
+    String findName(int id);
+}
+
+class MemoryRepo implements UserRepo {
+    private final List<String> names = new ArrayList<>();
+    public int save(String name) { names.add(name); return names.size(); }
+    public String findName(int id) { return names.get(id - 1); }
+}
+
+public class Main {
+    @SuppressWarnings("unchecked")
+    static <T> T logging(T target, Class<T> iface) {
+        InvocationHandler h = (proxy, method, args) -> {
+            StringJoiner j = new StringJoiner(", ");
+            if (args != null) for (Object a : args) j.add(String.valueOf(a));
+            System.out.println("-> " + method.getName() + "(" + j + ")");
+            Object result = method.invoke(target, args);
+            System.out.println("<- " + method.getName() + " returned " + result);
+            return result;
+        };
+        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, h);
+    }
+
+    public static void main(String[] args) {
+        UserRepo repo = logging(new MemoryRepo(), UserRepo.class);
+        repo.save("Ada");
+        repo.save("Linus");
+        repo.findName(2);
+    }
+}
+@@hint
+`args` is `null` for methods without parameters. Spring's `@Transactional` and Spring Data repositories are built on proxies exactly like this.
+
+### 11
+title: A caching proxy
+level: advanced
+@@task
+Use a dynamic proxy to add memoisation to any interface method marked `@Cached`: the first call computes, later calls with the same arguments return the stored result:
+
+```text
+computing rate for EUR->USD
+1.08
+1.08
+computing rate for EUR->JPY
+150.62
+uncached time call 1
+uncached time call 2
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Cached {}
+
+interface Rates {
+    @Cached double rate(String from, String to);
+    String time();
+}
+
+class SlowRates implements Rates {
+    private int timeCalls = 0;
+    public double rate(String from, String to) {
+        System.out.println("computing rate for " + from + "->" + to);
+        return to.equals("USD") ? 1.08 : 150.62;
+    }
+    public String time() { return "uncached time call " + (++timeCalls); }
+}
+
+public class Main {
+    @SuppressWarnings("unchecked")
+    static <T> T caching(T target, Class<T> iface) {
+        Map<List<Object>, Object> cache = new HashMap<>();
+        InvocationHandler h = (proxy, method, args) -> {
+            // TODO: if method has @Cached, key = method name + args; computeIfAbsent-like logic
+            return method.invoke(target, args);
+        };
+        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, h);
+    }
+
+    public static void main(String[] args) {
+        Rates r = caching(new SlowRates(), Rates.class);
+        System.out.println(r.rate("EUR", "USD"));
+        System.out.println(r.rate("EUR", "USD"));
+        System.out.println(r.rate("EUR", "JPY"));
+        System.out.println(r.time());
+        System.out.println(r.time());
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.*;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Cached {}
+
+interface Rates {
+    @Cached double rate(String from, String to);
+    String time();
+}
+
+class SlowRates implements Rates {
+    private int timeCalls = 0;
+    public double rate(String from, String to) {
+        System.out.println("computing rate for " + from + "->" + to);
+        return to.equals("USD") ? 1.08 : 150.62;
+    }
+    public String time() { return "uncached time call " + (++timeCalls); }
+}
+
+public class Main {
+    @SuppressWarnings("unchecked")
+    static <T> T caching(T target, Class<T> iface) {
+        Map<List<Object>, Object> cache = new HashMap<>();
+        InvocationHandler h = (proxy, method, args) -> {
+            if (!method.isAnnotationPresent(Cached.class)) return method.invoke(target, args);
+            List<Object> key = new ArrayList<>();
+            key.add(method.getName());
+            if (args != null) key.addAll(Arrays.asList(args));
+            if (cache.containsKey(key)) return cache.get(key);
+            Object value = method.invoke(target, args);
+            cache.put(key, value);
+            return value;
+        };
+        return (T) Proxy.newProxyInstance(iface.getClassLoader(), new Class<?>[]{iface}, h);
+    }
+
+    public static void main(String[] args) {
+        Rates r = caching(new SlowRates(), Rates.class);
+        System.out.println(r.rate("EUR", "USD"));
+        System.out.println(r.rate("EUR", "USD"));
+        System.out.println(r.rate("EUR", "JPY"));
+        System.out.println(r.time());
+        System.out.println(r.time());
+    }
+}
+@@hint
+Lists have value-based `equals`/`hashCode`, so `[rate, EUR, USD]` makes a good cache key. The annotation is read from the **interface** method, which is what the proxy receives. This is Spring's `@Cacheable` in miniature.
+
+### 12
+title: A tiny dependency injection container
+level: challenge
+@@task
+Build a minimal DI container: `get(Class<T>)` creates an instance by calling the class's single constructor, recursively resolving each parameter type, and keeps one instance per type (singletons). Bind interfaces to implementations:
+
+```text
+creating InMemoryOrderRepo
+creating EmailNotifier
+creating OrderService
+order 1 placed for Ada; notified: Ada
+same OrderService instance: true
+```
+@@starter
+import java.lang.reflect.Constructor;
+import java.util.*;
+
+interface OrderRepo { int save(String customer); }
+interface Notifier { String notify(String customer); }
+
+class InMemoryOrderRepo implements OrderRepo {
+    private int next = 1;
+    InMemoryOrderRepo() { System.out.println("creating InMemoryOrderRepo"); }
+    public int save(String c) { return next++; }
+}
+class EmailNotifier implements Notifier {
+    EmailNotifier() { System.out.println("creating EmailNotifier"); }
+    public String notify(String c) { return "notified: " + c; }
+}
+class OrderService {
+    private final OrderRepo repo; private final Notifier notifier;
+    OrderService(OrderRepo repo, Notifier notifier) { System.out.println("creating OrderService"); this.repo = repo; this.notifier = notifier; }
+    String place(String customer) { return "order " + repo.save(customer) + " placed for " + customer + "; " + notifier.notify(customer); }
+}
+
+class Container {
+    private final Map<Class<?>, Class<?>> bindings = new HashMap<>();
+    private final Map<Class<?>, Object> singletons = new HashMap<>();
+
+    <T> void bind(Class<T> iface, Class<? extends T> impl) { bindings.put(iface, impl); }
+
+    <T> T get(Class<T> type) throws Exception {
+        return null; // TODO: return singleton if present; resolve binding; take the only constructor;
+                     //       get(...) each parameter type; newInstance; store
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Container c = new Container();
+        c.bind(OrderRepo.class, InMemoryOrderRepo.class);
+        c.bind(Notifier.class, EmailNotifier.class);
+        OrderService s = c.get(OrderService.class);
+        System.out.println(s.place("Ada"));
+        System.out.println("same OrderService instance: " + (s == c.get(OrderService.class)));
+    }
+}
+@@solution
+import java.lang.reflect.Constructor;
+import java.util.*;
+
+interface OrderRepo { int save(String customer); }
+interface Notifier { String notify(String customer); }
+
+class InMemoryOrderRepo implements OrderRepo {
+    private int next = 1;
+    InMemoryOrderRepo() { System.out.println("creating InMemoryOrderRepo"); }
+    public int save(String c) { return next++; }
+}
+class EmailNotifier implements Notifier {
+    EmailNotifier() { System.out.println("creating EmailNotifier"); }
+    public String notify(String c) { return "notified: " + c; }
+}
+class OrderService {
+    private final OrderRepo repo; private final Notifier notifier;
+    OrderService(OrderRepo repo, Notifier notifier) { System.out.println("creating OrderService"); this.repo = repo; this.notifier = notifier; }
+    String place(String customer) { return "order " + repo.save(customer) + " placed for " + customer + "; " + notifier.notify(customer); }
+}
+
+class Container {
+    private final Map<Class<?>, Class<?>> bindings = new HashMap<>();
+    private final Map<Class<?>, Object> singletons = new HashMap<>();
+
+    <T> void bind(Class<T> iface, Class<? extends T> impl) { bindings.put(iface, impl); }
+
+    <T> T get(Class<T> type) throws Exception {
+        Object existing = singletons.get(type);
+        if (existing != null) return type.cast(existing);
+        Class<?> impl = bindings.getOrDefault(type, type);
+        Constructor<?>[] ctors = impl.getDeclaredConstructors();
+        if (ctors.length != 1) throw new IllegalStateException(impl + " must have exactly one constructor");
+        Constructor<?> ctor = ctors[0];
+        Class<?>[] paramTypes = ctor.getParameterTypes();
+        Object[] params = new Object[paramTypes.length];
+        for (int i = 0; i < params.length; i++) params[i] = get(paramTypes[i]);
+        ctor.setAccessible(true);
+        T instance = type.cast(ctor.newInstance(params));
+        singletons.put(type, instance);
+        return instance;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        Container c = new Container();
+        c.bind(OrderRepo.class, InMemoryOrderRepo.class);
+        c.bind(Notifier.class, EmailNotifier.class);
+        OrderService s = c.get(OrderService.class);
+        System.out.println(s.place("Ada"));
+        System.out.println("same OrderService instance: " + (s == c.get(OrderService.class)));
+    }
+}
+@@hint
+Dependencies are created before the object that needs them, which is why the repository and notifier print first. This is constructor injection, the core idea of Spring (Module 20). A real container must also detect cycles.
+
+### 13
+title: Route requests with annotations
+level: advanced
+@@task
+Map HTTP-style requests to handler methods annotated `@Route("GET /users/{id}")`. Match the method and path pattern, extract the path variable and call the handler:
+
+```text
+GET /users/42 -> user 42
+POST /users -> created user
+GET /health -> UP
+DELETE /users/7 -> 404 no route
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.Method;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Route { String value(); }
+
+class Handlers {
+    @Route("GET /users/{id}") public String getUser(String id) { return "user " + id; }
+    @Route("POST /users") public String createUser() { return "created user"; }
+    @Route("GET /health") public String health() { return "UP"; }
+}
+
+public class Main {
+    static String dispatch(Object handlers, String request) throws Exception {
+        // TODO: for each @Route method: split "METHOD path"; turn {var} into ([^/]+) regex; match; invoke with captured groups
+        return "404 no route";
+    }
+
+    public static void main(String[] args) throws Exception {
+        Handlers h = new Handlers();
+        for (String req : new String[]{"GET /users/42", "POST /users", "GET /health", "DELETE /users/7"}) {
+            System.out.println(req + " -> " + dispatch(h, req));
+        }
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.Method;
+import java.util.*;
+import java.util.regex.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.METHOD) @interface Route { String value(); }
+
+class Handlers {
+    @Route("GET /users/{id}") public String getUser(String id) { return "user " + id; }
+    @Route("POST /users") public String createUser() { return "created user"; }
+    @Route("GET /health") public String health() { return "UP"; }
+}
+
+public class Main {
+    static String dispatch(Object handlers, String request) throws Exception {
+        String[] req = request.split(" ", 2);
+        for (Method m : handlers.getClass().getMethods()) {
+            Route r = m.getAnnotation(Route.class);
+            if (r == null) continue;
+            String[] route = r.value().split(" ", 2);
+            if (!route[0].equals(req[0])) continue;
+            Pattern p = Pattern.compile(route[1].replaceAll("\\{\\w+}", "([^/]+)"));
+            Matcher matcher = p.matcher(req[1]);
+            if (!matcher.matches()) continue;
+            Object[] params = new Object[matcher.groupCount()];
+            for (int i = 0; i < params.length; i++) params[i] = matcher.group(i + 1);
+            return (String) m.invoke(handlers, params);
+        }
+        return "404 no route";
+    }
+
+    public static void main(String[] args) throws Exception {
+        Handlers h = new Handlers();
+        for (String req : new String[]{"GET /users/42", "POST /users", "GET /health", "DELETE /users/7"}) {
+            System.out.println(req + " -> " + dispatch(h, req));
+        }
+    }
+}
+@@hint
+Convert the template `/users/{id}` into the regex `/users/([^/]+)`, then each captured group becomes an argument. Spring MVC's `@GetMapping("/users/{id}")` with `@PathVariable` works this way.
+
+### 14
+title: Modules at run time
+level: intermediate
+@@task
+Every class belongs to a module. JDK classes are in named modules; classes on the class path are in the **unnamed** module. Inspect them:
+
+```text
+String is in module java.base
+HttpClient is in module java.net.http
+Main is in a named module: false
+java.base exports java.util: true
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        // TODO: String.class.getModule().getName(), java.net.http.HttpClient.class.getModule().getName(),
+        //       Main.class.getModule().isNamed(), Object.class.getModule().isExported("java.util")
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("String is in module " + String.class.getModule().getName());
+        System.out.println("HttpClient is in module " + java.net.http.HttpClient.class.getModule().getName());
+        System.out.println("Main is in a named module: " + Main.class.getModule().isNamed());
+        System.out.println("java.base exports java.util: " + Object.class.getModule().isExported("java.util"));
+    }
+}
+@@hint
+A module-info.java (`module com.example.shop { requires java.net.http; exports com.example.shop.api; }`) turns your code into a named module with explicit dependencies and exports.
+
+### 15
+title: Build a JAR manifest
+level: intermediate
+@@task
+A JAR is a ZIP file with a `META-INF/MANIFEST.MF`. Create a JAR in memory with a manifest declaring `Main-Class`, then read the manifest back:
+
+```text
+jar entries: [META-INF/MANIFEST.MF, com/example/App.class]
+Main-Class: com.example.App
+Implementation-Version: 1.4.2
+```
+@@starter
+import java.io.*;
+import java.util.*;
+import java.util.jar.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        Manifest mf = new Manifest();
+        mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        // TODO: MAIN_CLASS = com.example.App, IMPLEMENTATION_VERSION = 1.4.2
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (JarOutputStream jar = new JarOutputStream(bytes, mf)) {
+            jar.putNextEntry(new JarEntry("com/example/App.class"));
+            jar.write(new byte[]{(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE});
+            jar.closeEntry();
+        }
+        try (JarInputStream in = new JarInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            List<String> names = new ArrayList<>(List.of("META-INF/MANIFEST.MF"));
+            // TODO: add entry names; print them; print the two attributes from in.getManifest()
+        }
+    }
+}
+@@solution
+import java.io.*;
+import java.util.*;
+import java.util.jar.*;
+
+public class Main {
+    public static void main(String[] args) throws IOException {
+        Manifest mf = new Manifest();
+        mf.getMainAttributes().put(Attributes.Name.MANIFEST_VERSION, "1.0");
+        mf.getMainAttributes().put(Attributes.Name.MAIN_CLASS, "com.example.App");
+        mf.getMainAttributes().put(Attributes.Name.IMPLEMENTATION_VERSION, "1.4.2");
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (JarOutputStream jar = new JarOutputStream(bytes, mf)) {
+            jar.putNextEntry(new JarEntry("com/example/App.class"));
+            jar.write(new byte[]{(byte) 0xCA, (byte) 0xFE, (byte) 0xBA, (byte) 0xBE});
+            jar.closeEntry();
+        }
+        try (JarInputStream in = new JarInputStream(new ByteArrayInputStream(bytes.toByteArray()))) {
+            List<String> names = new ArrayList<>(List.of("META-INF/MANIFEST.MF"));
+            JarEntry e;
+            while ((e = in.getNextJarEntry()) != null) names.add(e.getName());
+            System.out.println("jar entries: " + names);
+            Attributes a = in.getManifest().getMainAttributes();
+            System.out.println("Main-Class: " + a.getValue(Attributes.Name.MAIN_CLASS));
+            System.out.println("Implementation-Version: " + a.getValue(Attributes.Name.IMPLEMENTATION_VERSION));
+        }
+    }
+}
+@@hint
+`JarInputStream` reads the manifest separately (it is not returned by `getNextJarEntry`). `java -jar app.jar` uses `Main-Class` to find the entry point. Every class file starts with `CAFEBABE`.
+
+### 16
+title: Maven dependency mediation
+level: advanced
+@@task
+When two paths bring different versions of the same library, Maven picks the **nearest** one in the dependency tree (and, at equal depth, the first declared). Implement the rule with a breadth-first walk:
+
+```text
+resolved: {guava=33.0, jackson=3.1.3, slf4j=2.0.16}
+conflicts: [guava 32.1 lost to 33.0, slf4j 1.7.36 lost to 2.0.16]
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    // artifact@version -> its dependencies
+    static final Map<String, List<String>> TREE = Map.of(
+            "app@1.0", List.of("libA@1.0", "guava@33.0", "libB@2.0"),
+            "libA@1.0", List.of("slf4j@2.0.16", "jackson@3.1.3"),
+            "libB@2.0", List.of("guava@32.1", "libC@1.0"),
+            "libC@1.0", List.of("slf4j@1.7.36"));
+
+    public static void main(String[] args) {
+        Map<String, String> resolved = new TreeMap<>();
+        List<String> conflicts = new ArrayList<>();
+        // TODO: BFS from "app@1.0"; the first version seen for each artifact wins; record later different versions as conflicts
+        //       (do not include app, libA, libB, libC in the printed map: print only guava, jackson, slf4j)
+        System.out.println("resolved: " + resolved);
+        Collections.sort(conflicts);
+        System.out.println("conflicts: " + conflicts);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    // artifact@version -> its dependencies
+    static final Map<String, List<String>> TREE = Map.of(
+            "app@1.0", List.of("libA@1.0", "guava@33.0", "libB@2.0"),
+            "libA@1.0", List.of("slf4j@2.0.16", "jackson@3.1.3"),
+            "libB@2.0", List.of("guava@32.1", "libC@1.0"),
+            "libC@1.0", List.of("slf4j@1.7.36"));
+
+    public static void main(String[] args) {
+        Map<String, String> chosen = new LinkedHashMap<>();
+        List<String> conflicts = new ArrayList<>();
+        Deque<String> queue = new ArrayDeque<>(List.of("app@1.0"));
+        while (!queue.isEmpty()) {
+            String node = queue.poll();
+            String[] av = node.split("@");
+            String prev = chosen.get(av[0]);
+            if (prev != null) {
+                if (!prev.equals(av[1])) conflicts.add(av[0] + " " + av[1] + " lost to " + prev);
+                continue;
+            }
+            chosen.put(av[0], av[1]);
+            queue.addAll(TREE.getOrDefault(node, List.of()));
+        }
+        Map<String, String> resolved = new TreeMap<>();
+        for (String lib : List.of("guava", "jackson", "slf4j")) resolved.put(lib, chosen.get(lib));
+        System.out.println("resolved: " + resolved);
+        Collections.sort(conflicts);
+        System.out.println("conflicts: " + conflicts);
+    }
+}
+@@hint
+Breadth-first order visits depth 1 before depth 2, so the first version you meet is the nearest. Losing dependencies are not visited further. `mvn dependency:tree -Dverbose` shows these decisions.
+@@explain
+"Nearest wins" can silently downgrade a library a dependency needs (here libC wanted slf4j 1.7). Pin important versions in `<dependencyManagement>` or a BOM rather than relying on mediation.
+
+### 17
+title: Version ranges
+level: intermediate
+@@task
+Maven version ranges use interval notation: `[1.2,2.0)` means ≥ 1.2 and < 2.0. Implement `inRange(version, range)` comparing versions numerically part by part:
+
+```text
+1.2 in [1.2,2.0): true
+1.10.1 in [1.2,2.0): true
+2.0 in [1.2,2.0): false
+1.1.9 in [1.2,2.0): false
+3.1.3 in [3.0,): true
+```
+@@starter
+public class Main {
+    static int compare(String a, String b) {
+        return 0; // TODO: split on ".", compare each numeric part, missing parts are 0
+    }
+
+    static boolean inRange(String v, String range) {
+        return false; // TODO: parse brackets, lower and optional upper bound
+    }
+
+    public static void main(String[] args) {
+        String[][] cases = {{"1.2", "[1.2,2.0)"}, {"1.10.1", "[1.2,2.0)"}, {"2.0", "[1.2,2.0)"}, {"1.1.9", "[1.2,2.0)"}, {"3.1.3", "[3.0,)"}};
+        for (String[] c : cases) System.out.println(c[0] + " in " + c[1] + ": " + inRange(c[0], c[1]));
+    }
+}
+@@solution
+public class Main {
+    static int compare(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? Integer.parseInt(x[i]) : 0;
+            int q = i < y.length ? Integer.parseInt(y[i]) : 0;
+            if (p != q) return Integer.compare(p, q);
+        }
+        return 0;
+    }
+
+    static boolean inRange(String v, String range) {
+        boolean lowerInclusive = range.startsWith("[");
+        boolean upperInclusive = range.endsWith("]");
+        String[] bounds = range.substring(1, range.length() - 1).split(",", -1);
+        String lower = bounds[0].trim(), upper = bounds[1].trim();
+        if (!lower.isEmpty()) {
+            int c = compare(v, lower);
+            if (c < 0 || (c == 0 && !lowerInclusive)) return false;
+        }
+        if (!upper.isEmpty()) {
+            int c = compare(v, upper);
+            if (c > 0 || (c == 0 && !upperInclusive)) return false;
+        }
+        return true;
+    }
+
+    public static void main(String[] args) {
+        String[][] cases = {{"1.2", "[1.2,2.0)"}, {"1.10.1", "[1.2,2.0)"}, {"2.0", "[1.2,2.0)"}, {"1.1.9", "[1.2,2.0)"}, {"3.1.3", "[3.0,)"}};
+        for (String[] c : cases) System.out.println(c[0] + " in " + c[1] + ": " + inRange(c[0], c[1]));
+    }
+}
+@@hint
+Comparing versions as strings is wrong (`"1.10" < "1.2"` lexically). Split with `split(",", -1)` so an empty upper bound is kept.
+
+### 18
+title: Build lifecycle phases
+level: beginner
+@@task
+Maven runs a phase **and all phases before it**. Given the default lifecycle, print what `mvn package` and `mvn verify` execute:
+
+```text
+mvn package runs: validate compile test package
+mvn verify runs: validate compile test package verify
+mvn clean is not part of the default lifecycle
+```
+@@starter
+import java.util.List;
+
+public class Main {
+    static final List<String> DEFAULT = List.of("validate", "compile", "test", "package", "verify", "install", "deploy");
+
+    static String run(String phase) {
+        return ""; // TODO: phases up to and including `phase`, or a message if unknown
+    }
+
+    public static void main(String[] args) {
+        System.out.println(run("package"));
+        System.out.println(run("verify"));
+        System.out.println(run("clean"));
+    }
+}
+@@solution
+import java.util.List;
+
+public class Main {
+    static final List<String> DEFAULT = List.of("validate", "compile", "test", "package", "verify", "install", "deploy");
+
+    static String run(String phase) {
+        int i = DEFAULT.indexOf(phase);
+        if (i < 0) return "mvn " + phase + " is not part of the default lifecycle";
+        return "mvn " + phase + " runs: " + String.join(" ", DEFAULT.subList(0, i + 1));
+    }
+
+    public static void main(String[] args) {
+        System.out.println(run("package"));
+        System.out.println(run("verify"));
+        System.out.println(run("clean"));
+    }
+}
+@@hint
+`clean` belongs to its own lifecycle, which is why `mvn clean package` runs both. (The real default lifecycle has more phases, such as `process-resources` and `test-compile`.)
+
+### 19
+title: Generate code from a record
+level: advanced
+@@task
+Annotation processors and build plugins **generate code**. Using reflection, generate the source code of a builder class for any record:
+
+```text
+public final class ProductBuilder {
+    private String sku;
+    private int stock;
+    private double price;
+    public ProductBuilder sku(String sku) { this.sku = sku; return this; }
+    public ProductBuilder stock(int stock) { this.stock = stock; return this; }
+    public ProductBuilder price(double price) { this.price = price; return this; }
+    public Product build() { return new Product(sku, stock, price); }
+}
+```
+@@starter
+import java.lang.reflect.RecordComponent;
+import java.util.*;
+
+record Product(String sku, int stock, double price) {}
+
+public class Main {
+    static String builderFor(Class<? extends Record> type) {
+        StringBuilder sb = new StringBuilder();
+        String name = type.getSimpleName(), builder = name + "Builder";
+        // TODO: header, one field per component, one setter per component, build() method, closing brace
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.print(builderFor(Product.class));
+    }
+}
+@@solution
+import java.lang.reflect.RecordComponent;
+import java.util.*;
+
+record Product(String sku, int stock, double price) {}
+
+public class Main {
+    static String builderFor(Class<? extends Record> type) {
+        StringBuilder sb = new StringBuilder();
+        String name = type.getSimpleName(), builder = name + "Builder";
+        RecordComponent[] cs = type.getRecordComponents();
+        sb.append("public final class ").append(builder).append(" {\n");
+        for (RecordComponent c : cs) {
+            sb.append("    private ").append(c.getType().getSimpleName()).append(' ').append(c.getName()).append(";\n");
+        }
+        for (RecordComponent c : cs) {
+            String t = c.getType().getSimpleName(), n = c.getName();
+            sb.append("    public ").append(builder).append(' ').append(n).append('(').append(t).append(' ').append(n)
+              .append(") { this.").append(n).append(" = ").append(n).append("; return this; }\n");
+        }
+        StringJoiner args = new StringJoiner(", ");
+        for (RecordComponent c : cs) args.add(c.getName());
+        sb.append("    public ").append(name).append(" build() { return new ").append(name).append('(').append(args).append("); }\n");
+        sb.append("}\n");
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        System.out.print(builderFor(Product.class));
+    }
+}
+@@hint
+A real annotation processor (`javax.annotation.processing`) does this at **compile time** from source models instead of reflection, so there is no run-time cost. Lombok and MapStruct work this way.
+
+### 20
+title: Service discovery by interface
+level: challenge
+@@task
+Scan a list of candidate classes and register every concrete class that implements `PaymentProvider`, keyed by the value of its `@Provider` annotation. Reject duplicates and abstract classes, then route payments:
+
+```text
+registered: [card, invoice, mobile]
+skipped AbstractProvider: abstract
+skipped LegacyCard: duplicate key card
+pay 50.00 with card -> card charged 50.00
+pay 120.00 with invoice -> invoice sent for 120.00
+pay 9.99 with crypto -> no provider for crypto
+```
+@@starter
+import java.lang.annotation.*;
+import java.lang.reflect.Modifier;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.TYPE) @interface Provider { String value(); }
+
+interface PaymentProvider { String pay(double amount); }
+
+@Provider("card") class CardProvider implements PaymentProvider { public String pay(double a) { return String.format("card charged %.2f", a); } }
+@Provider("invoice") class InvoiceProvider implements PaymentProvider { public String pay(double a) { return String.format("invoice sent for %.2f", a); } }
+@Provider("mobile") class MobileProvider implements PaymentProvider { public String pay(double a) { return String.format("mobile payment %.2f", a); } }
+@Provider("x") abstract class AbstractProvider implements PaymentProvider {}
+@Provider("card") class LegacyCard implements PaymentProvider { public String pay(double a) { return "legacy"; } }
+class Unrelated {}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<Class<?>> candidates = List.of(CardProvider.class, InvoiceProvider.class, MobileProvider.class,
+                AbstractProvider.class, LegacyCard.class, Unrelated.class);
+        Map<String, PaymentProvider> registry = new TreeMap<>();
+        List<String> skipped = new ArrayList<>();
+        // TODO: filter by PaymentProvider.isAssignableFrom, @Provider present; abstract -> skip; duplicate -> skip; else instantiate
+        System.out.println("registered: " + registry.keySet());
+        skipped.forEach(System.out::println);
+        for (Object[] p : new Object[][]{{50.0, "card"}, {120.0, "invoice"}, {9.99, "crypto"}}) {
+            PaymentProvider pp = registry.get((String) p[1]);
+            System.out.printf("pay %.2f with %s -> %s%n", p[0], p[1], pp == null ? "no provider for " + p[1] : pp.pay((Double) p[0]));
+        }
+    }
+}
+@@solution
+import java.lang.annotation.*;
+import java.lang.reflect.Modifier;
+import java.util.*;
+
+@Retention(RetentionPolicy.RUNTIME) @Target(ElementType.TYPE) @interface Provider { String value(); }
+
+interface PaymentProvider { String pay(double amount); }
+
+@Provider("card") class CardProvider implements PaymentProvider { public String pay(double a) { return String.format("card charged %.2f", a); } }
+@Provider("invoice") class InvoiceProvider implements PaymentProvider { public String pay(double a) { return String.format("invoice sent for %.2f", a); } }
+@Provider("mobile") class MobileProvider implements PaymentProvider { public String pay(double a) { return String.format("mobile payment %.2f", a); } }
+@Provider("x") abstract class AbstractProvider implements PaymentProvider {}
+@Provider("card") class LegacyCard implements PaymentProvider { public String pay(double a) { return "legacy"; } }
+class Unrelated {}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        List<Class<?>> candidates = List.of(CardProvider.class, InvoiceProvider.class, MobileProvider.class,
+                AbstractProvider.class, LegacyCard.class, Unrelated.class);
+        Map<String, PaymentProvider> registry = new TreeMap<>();
+        List<String> skipped = new ArrayList<>();
+        for (Class<?> c : candidates) {
+            Provider p = c.getAnnotation(Provider.class);
+            if (p == null || !PaymentProvider.class.isAssignableFrom(c)) continue;
+            if (Modifier.isAbstract(c.getModifiers())) { skipped.add("skipped " + c.getSimpleName() + ": abstract"); continue; }
+            if (registry.containsKey(p.value())) { skipped.add("skipped " + c.getSimpleName() + ": duplicate key " + p.value()); continue; }
+            var ctor = c.getDeclaredConstructor();
+            ctor.setAccessible(true);
+            registry.put(p.value(), (PaymentProvider) ctor.newInstance());
+        }
+        System.out.println("registered: " + registry.keySet());
+        skipped.forEach(System.out::println);
+        for (Object[] p : new Object[][]{{50.0, "card"}, {120.0, "invoice"}, {9.99, "crypto"}}) {
+            PaymentProvider pp = registry.get((String) p[1]);
+            System.out.printf("pay %.2f with %s -> %s%n", p[0], p[1], pp == null ? "no provider for " + p[1] : pp.pay((Double) p[0]));
+        }
+    }
+}
+@@hint
+Spring's component scanning finds `@Component` classes on the class path and registers them in much the same way; `java.util.ServiceLoader` is the JDK's built-in mechanism for plugins.

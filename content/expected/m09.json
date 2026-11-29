@@ -1,0 +1,23 @@
+{
+ "01": "Box[Hello]\nBox[42]\nlength: 5",
+ "02": "Pair[first=Ada, second=36]\nPair[first=36, second=Ada]",
+ "03": "apple\nnone\n7",
+ "04": "max of [3, 17, 8] = 17\nmax of [pear, apple, zucchini] = zucchini\nmax of [2026-01-15, 2025-12-31] = 2026-01-15",
+ "05": "sum of ints = 6.0\nsum of doubles = 4.5\nsum of longs = 3.0E10",
+ "06": "[1, 4, 9]\n[1, 4, 9]\n[start, 1, 4, 9]",
+ "07": "dest: [0.5, 1, 2, 3]",
+ "08": "pushed: [a, b, c]\npop: c\npop: b\npeek: a\npop: a\npop on empty: Optional.empty",
+ "09": "User[id=1, name=Ada]\nOptional.empty\n[Product[sku=PEN, price=120], Product[sku=PAD, price=450]]",
+ "10": "compute price(PEN)\n120\n120\ncompute price(PEN)\n120\nhits: 1, misses: 2",
+ "11": "class [Ljava.lang.String; length 3\n[x, x, x]\nclass [Ljava.lang.Integer; length 2\n[7, 7]",
+ "12": "names: [Ada, Linus]\ntotal length: 8",
+ "13": "String: Ada\nInteger: 36\nBoolean: true\nDouble: null",
+ "14": "clamp(15, 0, 10) = 10\nclamp(-2.5, -1.0, 1.0) = -1.0\nclamp(7L, 0L, 100L) = 7",
+ "15": "evens: [2, 4, 6]\nlengths: [3, 5, 6]\nlong names upper: [LINUS, GRACE]",
+ "16": "Ok[value=84]\nErr[message=not a number: x]\nOk[value=HELLO]",
+ "17": "MinMax[min=1, max=9]\nMinMax[min=fig, max=banana]",
+ "18": "order handler: OrderPlaced[id=7, total=59.9]\naudit: OrderPlaced[id=7, total=59.9]\nuser handler: UserRegistered[email=ada@example.com]\nno handlers for String",
+ "19": "keys in order: [apple, banana, cherry, fig, kiwi]\nget cherry: Optional[3]\nget mango: Optional.empty\nsize: 5",
+ "20": "\" PEN-01 ; 1.20 ; 3 \" -> PEN-01: 3 x 1.20 = 3.60\n\" PAD-02 ; 4.50 ; 2 \" -> PAD-02: 2 x 4.50 = 9.00\nstages: 4",
+ "__hash__": "5af7f6dbe28a211ed98dbb13e242af5316b6a3e9c9a9ab2aa1806716a17df0da"
+}

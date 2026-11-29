@@ -1,0 +1,23 @@
+{
+ "01": "unsafe: SELECT * FROM users WHERE name = 'ada'\nunsafe: SELECT * FROM users WHERE name = '' OR '1'='1'\nsafe:   SELECT * FROM users WHERE name = ?  with params [ada]\nsafe:   SELECT * FROM users WHERE name = ?  with params [' OR '1'='1]",
+ "02": "name | price\nNotebook | 4.50\nPen | 1.20\nEraser | 0.80",
+ "03": "customers:\n1 ada@example.com Ada Lovelace\n2 linus@example.com Linus T\norders:\n101 customer 1 59.90\n102 customer 2 12.00\n103 customer 1 7.50",
+ "04": "nested loop: [101 Ada, 102 Linus, 103 Ada, 104 Grace] using 12 comparisons\nhash join:   [101 Ada, 102 Linus, 103 Ada, 104 Grace] using 4 lookups",
+ "05": "furniture 2 124.00\noffice 3 6.50",
+ "06": "full scan: 10 rows found, 100000 rows examined\nindex range scan: 10 rows found, 10 rows examined",
+ "07": "committed: {A=70, B=30}\nduring tx: {A=0, B=100}\nafter rollback: {A=70, B=30}",
+ "08": "naive read-modify-write: final stock 8 (expected 5)\natomic conditional update: final stock 5\nthird order of 6 rejected: true",
+ "09": "Ada read v1, Linus read v1\nAda saves price 1.30: ok, now v2\nLinus saves price 1.25: conflict (row is v2)\nLinus re-reads v2 and saves price 1.25: ok, now v3\nfinal: Product[id=1, price=1.25, version=3]",
+ "10": "run 1: applied [V1__create_users, V2__add_email, V3__create_orders]\nrun 2: applied [] (up to date at V3)\nrun 3: applied [V4__add_index]\nrun 4: FAILED checksum mismatch for V2__add_email",
+ "11": "borrowed conn-1\nborrowed conn-2\nborrow failed: pool exhausted (max 2)\nreturned conn-1\nborrowed conn-1 (reused)\nconnections opened in total: 2",
+ "12": "Customer[id=1, name=Ada, email=ada@example.com]\nCustomer[id=2, name=Linus, email=null]",
+ "13": "N+1 approach: 51 queries, 150 lines loaded\nbatched approach: 2 queries, 150 lines loaded",
+ "14": "offset pagination: page starts at id 100001, rows read 100010\nkeyset pagination: page starts at id 100001, rows read 10",
+ "15": "SELECT id, name FROM customers WHERE city = ? AND age >= ? ORDER BY name LIMIT 20\nparams: [Helsinki, 18]\nrejected column: name; DROP TABLE customers",
+ "16": "UPDATE products SET price = ? WHERE id = ?  [1.35, 1]\nUPDATE products SET name = ?, stock = ? WHERE id = ?  [Big pad, 40, 2]\nstatements: 2 (product 3 unchanged)",
+ "17": "inserted 2, updated 1, unchanged 1\n{INK=7.50, PAD=4.20, PEN=1.20, TAPE=2.00}",
+ "18": "READ UNCOMMITTED: T2 reads 0 (dirty: T1 later rolls back to 100)\nREAD COMMITTED: T2 reads 100",
+ "19": "round 1: w1 [1, 2], w2 [3, 4], w3 [5, 6]\nround 2: w1 [7, 8], w2 [9, 10], w3 []\nevery job processed exactly once: true",
+ "20": "> SELECT name, price FROM products WHERE price > 3 ORDER BY price DESC LIMIT 2\nname=Chair price=89\nname=Lamp price=35\n> SELECT name FROM products WHERE category = 'office' ORDER BY name\nname=Eraser\nname=Notebook\nname=Pen\n> SELECT name FROM products WHERE weight > 1\nerror: unknown column weight",
+ "__hash__": "62d775def493e38bef4592917f3a8de665b77f6232437bb5f3cd89966091a81e"
+}

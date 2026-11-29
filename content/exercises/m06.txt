@@ -1,0 +1,1427 @@
+### 01
+title: Extend a class
+level: beginner
+@@task
+`Dog` and `Cat` extend `Animal` and **override** `sound()`. The loop calls the right version for each object (polymorphism):
+
+```text
+Rex says Woof
+Tom says Meow
+Generic says ...
+```
+@@starter
+class Animal {
+    protected final String name;
+    Animal(String name) { this.name = name; }
+    String sound() { return "..."; }
+    String describe() { return name + " says " + sound(); }
+}
+
+// TODO: class Dog and class Cat
+
+public class Main {
+    public static void main(String[] args) {
+        Animal[] animals = {
+            // new Dog("Rex"), new Cat("Tom"),
+            new Animal("Generic")
+        };
+        for (Animal a : animals) System.out.println(a.describe());
+    }
+}
+@@solution
+class Animal {
+    protected final String name;
+    Animal(String name) { this.name = name; }
+    String sound() { return "..."; }
+    String describe() { return name + " says " + sound(); }
+}
+
+class Dog extends Animal {
+    Dog(String name) { super(name); }
+    @Override String sound() { return "Woof"; }
+}
+
+class Cat extends Animal {
+    Cat(String name) { super(name); }
+    @Override String sound() { return "Meow"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Animal[] animals = {
+            new Dog("Rex"), new Cat("Tom"),
+            new Animal("Generic")
+        };
+        for (Animal a : animals) System.out.println(a.describe());
+    }
+}
+@@hint
+A subclass constructor must call the superclass constructor with `super(name)` as its first statement.
+
+### 02
+title: Abstract shapes
+level: beginner
+@@task
+Make `Shape` abstract with an abstract `area()` method, and implement `Circle` and `Rectangle`. Print each area with two decimals and the total:
+
+```text
+Circle r=1.0: 3.14
+Rectangle 2.0x3.5: 7.00
+Circle r=2.5: 19.63
+total area: 29.78
+```
+@@starter
+abstract class Shape {
+    // TODO: abstract double area(); abstract String name();
+}
+
+// TODO: Circle and Rectangle
+
+public class Main {
+    public static void main(String[] args) {
+        Shape[] shapes = { /* new Circle(1), new Rectangle(2, 3.5), new Circle(2.5) */ };
+        double total = 0;
+        for (Shape s : shapes) {
+            // System.out.printf("%s: %.2f%n", s.name(), s.area());
+            // total += s.area();
+        }
+        System.out.printf("total area: %.2f%n", total);
+    }
+}
+@@solution
+abstract class Shape {
+    abstract double area();
+    abstract String name();
+}
+
+class Circle extends Shape {
+    private final double r;
+    Circle(double r) { this.r = r; }
+    @Override double area() { return Math.PI * r * r; }
+    @Override String name() { return "Circle r=" + r; }
+}
+
+class Rectangle extends Shape {
+    private final double w, h;
+    Rectangle(double w, double h) { this.w = w; this.h = h; }
+    @Override double area() { return w * h; }
+    @Override String name() { return "Rectangle " + w + "x" + h; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape[] shapes = { new Circle(1), new Rectangle(2, 3.5), new Circle(2.5) };
+        double total = 0;
+        for (Shape s : shapes) {
+            System.out.printf("%s: %.2f%n", s.name(), s.area());
+            total += s.area();
+        }
+        System.out.printf("total area: %.2f%n", total);
+    }
+}
+@@hint
+An abstract class cannot be instantiated and may declare methods without bodies; every concrete subclass must implement them.
+
+### 03
+title: Implement an interface
+level: beginner
+@@task
+Classes implement an interface to promise behaviour. Implement `Greeter` in `EnglishGreeter` and `FinnishGreeter`:
+
+```text
+Hello, Ada!
+Hei, Ada!
+```
+@@starter
+interface Greeter {
+    String greet(String name);
+}
+
+// TODO: EnglishGreeter and FinnishGreeter
+
+public class Main {
+    public static void main(String[] args) {
+        Greeter[] greeters = { /* new EnglishGreeter(), new FinnishGreeter() */ };
+        for (Greeter g : greeters) System.out.println(g.greet("Ada"));
+    }
+}
+@@solution
+interface Greeter {
+    String greet(String name);
+}
+
+class EnglishGreeter implements Greeter {
+    @Override public String greet(String name) { return "Hello, " + name + "!"; }
+}
+
+class FinnishGreeter implements Greeter {
+    @Override public String greet(String name) { return "Hei, " + name + "!"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Greeter[] greeters = { new EnglishGreeter(), new FinnishGreeter() };
+        for (Greeter g : greeters) System.out.println(g.greet("Ada"));
+    }
+}
+@@hint
+Interface methods are implicitly `public`, so the implementing methods must be `public` too.
+
+### 04
+title: Calling super
+level: beginner
+@@task
+`Manager` extends `Employee` and adds a bonus. Its `pay()` must reuse the parent's calculation through `super.pay()`, and its `toString()` must extend the parent's:
+
+```text
+Employee Ada: 3000
+Manager Linus: 4500 (incl. bonus 500)
+```
+@@starter
+class Employee {
+    protected final String name;
+    protected final int salary;
+    Employee(String name, int salary) { this.name = name; this.salary = salary; }
+    int pay() { return salary; }
+    @Override public String toString() { return "Employee " + name + ": " + pay(); }
+}
+
+class Manager extends Employee {
+    private final int bonus;
+    Manager(String name, int salary, int bonus) {
+        super(name, salary);
+        this.bonus = bonus;
+    }
+    // TODO: override pay() using super.pay(), and toString()
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Employee("Ada", 3000));
+        System.out.println(new Manager("Linus", 4000, 500));
+    }
+}
+@@solution
+class Employee {
+    protected final String name;
+    protected final int salary;
+    Employee(String name, int salary) { this.name = name; this.salary = salary; }
+    int pay() { return salary; }
+    @Override public String toString() { return "Employee " + name + ": " + pay(); }
+}
+
+class Manager extends Employee {
+    private final int bonus;
+    Manager(String name, int salary, int bonus) {
+        super(name, salary);
+        this.bonus = bonus;
+    }
+    @Override int pay() { return super.pay() + bonus; }
+    @Override public String toString() { return "Manager " + name + ": " + pay() + " (incl. bonus " + bonus + ")"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println(new Employee("Ada", 3000));
+        System.out.println(new Manager("Linus", 4000, 500));
+    }
+}
+@@hint
+`super.pay()` calls the parent's version even though `Manager` overrides it.
+
+### 05
+title: Payroll system
+level: intermediate
+@@task
+Three kinds of workers are paid differently. Implement `Payable` in `Salaried` (monthly salary), `Hourly` (hours × rate, with 1.5× for hours over 160) and `Commissioned` (base + 5% of sales). Print a payroll:
+
+```text
+Ada (salaried): 4200.00
+Linus (hourly): 3325.00
+Grace (commissioned): 3250.00
+total payroll: 10775.00
+```
+@@starter
+interface Payable {
+    String name();
+    double monthlyPay();
+}
+
+// TODO: Salaried, Hourly, Commissioned
+
+public class Main {
+    public static void main(String[] args) {
+        Payable[] staff = {
+            // new Salaried("Ada", 4200),
+            // new Hourly("Linus", 180, 17.5),
+            // new Commissioned("Grace", 2000, 25000)
+        };
+        double total = 0;
+        for (Payable p : staff) {
+            System.out.printf("%s: %.2f%n", p.name(), p.monthlyPay());
+            total += p.monthlyPay();
+        }
+        System.out.printf("total payroll: %.2f%n", total);
+    }
+}
+@@solution
+interface Payable {
+    String name();
+    double monthlyPay();
+}
+
+class Salaried implements Payable {
+    private final String name;
+    private final double salary;
+    Salaried(String name, double salary) { this.name = name; this.salary = salary; }
+    public String name() { return name + " (salaried)"; }
+    public double monthlyPay() { return salary; }
+}
+
+class Hourly implements Payable {
+    private final String name;
+    private final double hours, rate;
+    Hourly(String name, double hours, double rate) { this.name = name; this.hours = hours; this.rate = rate; }
+    public String name() { return name + " (hourly)"; }
+    public double monthlyPay() {
+        double regular = Math.min(hours, 160), overtime = Math.max(0, hours - 160);
+        return regular * rate + overtime * rate * 1.5;
+    }
+}
+
+class Commissioned implements Payable {
+    private final String name;
+    private final double base, sales;
+    Commissioned(String name, double base, double sales) { this.name = name; this.base = base; this.sales = sales; }
+    public String name() { return name + " (commissioned)"; }
+    public double monthlyPay() { return base + sales * 0.05; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Payable[] staff = {
+            new Salaried("Ada", 4200),
+            new Hourly("Linus", 180, 17.5),
+            new Commissioned("Grace", 2000, 25000)
+        };
+        double total = 0;
+        for (Payable p : staff) {
+            System.out.printf("%s: %.2f%n", p.name(), p.monthlyPay());
+            total += p.monthlyPay();
+        }
+        System.out.printf("total payroll: %.2f%n", total);
+    }
+}
+@@hint
+Hourly: 160 × 17.5 = 2800 for regular hours, plus 20 overtime hours × 26.25 = 525.
+
+### 06
+title: Default methods
+level: intermediate
+@@task
+Interfaces can provide **default** implementations. Add a default method `describe()` to `Priced` that uses the abstract methods, and override it only in `GiftCard`:
+
+```text
+Book costs 25.00 EUR (VAT 13.5%)
+Laptop costs 1200.00 EUR (VAT 25.5%)
+Gift card worth 50.00 EUR (no VAT)
+```
+@@starter
+interface Priced {
+    String label();
+    double price();
+    double vatRate();
+    // TODO: default String describe()
+}
+
+record Product(String label, double price, double vatRate) implements Priced {}
+
+record GiftCard(double price) implements Priced {
+    public String label() { return "Gift card"; }
+    public double vatRate() { return 0; }
+    // TODO: override describe()
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Priced[] items = { new Product("Book", 25, 13.5), new Product("Laptop", 1200, 25.5), new GiftCard(50) };
+        for (Priced p : items) {
+            // System.out.println(p.describe());
+        }
+    }
+}
+@@solution
+interface Priced {
+    String label();
+    double price();
+    double vatRate();
+    default String describe() {
+        return String.format("%s costs %.2f EUR (VAT %s%%)", label(), price(), vatRate());
+    }
+}
+
+record Product(String label, double price, double vatRate) implements Priced {}
+
+record GiftCard(double price) implements Priced {
+    public String label() { return "Gift card"; }
+    public double vatRate() { return 0; }
+    @Override public String describe() { return String.format("Gift card worth %.2f EUR (no VAT)", price); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Priced[] items = { new Product("Book", 25, 13.5), new Product("Laptop", 1200, 25.5), new GiftCard(50) };
+        for (Priced p : items) {
+            System.out.println(p.describe());
+        }
+    }
+}
+@@hint
+In a format string, `%%` prints a literal percent sign. A record's components (`label`, `price`, `vatRate`) automatically implement the interface's accessor methods.
+
+### 07
+title: Template method
+level: intermediate
+@@task
+The **template method** pattern puts the fixed steps of an algorithm in a `final` method of an abstract class and lets subclasses fill in the variable steps. Complete the two report formats:
+
+```text
+== Sales ==
+apples: 3
+pears: 5
+-- end --
+<h1>Sales</h1>
+<li>apples: 3</li>
+<li>pears: 5</li>
+<!-- end -->
+```
+@@starter
+import java.util.Map;
+import java.util.TreeMap;
+
+abstract class Report {
+    final String render(String title, Map<String, Integer> rows) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(header(title)).append('\n');
+        for (var e : new TreeMap<>(rows).entrySet()) sb.append(row(e.getKey(), e.getValue())).append('\n');
+        sb.append(footer());
+        return sb.toString();
+    }
+    abstract String header(String title);
+    abstract String row(String key, int value);
+    abstract String footer();
+}
+
+// TODO: TextReport and HtmlReport
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, Integer> data = Map.of("pears", 5, "apples", 3);
+        // System.out.println(new TextReport().render("Sales", data));
+        // System.out.println(new HtmlReport().render("Sales", data));
+    }
+}
+@@solution
+import java.util.Map;
+import java.util.TreeMap;
+
+abstract class Report {
+    final String render(String title, Map<String, Integer> rows) {
+        StringBuilder sb = new StringBuilder();
+        sb.append(header(title)).append('\n');
+        for (var e : new TreeMap<>(rows).entrySet()) sb.append(row(e.getKey(), e.getValue())).append('\n');
+        sb.append(footer());
+        return sb.toString();
+    }
+    abstract String header(String title);
+    abstract String row(String key, int value);
+    abstract String footer();
+}
+
+class TextReport extends Report {
+    String header(String title) { return "== " + title + " =="; }
+    String row(String key, int value) { return key + ": " + value; }
+    String footer() { return "-- end --"; }
+}
+
+class HtmlReport extends Report {
+    String header(String title) { return "<h1>" + title + "</h1>"; }
+    String row(String key, int value) { return "<li>" + key + ": " + value + "</li>"; }
+    String footer() { return "<!-- end -->"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Map<String, Integer> data = Map.of("pears", 5, "apples", 3);
+        System.out.println(new TextReport().render("Sales", data));
+        System.out.println(new HtmlReport().render("Sales", data));
+    }
+}
+@@hint
+Subclasses only implement the three abstract steps; `render` is `final`, so the overall structure cannot be changed.
+
+### 08
+title: Comparable
+level: intermediate
+@@task
+Implement `Comparable<Version>` so semantic versions sort numerically (`1.10.0` comes after `1.9.3`), then sort a list:
+
+```text
+[1.0.0, 1.2.0, 1.9.3, 1.10.0, 2.0.1]
+latest: 2.0.1
+```
+@@starter
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+class Version implements Comparable<Version> {
+    final int major, minor, patch;
+
+    Version(String text) {
+        String[] p = text.split("\\.");
+        major = Integer.parseInt(p[0]);
+        minor = Integer.parseInt(p[1]);
+        patch = Integer.parseInt(p[2]);
+    }
+
+    @Override
+    public int compareTo(Version o) {
+        return 0; // TODO: compare major, then minor, then patch
+    }
+
+    @Override public String toString() { return major + "." + minor + "." + patch; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Version> vs = new ArrayList<>();
+        for (String s : new String[]{"1.10.0", "1.2.0", "2.0.1", "1.9.3", "1.0.0"}) vs.add(new Version(s));
+        Collections.sort(vs);
+        System.out.println(vs);
+        System.out.println("latest: " + Collections.max(vs));
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
+class Version implements Comparable<Version> {
+    final int major, minor, patch;
+
+    Version(String text) {
+        String[] p = text.split("\\.");
+        major = Integer.parseInt(p[0]);
+        minor = Integer.parseInt(p[1]);
+        patch = Integer.parseInt(p[2]);
+    }
+
+    @Override
+    public int compareTo(Version o) {
+        if (major != o.major) return Integer.compare(major, o.major);
+        if (minor != o.minor) return Integer.compare(minor, o.minor);
+        return Integer.compare(patch, o.patch);
+    }
+
+    @Override public String toString() { return major + "." + minor + "." + patch; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Version> vs = new ArrayList<>();
+        for (String s : new String[]{"1.10.0", "1.2.0", "2.0.1", "1.9.3", "1.0.0"}) vs.add(new Version(s));
+        Collections.sort(vs);
+        System.out.println(vs);
+        System.out.println("latest: " + Collections.max(vs));
+    }
+}
+@@hint
+Use `Integer.compare(a, b)` rather than `a - b`, which can overflow for large values.
+
+### 09
+title: Strategy via interfaces
+level: intermediate
+@@task
+Pricing rules change often. Model each discount as a `Discount` strategy and apply the **best** one for each order:
+
+```text
+order 40.00: best discount none -> 40.00
+order 120.00: best discount 10% over 100 -> 108.00
+order 260.00: best discount 30 off over 200 -> 230.00
+```
+@@starter
+interface Discount {
+    String name();
+    double apply(double amount); // returns the new amount
+}
+
+class NoDiscount implements Discount {
+    public String name() { return "none"; }
+    public double apply(double amount) { return amount; }
+}
+
+// TODO: PercentOver (10% for orders over 100) and FixedOver (30 off for orders over 200)
+
+public class Main {
+    static Discount best(double amount, Discount... options) {
+        Discount best = options[0];
+        // TODO: choose the option giving the lowest price
+        return best;
+    }
+
+    public static void main(String[] args) {
+        Discount[] options = { new NoDiscount() /* , new PercentOver(), new FixedOver() */ };
+        for (double amount : new double[]{40, 120, 260}) {
+            Discount d = best(amount, options);
+            System.out.printf("order %.2f: best discount %s -> %.2f%n", amount, d.name(), d.apply(amount));
+        }
+    }
+}
+@@solution
+interface Discount {
+    String name();
+    double apply(double amount); // returns the new amount
+}
+
+class NoDiscount implements Discount {
+    public String name() { return "none"; }
+    public double apply(double amount) { return amount; }
+}
+
+class PercentOver implements Discount {
+    public String name() { return "10% over 100"; }
+    public double apply(double amount) { return amount > 100 ? amount * 0.9 : amount; }
+}
+
+class FixedOver implements Discount {
+    public String name() { return "30 off over 200"; }
+    public double apply(double amount) { return amount > 200 ? amount - 30 : amount; }
+}
+
+public class Main {
+    static Discount best(double amount, Discount... options) {
+        Discount best = options[0];
+        for (Discount d : options) {
+            if (d.apply(amount) < best.apply(amount)) best = d;
+        }
+        return best;
+    }
+
+    public static void main(String[] args) {
+        Discount[] options = { new NoDiscount(), new PercentOver(), new FixedOver() };
+        for (double amount : new double[]{40, 120, 260}) {
+            Discount d = best(amount, options);
+            System.out.printf("order %.2f: best discount %s -> %.2f%n", amount, d.name(), d.apply(amount));
+        }
+    }
+}
+@@hint
+For 260, 10% gives 234 but 30 off gives 230. Compare `d.apply(amount)` across all options.
+
+### 10
+title: Overriding versus overloading
+level: advanced
+@@task
+Predict the output before you run it. The method chosen for an **overload** is decided at compile time from the declared type; the method chosen for an **override** is decided at run time from the actual object. Fill in the four `println` labels so the program prints:
+
+```text
+static type Shape, runtime Square: override -> Square.draw
+static type Shape, runtime Square: overload -> describe(Shape)
+static type Square, runtime Square: overload -> describe(Square)
+field access uses the static type: Shape
+```
+@@starter
+class Shape {
+    String label = "Shape";
+    String draw() { return "Shape.draw"; }
+}
+
+class Square extends Shape {
+    String label = "Square";
+    @Override String draw() { return "Square.draw"; }
+}
+
+public class Main {
+    static String describe(Shape s) { return "describe(Shape)"; }
+    static String describe(Square s) { return "describe(Square)"; }
+
+    public static void main(String[] args) {
+        Shape s = new Square();
+        Square q = new Square();
+        System.out.println("static type Shape, runtime Square: override -> " + "?"); // TODO: s.draw()
+        System.out.println("static type Shape, runtime Square: overload -> " + "?"); // TODO: describe(s)
+        System.out.println("static type Square, runtime Square: overload -> " + "?"); // TODO: describe(q)
+        System.out.println("field access uses the static type: " + "?");             // TODO: s.label
+    }
+}
+@@solution
+class Shape {
+    String label = "Shape";
+    String draw() { return "Shape.draw"; }
+}
+
+class Square extends Shape {
+    String label = "Square";
+    @Override String draw() { return "Square.draw"; }
+}
+
+public class Main {
+    static String describe(Shape s) { return "describe(Shape)"; }
+    static String describe(Square s) { return "describe(Square)"; }
+
+    public static void main(String[] args) {
+        Shape s = new Square();
+        Square q = new Square();
+        System.out.println("static type Shape, runtime Square: override -> " + s.draw());
+        System.out.println("static type Shape, runtime Square: overload -> " + describe(s));
+        System.out.println("static type Square, runtime Square: overload -> " + describe(q));
+        System.out.println("field access uses the static type: " + s.label);
+    }
+}
+@@hint
+Fields are never polymorphic: `Square` declares a **second** field called `label` that hides the parent's. This is why fields should be private.
+
+### 11
+title: instanceof and casting
+level: intermediate
+@@task
+Count the vehicles and sum the cargo capacity of trucks only, using pattern matching for `instanceof` (`if (v instanceof Truck t)`):
+
+```text
+vehicles: 4
+trucks: 2, total cargo: 18.5 t
+electric cars: 1
+```
+@@starter
+class Vehicle { }
+class Car extends Vehicle { final boolean electric; Car(boolean electric) { this.electric = electric; } }
+class Truck extends Vehicle { final double cargoTonnes; Truck(double t) { cargoTonnes = t; } }
+
+public class Main {
+    public static void main(String[] args) {
+        Vehicle[] fleet = { new Car(false), new Truck(12), new Car(true), new Truck(6.5) };
+        int trucks = 0, electric = 0;
+        double cargo = 0;
+        for (Vehicle v : fleet) {
+            // TODO
+        }
+        System.out.println("vehicles: " + fleet.length);
+        System.out.println("trucks: " + trucks + ", total cargo: " + cargo + " t");
+        System.out.println("electric cars: " + electric);
+    }
+}
+@@solution
+class Vehicle { }
+class Car extends Vehicle { final boolean electric; Car(boolean electric) { this.electric = electric; } }
+class Truck extends Vehicle { final double cargoTonnes; Truck(double t) { cargoTonnes = t; } }
+
+public class Main {
+    public static void main(String[] args) {
+        Vehicle[] fleet = { new Car(false), new Truck(12), new Car(true), new Truck(6.5) };
+        int trucks = 0, electric = 0;
+        double cargo = 0;
+        for (Vehicle v : fleet) {
+            if (v instanceof Truck t) {
+                trucks++;
+                cargo += t.cargoTonnes;
+            } else if (v instanceof Car c && c.electric) {
+                electric++;
+            }
+        }
+        System.out.println("vehicles: " + fleet.length);
+        System.out.println("trucks: " + trucks + ", total cargo: " + cargo + " t");
+        System.out.println("electric cars: " + electric);
+    }
+}
+@@hint
+`v instanceof Car c && c.electric` both tests the type and uses the new variable in the same condition.
+
+### 12
+title: Multiple interfaces
+level: intermediate
+@@task
+A class can implement several interfaces. `Document` is both `Printable` and `Searchable`; methods that accept only one capability can still use it:
+
+```text
+[PRINT] Quarterly report: revenue grew in Q3
+contains 'revenue': true
+contains 'loss': false
+[PRINT] Invoice 42: total 99.00
+```
+@@starter
+interface Printable { String printOut(); }
+interface Searchable { boolean contains(String word); }
+
+class Document /* TODO: implements both */ {
+    private final String title, body;
+    Document(String title, String body) { this.title = title; this.body = body; }
+    // TODO
+}
+
+class Invoice implements Printable {
+    private final int number; private final double total;
+    Invoice(int number, double total) { this.number = number; this.total = total; }
+    public String printOut() { return String.format("[PRINT] Invoice %d: total %.2f", number, total); }
+}
+
+public class Main {
+    static void print(Printable p) { System.out.println(p.printOut()); }
+    static void search(Searchable s, String w) { System.out.println("contains '" + w + "': " + s.contains(w)); }
+
+    public static void main(String[] args) {
+        Document d = new Document("Quarterly report", "revenue grew in Q3");
+        // print(d);
+        // search(d, "revenue");
+        // search(d, "loss");
+        print(new Invoice(42, 99));
+    }
+}
+@@solution
+interface Printable { String printOut(); }
+interface Searchable { boolean contains(String word); }
+
+class Document implements Printable, Searchable {
+    private final String title, body;
+    Document(String title, String body) { this.title = title; this.body = body; }
+    public String printOut() { return "[PRINT] " + title + ": " + body; }
+    public boolean contains(String word) { return (title + " " + body).contains(word); }
+}
+
+class Invoice implements Printable {
+    private final int number; private final double total;
+    Invoice(int number, double total) { this.number = number; this.total = total; }
+    public String printOut() { return String.format("[PRINT] Invoice %d: total %.2f", number, total); }
+}
+
+public class Main {
+    static void print(Printable p) { System.out.println(p.printOut()); }
+    static void search(Searchable s, String w) { System.out.println("contains '" + w + "': " + s.contains(w)); }
+
+    public static void main(String[] args) {
+        Document d = new Document("Quarterly report", "revenue grew in Q3");
+        print(d);
+        search(d, "revenue");
+        search(d, "loss");
+        print(new Invoice(42, 99));
+    }
+}
+@@hint
+`class Document implements Printable, Searchable { ... }`. Small interfaces like these follow the interface segregation principle.
+
+### 13
+title: Composition over inheritance
+level: advanced
+refactor: yes
+@@task
+`CountingList extends ArrayList` tries to count how many elements were ever added, but `addAll` in `ArrayList` does not call `add`, while in other list classes it might, so the count depends on internal details. Rewrite it with **composition**: hold a `List` field and delegate. This is a refactoring exercise: the output must stay the same, but the design must change.
+
+```text
+added: 5
+contents: [a, b, c, d, e]
+```
+@@starter
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+// Fragile: relies on how ArrayList implements addAll internally.
+class CountingList extends ArrayList<String> {
+    int added = 0;
+    @Override public boolean add(String s) { added++; return super.add(s); }
+    @Override public boolean addAll(Collection<? extends String> c) { added += c.size(); return super.addAll(c); }
+}
+
+// TODO: class CountingBag that WRAPS a List<String> and exposes add, addAll, added(), toString()
+
+public class Main {
+    public static void main(String[] args) {
+        CountingList bag = new CountingList();  // TODO: replace with CountingBag
+        bag.add("a");
+        bag.addAll(List.of("b", "c", "d"));
+        bag.add("e");
+        System.out.println("added: " + bag.added);
+        System.out.println("contents: " + bag);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+
+class CountingBag {
+    private final List<String> items = new ArrayList<>();
+    private int added = 0;
+
+    void add(String s) { items.add(s); added++; }
+    void addAll(Collection<String> c) { for (String s : c) add(s); }
+    int added() { return added; }
+    @Override public String toString() { return items.toString(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        CountingBag bag = new CountingBag();
+        bag.add("a");
+        bag.addAll(List.of("b", "c", "d"));
+        bag.add("e");
+        System.out.println("added: " + bag.added());
+        System.out.println("contents: " + bag);
+    }
+}
+@@hint
+With composition you control exactly which operations exist and how they count, regardless of how `ArrayList` works inside.
+@@explain
+Inheritance couples a subclass to the implementation details of its parent (the "fragile base class" problem from *Effective Java*). Wrapping an object and forwarding calls is more code, but every behaviour is explicit.
+
+### 14
+title: The Liskov substitution trap
+level: advanced
+refactor: yes
+@@task
+A `Square` "is a" `Rectangle` mathematically, but if `Square extends Rectangle` and setting the width also changes the height, code written for rectangles breaks. Run the starter to see the broken result, then fix the design: make both implement a `Shape` interface with `area()`, with no setters, so the surprise is impossible. This is a refactoring exercise: `Check` only confirms the output, so compare your design with the solution afterwards.
+
+```text
+rectangle 5x4 area: 20
+square 4 area: 16
+```
+@@starter
+class Rectangle {
+    protected int w, h;
+    void setWidth(int w) { this.w = w; }
+    void setHeight(int h) { this.h = h; }
+    int area() { return w * h; }
+}
+
+class Square extends Rectangle {
+    @Override void setWidth(int w) { this.w = w; this.h = w; }
+    @Override void setHeight(int h) { this.w = h; this.h = h; }
+}
+
+public class Main {
+    static int stretch(Rectangle r) {
+        r.setWidth(5);
+        r.setHeight(4);
+        return r.area(); // a caller expects 20 for any rectangle
+    }
+
+    public static void main(String[] args) {
+        System.out.println("rectangle 5x4 area: " + stretch(new Rectangle()));
+        System.out.println("square 4 area: " + stretch(new Square()));
+    }
+}
+@@solution
+interface Shape { int area(); }
+
+record Rectangle(int w, int h) implements Shape {
+    public int area() { return w * h; }
+}
+
+record Square(int side) implements Shape {
+    public int area() { return side * side; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Shape r = new Rectangle(5, 4);
+        Shape s = new Square(4);
+        System.out.println("rectangle 5x4 area: " + r.area());
+        System.out.println("square 4 area: " + s.area());
+    }
+}
+@@hint
+The Liskov substitution principle: anywhere a parent type is expected, a subclass must behave as the caller would expect. Immutable value types avoid the problem entirely.
+
+### 15
+title: Abstract class with shared state
+level: intermediate
+@@task
+Bank accounts share an id and a balance, but interest rules differ. Put shared state and behaviour in an abstract `Account`, and implement `monthlyInterest()` per type: savings 0.25% monthly, checking 0 but a 2.00 fee if the balance is under 500:
+
+```text
+S-1 savings: 10000.00 -> 10025.00
+C-1 checking: 300.00 -> 298.00
+C-2 checking: 800.00 -> 800.00
+```
+@@starter
+abstract class Account {
+    protected final String id;
+    protected double balance;
+    Account(String id, double balance) { this.id = id; this.balance = balance; }
+    abstract String type();
+    abstract double monthlyInterest(); // may be negative (a fee)
+    final void endOfMonth() { balance += monthlyInterest(); }
+}
+
+// TODO: Savings and Checking
+
+public class Main {
+    public static void main(String[] args) {
+        Account[] accounts = { /* new Savings("S-1", 10000), new Checking("C-1", 300), new Checking("C-2", 800) */ };
+        for (Account a : accounts) {
+            double before = a.balance;
+            a.endOfMonth();
+            System.out.printf("%s %s: %.2f -> %.2f%n", a.id, a.type(), before, a.balance);
+        }
+    }
+}
+@@solution
+abstract class Account {
+    protected final String id;
+    protected double balance;
+    Account(String id, double balance) { this.id = id; this.balance = balance; }
+    abstract String type();
+    abstract double monthlyInterest(); // may be negative (a fee)
+    final void endOfMonth() { balance += monthlyInterest(); }
+}
+
+class Savings extends Account {
+    Savings(String id, double balance) { super(id, balance); }
+    String type() { return "savings"; }
+    double monthlyInterest() { return balance * 0.0025; }
+}
+
+class Checking extends Account {
+    Checking(String id, double balance) { super(id, balance); }
+    String type() { return "checking"; }
+    double monthlyInterest() { return balance < 500 ? -2.0 : 0; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Account[] accounts = { new Savings("S-1", 10000), new Checking("C-1", 300), new Checking("C-2", 800) };
+        for (Account a : accounts) {
+            double before = a.balance;
+            a.endOfMonth();
+            System.out.printf("%s %s: %.2f -> %.2f%n", a.id, a.type(), before, a.balance);
+        }
+    }
+}
+@@hint
+Use an abstract class (rather than an interface) when subclasses share **state**, here `id` and `balance`.
+
+### 16
+title: Polymorphic notification channels
+level: advanced
+@@task
+Send a message through several channels. Each `Channel` decides whether it can deliver (email needs an `@`, SMS needs a `+` phone number, push needs a device token starting with `dev-`). Print the delivery report:
+
+```text
+email to ada@example.com: delivered "Your order shipped"
+sms to +358401234567: delivered "Your order shipped" (18 chars)
+push to tok-123: rejected (invalid address)
+sms to 0401234: rejected (invalid address)
+delivered 2 of 4
+```
+@@starter
+abstract class Channel {
+    protected final String address;
+    Channel(String address) { this.address = address; }
+    abstract String kind();
+    abstract boolean accepts(String address);
+    String deliver(String msg) { return "delivered \"" + msg + "\""; }
+
+    final String send(String msg) {
+        // TODO: "kind to address: ..." using accepts and deliver
+        return "";
+    }
+}
+
+// TODO: Email, Sms (deliver also adds " (N chars)"), Push
+
+public class Main {
+    public static void main(String[] args) {
+        Channel[] channels = {
+            // new Email("ada@example.com"), new Sms("+358401234567"), new Push("tok-123"), new Sms("0401234")
+        };
+        int ok = 0;
+        for (Channel c : channels) {
+            String r = c.send("Your order shipped");
+            System.out.println(r);
+            if (r.contains("delivered")) ok++;
+        }
+        System.out.println("delivered " + ok + " of " + channels.length);
+    }
+}
+@@solution
+abstract class Channel {
+    protected final String address;
+    Channel(String address) { this.address = address; }
+    abstract String kind();
+    abstract boolean accepts(String address);
+    String deliver(String msg) { return "delivered \"" + msg + "\""; }
+
+    final String send(String msg) {
+        String result = accepts(address) ? deliver(msg) : "rejected (invalid address)";
+        return kind() + " to " + address + ": " + result;
+    }
+}
+
+class Email extends Channel {
+    Email(String a) { super(a); }
+    String kind() { return "email"; }
+    boolean accepts(String a) { return a.contains("@"); }
+}
+
+class Sms extends Channel {
+    Sms(String a) { super(a); }
+    String kind() { return "sms"; }
+    boolean accepts(String a) { return a.startsWith("+"); }
+    @Override String deliver(String msg) { return super.deliver(msg) + " (" + msg.length() + " chars)"; }
+}
+
+class Push extends Channel {
+    Push(String a) { super(a); }
+    String kind() { return "push"; }
+    boolean accepts(String a) { return a.startsWith("dev-"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Channel[] channels = {
+            new Email("ada@example.com"), new Sms("+358401234567"), new Push("tok-123"), new Sms("0401234")
+        };
+        int ok = 0;
+        for (Channel c : channels) {
+            String r = c.send("Your order shipped");
+            System.out.println(r);
+            if (r.contains("delivered")) ok++;
+        }
+        System.out.println("delivered " + ok + " of " + channels.length);
+    }
+}
+@@hint
+`send` is `final` and calls the overridable steps (`kind`, `accepts`, `deliver`): another template method.
+
+### 17
+title: Object's methods
+level: intermediate
+@@task
+Every class inherits from `Object`. Show `getClass().getSimpleName()`, a custom `toString`, `equals` that treats points with equal coordinates as equal, and the contract that equal objects have equal `hashCode`:
+
+```text
+class: Point3
+toString: Point3[1, 2, 3]
+p.equals(q): true
+same hash: true
+p.equals(null): false
+```
+@@starter
+import java.util.Objects;
+
+class Point3 {
+    final int x, y, z;
+    Point3(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+    // TODO: toString, equals, hashCode
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point3 p = new Point3(1, 2, 3), q = new Point3(1, 2, 3);
+        System.out.println("class: " + p.getClass().getSimpleName());
+        System.out.println("toString: " + p);
+        System.out.println("p.equals(q): " + p.equals(q));
+        System.out.println("same hash: " + (p.hashCode() == q.hashCode()));
+        System.out.println("p.equals(null): " + p.equals(null));
+    }
+}
+@@solution
+import java.util.Objects;
+
+class Point3 {
+    final int x, y, z;
+    Point3(int x, int y, int z) { this.x = x; this.y = y; this.z = z; }
+
+    @Override public String toString() { return "Point3[" + x + ", " + y + ", " + z + "]"; }
+
+    @Override public boolean equals(Object o) {
+        return o instanceof Point3 p && p.x == x && p.y == y && p.z == z;
+    }
+
+    @Override public int hashCode() { return Objects.hash(x, y, z); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Point3 p = new Point3(1, 2, 3), q = new Point3(1, 2, 3);
+        System.out.println("class: " + p.getClass().getSimpleName());
+        System.out.println("toString: " + p);
+        System.out.println("p.equals(q): " + p.equals(q));
+        System.out.println("same hash: " + (p.hashCode() == q.hashCode()));
+        System.out.println("p.equals(null): " + p.equals(null));
+    }
+}
+@@hint
+`null instanceof Point3` is `false`, so the pattern-matching `equals` handles `null` for free. (Module 7's records generate all three methods automatically.)
+
+### 18
+title: Plugin system
+level: challenge
+@@task
+Text "plugins" implement `TextFilter`. A `Pipeline` applies them in order. Write `Trim`, `Lowercase`, `RemovePunctuation`, `CollapseSpaces` and `Censor` (replaces given words with stars of the same length), and a `Pipeline` that is itself a `TextFilter` (so pipelines can nest: the **composite** pattern):
+
+```text
+input:  "  Hello,   World!  This is DARN great...  "
+output: "hello world this is **** great"
+filters applied: 5
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+interface TextFilter {
+    String apply(String text);
+}
+
+// TODO: Trim, Lowercase, RemovePunctuation, CollapseSpaces, Censor
+
+class Pipeline implements TextFilter {
+    private final List<TextFilter> filters = new ArrayList<>();
+    Pipeline add(TextFilter f) { filters.add(f); return this; }
+    int size() { return filters.size(); }
+    public String apply(String text) {
+        return text; // TODO
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        String input = "  Hello,   World!  This is DARN great...  ";
+        Pipeline cleanup = new Pipeline(); // TODO: add Trim, Lowercase, RemovePunctuation, CollapseSpaces
+        Pipeline all = new Pipeline().add(cleanup); // TODO: add new Censor("darn")
+        System.out.println("input:  \"" + input + "\"");
+        System.out.println("output: \"" + all.apply(input) + "\"");
+        System.out.println("filters applied: " + (cleanup.size() + all.size() - 1));
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+interface TextFilter {
+    String apply(String text);
+}
+
+class Trim implements TextFilter { public String apply(String t) { return t.strip(); } }
+class Lowercase implements TextFilter { public String apply(String t) { return t.toLowerCase(); } }
+class RemovePunctuation implements TextFilter { public String apply(String t) { return t.replaceAll("[^\\p{L}\\p{N} ]", ""); } }
+class CollapseSpaces implements TextFilter { public String apply(String t) { return t.replaceAll(" +", " ").strip(); } }
+
+class Censor implements TextFilter {
+    private final String word;
+    Censor(String word) { this.word = word; }
+    public String apply(String t) { return t.replaceAll("\\b" + word + "\\b", "*".repeat(word.length())); }
+}
+
+class Pipeline implements TextFilter {
+    private final List<TextFilter> filters = new ArrayList<>();
+    Pipeline add(TextFilter f) { filters.add(f); return this; }
+    int size() { return filters.size(); }
+    public String apply(String text) {
+        for (TextFilter f : filters) text = f.apply(text);
+        return text;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        String input = "  Hello,   World!  This is DARN great...  ";
+        Pipeline cleanup = new Pipeline().add(new Trim()).add(new Lowercase()).add(new RemovePunctuation()).add(new CollapseSpaces());
+        Pipeline all = new Pipeline().add(cleanup).add(new Censor("darn"));
+        System.out.println("input:  \"" + input + "\"");
+        System.out.println("output: \"" + all.apply(input) + "\"");
+        System.out.println("filters applied: " + (cleanup.size() + all.size() - 1));
+    }
+}
+@@hint
+Because `Pipeline` implements `TextFilter`, a pipeline can be added to another pipeline. Apply the censor after lower-casing so it matches regardless of case.
+
+### 19
+title: Shapes with perimeter and scaling
+level: advanced
+@@task
+Extend the shape hierarchy: `Shape` declares `area()`, `perimeter()` and `scaled(double k)` (which returns a **new** shape). Add a `Triangle` (Heron's formula: `s = (a+b+c)/2`, area `= √(s(s−a)(s−b)(s−c))`). Sort by area and print:
+
+```text
+Triangle(3.0, 4.0, 5.0): area 6.00, perimeter 12.00
+Rect(2.0x5.0): area 10.00, perimeter 14.00
+Circle(2.0): area 12.57, perimeter 12.57
+Triangle(6.0, 8.0, 10.0): area 24.00, perimeter 24.00
+```
+@@starter
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+interface Shape {
+    double area();
+    double perimeter();
+    Shape scaled(double k);
+}
+
+record Circle(double r) implements Shape {
+    public double area() { return Math.PI * r * r; }
+    public double perimeter() { return 2 * Math.PI * r; }
+    public Shape scaled(double k) { return new Circle(r * k); }
+    @Override public String toString() { return "Circle(" + r + ")"; }
+}
+
+// TODO: Rect(w, h) and Triangle(a, b, c)
+
+public class Main {
+    public static void main(String[] args) {
+        List<Shape> shapes = new ArrayList<>(List.of(new Circle(2) /* , new Rect(2, 5), new Triangle(3, 4, 5) */));
+        // shapes.add(new Triangle(3, 4, 5).scaled(2));
+        shapes.sort(Comparator.comparingDouble(Shape::area));
+        for (Shape s : shapes) System.out.printf("%s: area %.2f, perimeter %.2f%n", s, s.area(), s.perimeter());
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+
+interface Shape {
+    double area();
+    double perimeter();
+    Shape scaled(double k);
+}
+
+record Circle(double r) implements Shape {
+    public double area() { return Math.PI * r * r; }
+    public double perimeter() { return 2 * Math.PI * r; }
+    public Shape scaled(double k) { return new Circle(r * k); }
+    @Override public String toString() { return "Circle(" + r + ")"; }
+}
+
+record Rect(double w, double h) implements Shape {
+    public double area() { return w * h; }
+    public double perimeter() { return 2 * (w + h); }
+    public Shape scaled(double k) { return new Rect(w * k, h * k); }
+    @Override public String toString() { return "Rect(" + w + "x" + h + ")"; }
+}
+
+record Triangle(double a, double b, double c) implements Shape {
+    public double area() {
+        double s = (a + b + c) / 2;
+        return Math.sqrt(s * (s - a) * (s - b) * (s - c));
+    }
+    public double perimeter() { return a + b + c; }
+    public Shape scaled(double k) { return new Triangle(a * k, b * k, c * k); }
+    @Override public String toString() { return "Triangle(" + a + ", " + b + ", " + c + ")"; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Shape> shapes = new ArrayList<>(List.of(new Circle(2), new Rect(2, 5), new Triangle(3, 4, 5)));
+        shapes.add(new Triangle(3, 4, 5).scaled(2));
+        shapes.sort(Comparator.comparingDouble(Shape::area));
+        for (Shape s : shapes) System.out.printf("%s: area %.2f, perimeter %.2f%n", s, s.area(), s.perimeter());
+    }
+}
+@@hint
+`scaled` multiplies every length by `k`; the area grows by `k²`, which is why the doubled triangle has 4× the area.
+
+### 20
+title: Event handlers
+level: challenge
+@@task
+Build a tiny event bus. Listeners implement `Listener` with `handles(String type)` and `on(Event e)`. The bus delivers each event only to listeners that handle its type and counts deliveries. An `AuditListener` handles everything. Expected:
+
+```text
+[email] welcome sent to ada@example.com
+[audit] user.registered ada@example.com
+[stock] reserve 2 x SKU-1
+[audit] order.placed SKU-1:2
+[audit] user.deleted ada@example.com
+deliveries: 5, unhandled events: 0
+```
+@@starter
+import java.util.ArrayList;
+import java.util.List;
+
+record Event(String type, String payload) {}
+
+interface Listener {
+    boolean handles(String type);
+    void on(Event e);
+}
+
+// TODO: WelcomeEmail (user.registered), StockReserver (order.placed, payload "SKU:qty"), AuditListener (all)
+
+class EventBus {
+    private final List<Listener> listeners = new ArrayList<>();
+    int deliveries = 0, unhandled = 0;
+    void register(Listener l) { listeners.add(l); }
+    void publish(Event e) {
+        // TODO: deliver to matching listeners, count deliveries; if none matched, count unhandled
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        EventBus bus = new EventBus();
+        // bus.register(new WelcomeEmail()); bus.register(new StockReserver()); bus.register(new AuditListener());
+        bus.publish(new Event("user.registered", "ada@example.com"));
+        bus.publish(new Event("order.placed", "SKU-1:2"));
+        bus.publish(new Event("user.deleted", "ada@example.com"));
+        System.out.println("deliveries: " + bus.deliveries + ", unhandled events: " + bus.unhandled);
+    }
+}
+@@solution
+import java.util.ArrayList;
+import java.util.List;
+
+record Event(String type, String payload) {}
+
+interface Listener {
+    boolean handles(String type);
+    void on(Event e);
+}
+
+class WelcomeEmail implements Listener {
+    public boolean handles(String type) { return type.equals("user.registered"); }
+    public void on(Event e) { System.out.println("[email] welcome sent to " + e.payload()); }
+}
+
+class StockReserver implements Listener {
+    public boolean handles(String type) { return type.equals("order.placed"); }
+    public void on(Event e) {
+        String[] p = e.payload().split(":");
+        System.out.println("[stock] reserve " + p[1] + " x " + p[0]);
+    }
+}
+
+class AuditListener implements Listener {
+    public boolean handles(String type) { return true; }
+    public void on(Event e) { System.out.println("[audit] " + e.type() + " " + e.payload()); }
+}
+
+class EventBus {
+    private final List<Listener> listeners = new ArrayList<>();
+    int deliveries = 0, unhandled = 0;
+    void register(Listener l) { listeners.add(l); }
+    void publish(Event e) {
+        int before = deliveries;
+        for (Listener l : listeners) {
+            if (l.handles(e.type())) {
+                l.on(e);
+                deliveries++;
+            }
+        }
+        if (deliveries == before) unhandled++;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        EventBus bus = new EventBus();
+        bus.register(new WelcomeEmail()); bus.register(new StockReserver()); bus.register(new AuditListener());
+        bus.publish(new Event("user.registered", "ada@example.com"));
+        bus.publish(new Event("order.placed", "SKU-1:2"));
+        bus.publish(new Event("user.deleted", "ada@example.com"));
+        System.out.println("deliveries: " + bus.deliveries + ", unhandled events: " + bus.unhandled);
+    }
+}
+@@hint
+Listeners are called in registration order. This is the **observer** pattern; Spring's application events (Module 25) work the same way.

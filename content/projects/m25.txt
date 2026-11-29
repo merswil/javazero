@@ -1,0 +1,125 @@
+### p01
+title: Call an external API with RestClient
+level: beginner
+@@task
+Enrich books with data from the Open Library API (`https://openlibrary.org/isbn/{isbn}.json`, free and keyless): when a book is created, fetch its page count and store it.
+@@steps
+1. Create a `RestClient` bean with `baseUrl("https://openlibrary.org")` and explicit connect and read timeouts (via a `ClientHttpRequestFactory` settings object or `spring.http.client.*` properties).
+2. Map only the fields you need into a record with `@JsonIgnoreProperties(ignoreUnknown = true)`.
+3. If the lookup fails, still create the book, with `pages = null`.
+@@accept
+- [ ] Creating Effective Java (9780134685991) stores a page count
+- [ ] Creation still works with the network unplugged (simulate by pointing the base URL to a closed port)
+@@hint
+Every outbound call needs a timeout. Without one, a slow dependency ties up your threads until your own service stops answering.
+
+### p02
+title: Declarative HTTP interfaces
+level: intermediate
+@@task
+Replace the hand-written client with an HTTP interface: a Java interface annotated with `@HttpExchange`/`@GetExchange` that Spring implements for you.
+@@steps
+1. `interface OpenLibraryClient { @GetExchange("/isbn/{isbn}.json") OpenLibraryBook byIsbn(@PathVariable String isbn); }`
+2. Create the proxy with `HttpServiceProxyFactory.builderFor(RestClientAdapter.create(restClient)).build().createClient(OpenLibraryClient.class)`, or with Framework 7's `@ImportHttpServices` registration.
+@@accept
+- [ ] The service depends only on the interface, which a unit test can mock
+
+### p03
+title: Test the client with a fake server
+level: intermediate
+@@task
+Test the Open Library client against a local fake server so tests never hit the internet: use `MockRestServiceServer` (bound to the `RestClient.Builder`) or WireMock.
+@@accept
+- [ ] Tests cover 200, 404, malformed JSON and a slow response that hits the read timeout
+
+### p04
+title: Retries with backoff
+level: intermediate
+@@task
+Retry transient failures (connection errors and 5xx responses) up to 3 times with exponential backoff, but never retry 4xx.
+@@steps
+1. Use Spring Framework 7's resilience support: `@EnableResilientMethods` on a configuration class and `@Retryable(maxRetries = 3, delay = 200, multiplier = 2, includes = ...)` on the client-calling method. (Check the Framework reference "Resilience Features" for the attribute names in your version.)
+2. Throw a dedicated `TransientException` for retryable cases so `includes` can target it.
+3. Log each attempt.
+@@accept
+- [ ] A fake server that fails twice then succeeds produces 3 attempts and a success
+@@hint
+Only retry idempotent operations (ones that are safe to repeat, like GET). Retrying a POST that charged a card may charge it twice.
+
+### p05
+title: Circuit breaker with Resilience4j
+level: advanced
+@@task
+Stop calling Open Library for 30 seconds after half of the last 10 calls failed, and return the fallback immediately meanwhile. Use Resilience4j's circuit breaker.
+@@steps
+1. Add the Resilience4j Spring Boot starter that matches your Spring Boot generation (see resilience4j.readme.io).
+2. Configure `resilience4j.circuitbreaker.instances.openlibrary` with `slidingWindowSize: 10`, `failureRateThreshold: 50`, `waitDurationInOpenState: 30s`.
+3. Annotate with `@CircuitBreaker(name = "openlibrary", fallbackMethod = "noDetails")`.
+4. Watch the state change in `/actuator/circuitbreakers`.
+@@accept
+- [ ] With the fake server down, calls fail fast once the breaker is open, and recover after the wait
+
+### p06
+title: Cache with Spring Cache
+level: intermediate
+@@task
+Cache Open Library lookups by ISBN for 24 hours, and cache `GET /api/books/{id}` responses, evicting on update.
+@@steps
+1. `@EnableCaching`; add Caffeine (an in-process cache library) and configure `spring.cache.caffeine.spec: maximumSize=10000,expireAfterWrite=24h`.
+2. `@Cacheable("isbn")` on the lookup; `@Cacheable(value = "books", key = "#id")` on find; `@CacheEvict(value = "books", key = "#id")` on update and delete.
+@@accept
+- [ ] The second lookup of the same ISBN makes no HTTP call (assert with the fake server)
+- [ ] Updating a book never returns stale data
+@@hint
+`@Cacheable` works through a proxy, so calling a cached method from inside the same class bypasses the cache.
+
+### p07
+title: Kafka: publish domain events
+level: intermediate
+@@task
+Publish an `OrderPlaced` event to a Kafka topic (Apache Kafka: a distributed, durable log that services publish events to and read events from) when an order is created.
+@@steps
+1. Add a Kafka broker to `compose.yaml` (the official `apache/kafka` image runs in KRaft mode without ZooKeeper) and the `kafka` Initializr dependency.
+2. Send with `KafkaTemplate<String, OrderPlaced>`, using the order id as the key so events for one order stay ordered.
+3. Configure JSON serialization.
+4. Inspect with `docker exec` and `kafka-console-consumer.sh --topic orders.placed --from-beginning`.
+@@accept
+- [ ] Each placed order produces one event with the order id as key
+
+### p08
+title: Kafka: consume idempotently
+level: advanced
+@@task
+Write a `@KafkaListener` in a "notifications" component that "sends an email" (logs) per `OrderPlaced`. Make it idempotent: processing the same event twice sends only one email.
+@@steps
+1. Record processed event ids in a `processed_event` table with a unique constraint, in the same transaction as the work.
+2. Configure a `DefaultErrorHandler` with a few retries and a dead-letter topic (a topic where messages that keep failing are parked for inspection).
+3. Test with Testcontainers' Kafka module.
+@@accept
+- [ ] Replaying the topic from the beginning sends no duplicate emails
+- [ ] A poison message ends up on the dead-letter topic instead of blocking the partition
+@@hint
+Kafka delivers "at least once" by default, so duplicates will happen; consumers must tolerate them.
+
+### p09
+title: The transactional outbox
+level: advanced
+@@task
+Fix the dual-write problem: saving the order and sending to Kafka are two systems, so a crash in between loses or invents events. Write the event to an `outbox` table in the same database transaction, and relay it to Kafka from a scheduled job.
+@@steps
+1. `V5__outbox.sql`: `outbox(id, aggregate_id, type, payload JSONB, created_at, published_at NULL)`.
+2. The order service inserts the outbox row in the order's transaction.
+3. A `@Scheduled(fixedDelay = 500)` relay selects unpublished rows `FOR UPDATE SKIP LOCKED LIMIT 100`, sends them, and marks them published.
+@@accept
+- [ ] Killing the app between commit and send still delivers the event after restart
+@@hint
+This is Module 19 exercise 19 in production form. Spring Modulith (Module 27) offers an event publication registry that implements this pattern for you.
+
+### p10
+title: Mini-project: async jobs with virtual threads
+level: challenge
+@@task
+Enable virtual threads (`spring.threads.virtual.enabled: true`) and add a bulk import endpoint that accepts a CSV of 1,000 ISBNs, returns **202 Accepted** with a job id, and enriches them concurrently in the background with at most 10 calls in flight to Open Library. `GET /api/imports/{id}` reports progress.
+@@accept
+- [ ] Concurrency to Open Library never exceeds 10 (use a `Semaphore` or Framework 7's `@ConcurrencyLimit`)
+- [ ] Progress shows done, failed and remaining counts; failures don't stop the job

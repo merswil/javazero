@@ -1,0 +1,981 @@
+### 01
+title: Validate with regular expressions
+level: beginner
+@@task
+Use `String.matches` with regular expressions to validate Finnish postal codes (exactly 5 digits) and simple product codes (3 capital letters, a dash, 2–4 digits):
+
+```text
+00100 postal: true
+0010 postal: false
+FIN-1234 code: true
+ab-12 code: false
+PEN-7 code: false
+```
+@@starter
+public class Main {
+    static boolean postal(String s) { return false; } // TODO: "\\d{5}"
+    static boolean code(String s) { return false; }   // TODO
+
+    public static void main(String[] args) {
+        System.out.println("00100 postal: " + postal("00100"));
+        System.out.println("0010 postal: " + postal("0010"));
+        System.out.println("FIN-1234 code: " + code("FIN-1234"));
+        System.out.println("ab-12 code: " + code("ab-12"));
+        System.out.println("PEN-7 code: " + code("PEN-7"));
+    }
+}
+@@solution
+public class Main {
+    static boolean postal(String s) { return s.matches("\\d{5}"); }
+    static boolean code(String s) { return s.matches("[A-Z]{3}-\\d{2,4}"); }
+
+    public static void main(String[] args) {
+        System.out.println("00100 postal: " + postal("00100"));
+        System.out.println("0010 postal: " + postal("0010"));
+        System.out.println("FIN-1234 code: " + code("FIN-1234"));
+        System.out.println("ab-12 code: " + code("ab-12"));
+        System.out.println("PEN-7 code: " + code("PEN-7"));
+    }
+}
+@@hint
+`matches` must match the **whole** string. In Java string literals, the regex `\d` is written `"\\d"`.
+
+### 02
+title: Extract with capturing groups
+level: intermediate
+@@task
+Parse log lines of the form `2026-11-27 14:03:22 ERROR [payment] Card declined` with a `Pattern` and **named groups**, and print the parts:
+
+```text
+date=2026-11-27 time=14:03:22 level=ERROR component=payment message=Card declined
+date=2026-11-27 time=14:05:10 level=INFO component=orders message=Order 42 placed
+skipped: garbage line
+```
+@@starter
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class Main {
+    static final Pattern LOG = Pattern.compile("TODO");
+
+    public static void main(String[] args) {
+        String[] lines = {
+            "2026-11-27 14:03:22 ERROR [payment] Card declined",
+            "2026-11-27 14:05:10 INFO [orders] Order 42 placed",
+            "garbage line"
+        };
+        for (String line : lines) {
+            Matcher m = LOG.matcher(line);
+            if (m.matches()) {
+                System.out.println("date=" + m.group("date") + " time=" + m.group("time") + " level=" + m.group("level")
+                        + " component=" + m.group("component") + " message=" + m.group("msg"));
+            } else {
+                System.out.println("skipped: " + line);
+            }
+        }
+    }
+}
+@@solution
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public class Main {
+    static final Pattern LOG = Pattern.compile(
+            "(?<date>\\d{4}-\\d{2}-\\d{2}) (?<time>\\d{2}:\\d{2}:\\d{2}) (?<level>[A-Z]+) \\[(?<component>[^\\]]+)] (?<msg>.*)");
+
+    public static void main(String[] args) {
+        String[] lines = {
+            "2026-11-27 14:03:22 ERROR [payment] Card declined",
+            "2026-11-27 14:05:10 INFO [orders] Order 42 placed",
+            "garbage line"
+        };
+        for (String line : lines) {
+            Matcher m = LOG.matcher(line);
+            if (m.matches()) {
+                System.out.println("date=" + m.group("date") + " time=" + m.group("time") + " level=" + m.group("level")
+                        + " component=" + m.group("component") + " message=" + m.group("msg"));
+            } else {
+                System.out.println("skipped: " + line);
+            }
+        }
+    }
+}
+@@hint
+A named group is `(?<name>...)`. Square brackets are special in regex, so a literal `[` is `\\[`. `[^\\]]+` means "one or more characters that are not `]`".
+
+### 03
+title: Find all matches
+level: beginner
+@@task
+Use `Matcher.find()` in a loop to extract every hashtag and every amount like `12.50 EUR` from a text:
+
+```text
+hashtags: [java, backend, springboot]
+amounts: [12.50, 3.00]
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = "Lunch 12.50 EUR and coffee 3.00 EUR while learning #java for #backend with #springboot";
+        List<String> tags = new ArrayList<>(), amounts = new ArrayList<>();
+        // TODO: Pattern "#(\\w+)" and "(\\d+\\.\\d{2}) EUR"
+        System.out.println("hashtags: " + tags);
+        System.out.println("amounts: " + amounts);
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String text = "Lunch 12.50 EUR and coffee 3.00 EUR while learning #java for #backend with #springboot";
+        List<String> tags = new ArrayList<>(), amounts = new ArrayList<>();
+        Matcher t = Pattern.compile("#(\\w+)").matcher(text);
+        while (t.find()) tags.add(t.group(1));
+        Matcher a = Pattern.compile("(\\d+\\.\\d{2}) EUR").matcher(text);
+        while (a.find()) amounts.add(a.group(1));
+        System.out.println("hashtags: " + tags);
+        System.out.println("amounts: " + amounts);
+    }
+}
+@@hint
+`find()` advances to the next match each time; `group(1)` is the first parenthesised group.
+
+### 04
+title: Replace with back-references
+level: intermediate
+@@task
+Use `replaceAll` with group references (`$1`) to convert dates from `27.11.2026` to ISO `2026-11-27`, and to mask all but the last 4 digits of card numbers:
+
+```text
+Due 2026-11-27, paid 2026-12-01
+card **** **** **** 4242
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String text = "Due 27.11.2026, paid 01.12.2026";
+        System.out.println(text); // TODO: replaceAll("(\\d{2})\\.(\\d{2})\\.(\\d{4})", "$3-$2-$1")
+        String card = "card 4111 1111 1111 4242";
+        System.out.println(card); // TODO: mask each group of 4 digits followed by a space
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String text = "Due 27.11.2026, paid 01.12.2026";
+        System.out.println(text.replaceAll("(\\d{2})\\.(\\d{2})\\.(\\d{4})", "$3-$2-$1"));
+        String card = "card 4111 1111 1111 4242";
+        System.out.println(card.replaceAll("\\d{4} ", "**** "));
+    }
+}
+@@hint
+Only the first three groups of four digits are followed by a space, so `"\\d{4} "` leaves the last group untouched.
+
+### 05
+title: Split carefully
+level: beginner
+@@task
+`split` takes a **regex** and drops trailing empty strings unless you pass a negative limit. Show the differences:
+
+```text
+"a,b,,c,,".split(",") -> 4 parts [a, b, , c]
+"a,b,,c,,".split(",", -1) -> 6 parts [a, b, , c, , ]
+"1.2.3".split("\\.") -> [1, 2, 3]
+"k=v=w".split("=", 2) -> [k, v=w]
+```
+@@starter
+import java.util.Arrays;
+
+public class Main {
+    static void show(String label, String[] parts) {
+        System.out.println(label + " -> " + parts.length + " parts " + Arrays.toString(parts));
+    }
+
+    public static void main(String[] args) {
+        String s = "a,b,,c,,";
+        show("\"a,b,,c,,\".split(\",\")", s.split(","));
+        // TODO: the three other lines (the last two print just Arrays.toString)
+    }
+}
+@@solution
+import java.util.Arrays;
+
+public class Main {
+    static void show(String label, String[] parts) {
+        System.out.println(label + " -> " + parts.length + " parts " + Arrays.toString(parts));
+    }
+
+    public static void main(String[] args) {
+        String s = "a,b,,c,,";
+        show("\"a,b,,c,,\".split(\",\")", s.split(","));
+        show("\"a,b,,c,,\".split(\",\", -1)", s.split(",", -1));
+        System.out.println("\"1.2.3\".split(\"\\\\.\") -> " + Arrays.toString("1.2.3".split("\\.")));
+        System.out.println("\"k=v=w\".split(\"=\", 2) -> " + Arrays.toString("k=v=w".split("=", 2)));
+    }
+}
+@@hint
+`"1.2.3".split(".")` returns an empty array because `.` matches **any** character. A limit of 2 splits only at the first `=`, which is how you parse `key=value` lines.
+
+### 06
+title: Dates with LocalDate
+level: beginner
+@@task
+`java.time.LocalDate` is an immutable date without time or zone. Compute the following from a fixed date (never use `LocalDate.now()` in code you want to test):
+
+```text
+start: 2026-11-27 (FRIDAY)
+plus 30 days: 2026-12-27
+minus 1 month: 2026-10-27
+is 2028 a leap year: true
+days in February 2026: 28
+```
+@@starter
+import java.time.LocalDate;
+import java.time.YearMonth;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate start = LocalDate.of(2026, 11, 27);
+        System.out.println("start: " + start + " (" + start.getDayOfWeek() + ")");
+        // TODO: plusDays, minusMonths, Year.isLeap or LocalDate.isLeapYear, YearMonth.lengthOfMonth
+    }
+}
+@@solution
+import java.time.LocalDate;
+import java.time.YearMonth;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate start = LocalDate.of(2026, 11, 27);
+        System.out.println("start: " + start + " (" + start.getDayOfWeek() + ")");
+        System.out.println("plus 30 days: " + start.plusDays(30));
+        System.out.println("minus 1 month: " + start.minusMonths(1));
+        System.out.println("is 2028 a leap year: " + LocalDate.of(2028, 1, 1).isLeapYear());
+        System.out.println("days in February 2026: " + YearMonth.of(2026, 2).lengthOfMonth());
+    }
+}
+@@hint
+Every "modifying" method returns a new `LocalDate`; the original never changes.
+
+### 07
+title: Periods and days between
+level: intermediate
+@@task
+Compute an exact age with `Period.between` and the number of days until a deadline with `ChronoUnit.DAYS.between`:
+
+```text
+age on 2026-11-27: 36 years, 2 months, 17 days
+days until 2027-01-31: 65
+weeks until 2027-01-31: 9
+```
+@@starter
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.temporal.ChronoUnit;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate birth = LocalDate.of(1990, 9, 10);
+        LocalDate today = LocalDate.of(2026, 11, 27);
+        LocalDate deadline = LocalDate.of(2027, 1, 31);
+        // TODO
+    }
+}
+@@solution
+import java.time.LocalDate;
+import java.time.Period;
+import java.time.temporal.ChronoUnit;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate birth = LocalDate.of(1990, 9, 10);
+        LocalDate today = LocalDate.of(2026, 11, 27);
+        LocalDate deadline = LocalDate.of(2027, 1, 31);
+        Period p = Period.between(birth, today);
+        System.out.println("age on " + today + ": " + p.getYears() + " years, " + p.getMonths() + " months, " + p.getDays() + " days");
+        System.out.println("days until " + deadline + ": " + ChronoUnit.DAYS.between(today, deadline));
+        System.out.println("weeks until " + deadline + ": " + ChronoUnit.WEEKS.between(today, deadline));
+    }
+}
+@@hint
+A `Period` is calendar-based (years, months, days); `ChronoUnit.X.between` counts whole units.
+
+### 08
+title: Formatting and parsing dates
+level: intermediate
+@@task
+Parse a Finnish-style date `27.11.2026` with a `DateTimeFormatter` pattern and print it in other formats:
+
+```text
+parsed: 2026-11-27
+d.M.yyyy: 27.11.2026
+ISO week date: 2026-W48-5
+EEE dd MMM yyyy: Fri 27 Nov 2026
+bad input rejected: Text '31.02.2026' could not be parsed: Invalid date 'FEBRUARY 31'
+```
+@@starter
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Locale;
+
+public class Main {
+    public static void main(String[] args) {
+        DateTimeFormatter fi = DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
+        LocalDate d = LocalDate.of(2000, 1, 1); // TODO: LocalDate.parse("27.11.2026", fi)
+        System.out.println("parsed: " + d);
+        // TODO: format with fi, with DateTimeFormatter.ISO_WEEK_DATE, and with "EEE dd MMM yyyy" (Locale.ENGLISH)
+        // TODO: try parsing "31.02.2026" and print the exception message
+    }
+}
+@@solution
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.time.format.ResolverStyle;
+import java.util.Locale;
+
+public class Main {
+    public static void main(String[] args) {
+        DateTimeFormatter fi = DateTimeFormatter.ofPattern("d.M.uuuu").withResolverStyle(ResolverStyle.STRICT);
+        LocalDate d = LocalDate.parse("27.11.2026", fi);
+        System.out.println("parsed: " + d);
+        System.out.println("d.M.yyyy: " + d.format(fi));
+        System.out.println("ISO week date: " + d.format(DateTimeFormatter.ISO_WEEK_DATE));
+        System.out.println("EEE dd MMM yyyy: " + d.format(DateTimeFormatter.ofPattern("EEE dd MMM yyyy", Locale.ENGLISH)));
+        try {
+            LocalDate.parse("31.02.2026", fi);
+        } catch (DateTimeParseException e) {
+            System.out.println("bad input rejected: " + e.getMessage());
+        }
+    }
+}
+@@hint
+With `ResolverStyle.STRICT`, use `uuuu` (proleptic year) rather than `yyyy` (year of era) in the pattern. Pass a `Locale` when month or day **names** are formatted.
+
+### 09
+title: Time zones
+level: intermediate
+@@task
+A meeting is at 15:00 in Helsinki on 27 November 2026. Show the same instant in Douala, New York and Tokyo, and in UTC:
+
+```text
+Europe/Helsinki 2026-11-27 15:00
+Africa/Douala 2026-11-27 14:00
+America/New_York 2026-11-27 08:00
+Asia/Tokyo 2026-11-27 22:00
+UTC instant: 2026-11-27T13:00:00Z
+```
+@@starter
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+
+public class Main {
+    public static void main(String[] args) {
+        ZonedDateTime meeting = ZonedDateTime.of(2026, 11, 27, 15, 0, 0, 0, ZoneId.of("Europe/Helsinki"));
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        for (String zone : new String[]{"Europe/Helsinki", "Africa/Douala", "America/New_York", "Asia/Tokyo"}) {
+            // TODO: meeting.withZoneSameInstant(ZoneId.of(zone))
+        }
+        // TODO: meeting.toInstant()
+    }
+}
+@@solution
+import java.time.*;
+import java.time.format.DateTimeFormatter;
+
+public class Main {
+    public static void main(String[] args) {
+        ZonedDateTime meeting = ZonedDateTime.of(2026, 11, 27, 15, 0, 0, 0, ZoneId.of("Europe/Helsinki"));
+        DateTimeFormatter f = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+        for (String zone : new String[]{"Europe/Helsinki", "Africa/Douala", "America/New_York", "Asia/Tokyo"}) {
+            System.out.println(zone + " " + meeting.withZoneSameInstant(ZoneId.of(zone)).format(f));
+        }
+        System.out.println("UTC instant: " + meeting.toInstant());
+    }
+}
+@@hint
+`withZoneSameInstant` keeps the moment and changes the wall-clock time. Store instants (UTC) in databases; convert to a zone only for display.
+
+### 10
+title: Daylight saving time gaps
+level: advanced
+@@task
+On 29 March 2026 Finnish clocks jump from 03:00 to 04:00, so 03:30 does not exist; on 25 October 2026 the hour 03:00–04:00 happens twice. See how `ZonedDateTime` resolves these:
+
+```text
+2026-03-29T03:30 in Helsinki -> 2026-03-29T04:30+03:00[Europe/Helsinki]
+hours between 00:00 and 12:00 on 2026-03-29: 11
+hours between 00:00 and 12:00 on 2026-10-25: 13
+earlier offset at 03:30 on 2026-10-25: +03:00, later: +02:00
+```
+@@starter
+import java.time.*;
+import java.time.temporal.ChronoUnit;
+
+public class Main {
+    public static void main(String[] args) {
+        ZoneId hel = ZoneId.of("Europe/Helsinki");
+        // TODO: ZonedDateTime.of(LocalDateTime.of(2026, 3, 29, 3, 30), hel)
+        // TODO: ChronoUnit.HOURS.between for both days
+        // TODO: for 2026-10-25 03:30 use withEarlierOffsetAtOverlap() and withLaterOffsetAtOverlap()
+    }
+}
+@@solution
+import java.time.*;
+import java.time.temporal.ChronoUnit;
+
+public class Main {
+    public static void main(String[] args) {
+        ZoneId hel = ZoneId.of("Europe/Helsinki");
+        System.out.println("2026-03-29T03:30 in Helsinki -> " + ZonedDateTime.of(LocalDateTime.of(2026, 3, 29, 3, 30), hel));
+        for (LocalDate day : new LocalDate[]{LocalDate.of(2026, 3, 29), LocalDate.of(2026, 10, 25)}) {
+            ZonedDateTime a = day.atStartOfDay(hel), b = day.atTime(12, 0).atZone(hel);
+            System.out.println("hours between 00:00 and 12:00 on " + day + ": " + ChronoUnit.HOURS.between(a, b));
+        }
+        ZonedDateTime overlap = ZonedDateTime.of(LocalDateTime.of(2026, 10, 25, 3, 30), hel);
+        System.out.println("earlier offset at 03:30 on 2026-10-25: " + overlap.withEarlierOffsetAtOverlap().getOffset()
+                + ", later: " + overlap.withLaterOffsetAtOverlap().getOffset());
+    }
+}
+@@hint
+In a gap, the local time is moved forward by the length of the gap. Never schedule things by adding 24 hours: use `plusDays(1)` on a zoned date-time.
+
+### 11
+title: Durations and instants
+level: intermediate
+@@task
+Measure elapsed time between two `Instant`s with `Duration`, and format it:
+
+```text
+duration: PT2H35M10.5S
+human: 2 h 35 min 10 s
+total seconds: 9310
+over SLA of 2 hours: true
+```
+@@starter
+import java.time.Duration;
+import java.time.Instant;
+
+public class Main {
+    public static void main(String[] args) {
+        Instant start = Instant.parse("2026-11-27T08:00:00Z");
+        Instant end = Instant.parse("2026-11-27T10:35:10.500Z");
+        Duration d = Duration.ZERO; // TODO: Duration.between
+        System.out.println("duration: " + d);
+        // TODO: toHours(), toMinutesPart(), toSecondsPart(), getSeconds(), compareTo(Duration.ofHours(2))
+    }
+}
+@@solution
+import java.time.Duration;
+import java.time.Instant;
+
+public class Main {
+    public static void main(String[] args) {
+        Instant start = Instant.parse("2026-11-27T08:00:00Z");
+        Instant end = Instant.parse("2026-11-27T10:35:10.500Z");
+        Duration d = Duration.between(start, end);
+        System.out.println("duration: " + d);
+        System.out.println("human: " + d.toHours() + " h " + d.toMinutesPart() + " min " + d.toSecondsPart() + " s");
+        System.out.println("total seconds: " + d.getSeconds());
+        System.out.println("over SLA of 2 hours: " + (d.compareTo(Duration.ofHours(2)) > 0));
+    }
+}
+@@hint
+`Duration.toString()` uses ISO-8601 (`PT2H35M10.5S`). The `...Part()` methods return the component within the larger unit.
+
+### 12
+title: Next business day
+level: intermediate
+@@task
+Given a date, compute the next business day (skip Saturday, Sunday and the listed holidays), and the last day of the month with `TemporalAdjusters`:
+
+```text
+2026-11-27 -> next business day 2026-11-30, month ends 2026-11-30
+2026-12-04 -> next business day 2026-12-07, month ends 2026-12-31
+2026-12-23 -> next business day 2026-12-28, month ends 2026-12-31
+```
+@@starter
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
+import java.util.Set;
+
+public class Main {
+    static final Set<LocalDate> HOLIDAYS = Set.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 24),
+            LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 26));
+
+    static LocalDate nextBusinessDay(LocalDate d) {
+        return d; // TODO
+    }
+
+    public static void main(String[] args) {
+        for (LocalDate d : new LocalDate[]{LocalDate.of(2026, 11, 27), LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 23)}) {
+            System.out.println(d + " -> next business day " + nextBusinessDay(d) + ", month ends " + d.with(TemporalAdjusters.lastDayOfMonth()));
+        }
+    }
+}
+@@solution
+import java.time.*;
+import java.time.temporal.TemporalAdjusters;
+import java.util.Set;
+
+public class Main {
+    static final Set<LocalDate> HOLIDAYS = Set.of(LocalDate.of(2026, 12, 6), LocalDate.of(2026, 12, 24),
+            LocalDate.of(2026, 12, 25), LocalDate.of(2026, 12, 26));
+
+    static LocalDate nextBusinessDay(LocalDate d) {
+        LocalDate next = d.plusDays(1);
+        while (next.getDayOfWeek() == DayOfWeek.SATURDAY || next.getDayOfWeek() == DayOfWeek.SUNDAY || HOLIDAYS.contains(next)) {
+            next = next.plusDays(1);
+        }
+        return next;
+    }
+
+    public static void main(String[] args) {
+        for (LocalDate d : new LocalDate[]{LocalDate.of(2026, 11, 27), LocalDate.of(2026, 12, 4), LocalDate.of(2026, 12, 23)}) {
+            System.out.println(d + " -> next business day " + nextBusinessDay(d) + ", month ends " + d.with(TemporalAdjusters.lastDayOfMonth()));
+        }
+    }
+}
+@@hint
+Loop forward one day at a time while the candidate is a weekend day or a holiday.
+
+### 13
+title: Money with BigDecimal
+level: beginner
+@@task
+Never use `double` for money. Create `BigDecimal`s from **strings**, add, multiply and round to cents with `RoundingMode.HALF_UP`:
+
+```text
+0.1 + 0.2 = 0.3
+3 x 19.99 = 59.97
+10.00 / 3 = 3.33
+2.675 rounded = 2.68
+```
+@@starter
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+public class Main {
+    public static void main(String[] args) {
+        // TODO: new BigDecimal("0.1").add(new BigDecimal("0.2"))
+        // TODO: multiply 19.99 by 3
+        // TODO: divide 10.00 by 3 with scale 2 and HALF_UP
+        // TODO: setScale(2, HALF_UP) on 2.675
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+
+public class Main {
+    public static void main(String[] args) {
+        System.out.println("0.1 + 0.2 = " + new BigDecimal("0.1").add(new BigDecimal("0.2")));
+        System.out.println("3 x 19.99 = " + new BigDecimal("19.99").multiply(BigDecimal.valueOf(3)));
+        System.out.println("10.00 / 3 = " + new BigDecimal("10.00").divide(BigDecimal.valueOf(3), 2, RoundingMode.HALF_UP));
+        System.out.println("2.675 rounded = " + new BigDecimal("2.675").setScale(2, RoundingMode.HALF_UP));
+    }
+}
+@@hint
+`divide` without a scale throws `ArithmeticException` for non-terminating results like 10/3. `new BigDecimal(2.675)` (from a double) would round to 2.67, because the double is really 2.67499999...
+
+### 14
+title: Invoice with VAT
+level: intermediate
+@@task
+Compute an invoice where each line has a net unit price and a VAT rate (Finland: 25.5% standard, 13.5% reduced). Round VAT **per line** to cents, then sum:
+
+```text
+Laptop     1 x 999.00  VAT 25.5%  net  999.00  vat 254.75
+Book       2 x  24.90  VAT 13.5%  net   49.80  vat   6.72
+Lunch      3 x  12.50  VAT 13.5%  net   37.50  vat   5.06
+total net 1086.30, VAT 266.53, gross 1352.83
+```
+@@starter
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+
+record Line(String name, int qty, BigDecimal unitNet, BigDecimal vatPercent) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Line> lines = List.of(
+                new Line("Laptop", 1, new BigDecimal("999.00"), new BigDecimal("25.5")),
+                new Line("Book", 2, new BigDecimal("24.90"), new BigDecimal("13.5")),
+                new Line("Lunch", 3, new BigDecimal("12.50"), new BigDecimal("13.5")));
+        BigDecimal totalNet = BigDecimal.ZERO, totalVat = BigDecimal.ZERO;
+        for (Line l : lines) {
+            BigDecimal net = BigDecimal.ZERO; // TODO
+            BigDecimal vat = BigDecimal.ZERO; // TODO: net * rate / 100, scale 2 HALF_UP
+            System.out.printf("%-10s%2d x %6s  VAT %s%%  net %7s  vat %6s%n", l.name(), l.qty(), l.unitNet(), l.vatPercent(), net, vat);
+            totalNet = totalNet.add(net);
+            totalVat = totalVat.add(vat);
+        }
+        System.out.println("total net " + totalNet + ", VAT " + totalVat + ", gross " + totalNet.add(totalVat));
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.util.List;
+
+record Line(String name, int qty, BigDecimal unitNet, BigDecimal vatPercent) {}
+
+public class Main {
+    public static void main(String[] args) {
+        List<Line> lines = List.of(
+                new Line("Laptop", 1, new BigDecimal("999.00"), new BigDecimal("25.5")),
+                new Line("Book", 2, new BigDecimal("24.90"), new BigDecimal("13.5")),
+                new Line("Lunch", 3, new BigDecimal("12.50"), new BigDecimal("13.5")));
+        BigDecimal totalNet = BigDecimal.ZERO, totalVat = BigDecimal.ZERO;
+        for (Line l : lines) {
+            BigDecimal net = l.unitNet().multiply(BigDecimal.valueOf(l.qty()));
+            BigDecimal vat = net.multiply(l.vatPercent()).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+            System.out.printf("%-10s%2d x %6s  VAT %s%%  net %7s  vat %6s%n", l.name(), l.qty(), l.unitNet(), l.vatPercent(), net, vat);
+            totalNet = totalNet.add(net);
+            totalVat = totalVat.add(vat);
+        }
+        System.out.println("total net " + totalNet + ", VAT " + totalVat + ", gross " + totalNet.add(totalVat));
+    }
+}
+@@hint
+`net.multiply(rate).divide(100, 2, HALF_UP)`. Whether to round per line or per invoice is a business rule; write it down and test it.
+
+### 15
+title: Split a bill without losing cents
+level: advanced
+@@task
+Split 100.00 EUR among 3 people. Plain division loses a cent (3 × 33.33 = 99.99). Give the leftover cents to the first people, so the parts always add up exactly:
+
+```text
+100.00 / 3 = [33.34, 33.33, 33.33] sum 100.00
+10.00 / 4 = [2.50, 2.50, 2.50, 2.50] sum 10.00
+0.05 / 3 = [0.02, 0.02, 0.01] sum 0.05
+```
+@@starter
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static List<BigDecimal> split(BigDecimal amount, int people) {
+        return List.of(); // TODO: work in cents (long), give remainder cents to the first parts
+    }
+
+    public static void main(String[] args) {
+        for (String[] c : new String[][]{{"100.00", "3"}, {"10.00", "4"}, {"0.05", "3"}}) {
+            List<BigDecimal> parts = split(new BigDecimal(c[0]), Integer.parseInt(c[1]));
+            BigDecimal sum = parts.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            System.out.println(c[0] + " / " + c[1] + " = " + parts + " sum " + sum);
+        }
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Main {
+    static List<BigDecimal> split(BigDecimal amount, int people) {
+        long cents = amount.movePointRight(2).longValueExact();
+        long base = cents / people, remainder = cents % people;
+        List<BigDecimal> parts = new ArrayList<>();
+        for (int i = 0; i < people; i++) {
+            long part = base + (i < remainder ? 1 : 0);
+            parts.add(BigDecimal.valueOf(part, 2));
+        }
+        return parts;
+    }
+
+    public static void main(String[] args) {
+        for (String[] c : new String[][]{{"100.00", "3"}, {"10.00", "4"}, {"0.05", "3"}}) {
+            List<BigDecimal> parts = split(new BigDecimal(c[0]), Integer.parseInt(c[1]));
+            BigDecimal sum = parts.stream().reduce(BigDecimal.ZERO, BigDecimal::add);
+            System.out.println(c[0] + " / " + c[1] + " = " + parts + " sum " + sum);
+        }
+    }
+}
+@@hint
+`BigDecimal.valueOf(3334, 2)` is `33.34`. `movePointRight(2)` turns euros into cents exactly.
+
+### 16
+title: Comparing BigDecimals
+level: intermediate
+@@task
+`equals` on `BigDecimal` also compares the **scale** (`2.0` ≠ `2.00`), while `compareTo` compares the numeric value. This matters for sets and maps:
+
+```text
+equals: false
+compareTo == 0: true
+HashSet size: 2
+TreeSet size: 1
+stripTrailingZeros: 2
+```
+@@starter
+import java.math.BigDecimal;
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        BigDecimal a = new BigDecimal("2.0"), b = new BigDecimal("2.00");
+        // TODO
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.util.*;
+
+public class Main {
+    public static void main(String[] args) {
+        BigDecimal a = new BigDecimal("2.0"), b = new BigDecimal("2.00");
+        System.out.println("equals: " + a.equals(b));
+        System.out.println("compareTo == 0: " + (a.compareTo(b) == 0));
+        System.out.println("HashSet size: " + new HashSet<>(List.of(a, b)).size());
+        System.out.println("TreeSet size: " + new TreeSet<>(List.of(a, b)).size());
+        System.out.println("stripTrailingZeros: " + b.stripTrailingZeros().toPlainString());
+    }
+}
+@@hint
+`HashSet` uses `equals`/`hashCode`; `TreeSet` uses `compareTo`. To compare amounts, always use `compareTo`.
+
+### 17
+title: Text blocks and formatted
+level: beginner
+@@task
+Build an email body with a **text block** and `formatted(...)`:
+
+```text
+Hello Ada,
+
+Your order #1042 has shipped.
+Total: 59.97 EUR
+
+Thanks,
+Java Zero Shop
+```
+@@starter
+public class Main {
+    public static void main(String[] args) {
+        String template = """
+                TODO
+                """;
+        System.out.print(template); // TODO: template.formatted("Ada", 1042, 59.97)
+    }
+}
+@@solution
+public class Main {
+    public static void main(String[] args) {
+        String template = """
+                Hello %s,
+
+                Your order #%d has shipped.
+                Total: %.2f EUR
+
+                Thanks,
+                Java Zero Shop
+                """;
+        System.out.print(template.formatted("Ada", 1042, 59.97));
+    }
+}
+@@hint
+`"...".formatted(args)` is the same as `String.format("...", args)`.
+
+### 18
+title: Log parser report
+level: challenge
+@@task
+Parse a log and produce a report: count per level, errors per component (sorted by count, then name), and the time span covered:
+
+```text
+lines: 8 (1 unparseable)
+levels: {ERROR=3, INFO=3, WARN=1}
+errors by component: payment=2, auth=1
+span: 2026-11-27T09:00:05 .. 2026-11-27T09:42:30 (42 min 25 s)
+```
+@@starter
+import java.time.*;
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String log = """
+                2026-11-27 09:00:05 INFO [orders] started
+                2026-11-27 09:03:11 ERROR [payment] timeout
+                2026-11-27 09:10:00 WARN [orders] slow query
+                not a log line
+                2026-11-27 09:15:47 ERROR [auth] bad token
+                2026-11-27 09:20:00 INFO [orders] order 7 placed
+                2026-11-27 09:42:30 ERROR [payment] declined
+                2026-11-27 09:30:00 INFO [auth] login ok
+                """;
+        Pattern p = Pattern.compile("(\\S+ \\S+) (\\w+) \\[(\\w+)] .*");
+        // TODO
+    }
+}
+@@solution
+import java.time.*;
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    public static void main(String[] args) {
+        String log = """
+                2026-11-27 09:00:05 INFO [orders] started
+                2026-11-27 09:03:11 ERROR [payment] timeout
+                2026-11-27 09:10:00 WARN [orders] slow query
+                not a log line
+                2026-11-27 09:15:47 ERROR [auth] bad token
+                2026-11-27 09:20:00 INFO [orders] order 7 placed
+                2026-11-27 09:42:30 ERROR [payment] declined
+                2026-11-27 09:30:00 INFO [auth] login ok
+                """;
+        Pattern p = Pattern.compile("(\\S+ \\S+) (\\w+) \\[(\\w+)] .*");
+        Map<String, Integer> levels = new TreeMap<>();
+        Map<String, Integer> errors = new HashMap<>();
+        LocalDateTime first = null, last = null;
+        int lines = 0, bad = 0;
+        for (String line : log.strip().split("\n")) {
+            lines++;
+            Matcher m = p.matcher(line);
+            if (!m.matches()) { bad++; continue; }
+            LocalDateTime t = LocalDateTime.parse(m.group(1).replace(' ', 'T'));
+            if (first == null || t.isBefore(first)) first = t;
+            if (last == null || t.isAfter(last)) last = t;
+            levels.merge(m.group(2), 1, Integer::sum);
+            if (m.group(2).equals("ERROR")) errors.merge(m.group(3), 1, Integer::sum);
+        }
+        System.out.println("lines: " + lines + " (" + bad + " unparseable)");
+        System.out.println("levels: " + levels);
+        StringJoiner j = new StringJoiner(", ");
+        errors.entrySet().stream()
+                .sorted(Map.Entry.<String, Integer>comparingByValue().reversed().thenComparing(Map.Entry.comparingByKey()))
+                .forEach(e -> j.add(e.getKey() + "=" + e.getValue()));
+        System.out.println("errors by component: " + j);
+        Duration span = Duration.between(first, last);
+        System.out.println("span: " + first + " .. " + last + " (" + span.toMinutes() + " min " + span.toSecondsPart() + " s)");
+    }
+}
+@@hint
+Log lines are not always in order: track the minimum and maximum timestamps rather than taking the first and last line.
+
+### 19
+title: Recurring payments schedule
+level: challenge
+@@task
+A subscription bills on the 31st each month, starting 31 January 2026. Months without a 31st bill on their last day, and the billing day must not drift (after February it goes back to the 31st). Print the next 6 billing dates and the yearly cost at 9.99 per month:
+
+```text
+2026-01-31
+2026-02-28
+2026-03-31
+2026-04-30
+2026-05-31
+2026-06-30
+yearly cost: 119.88
+```
+@@starter
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate anchor = LocalDate.of(2026, 1, 31);
+        for (int i = 0; i < 6; i++) {
+            LocalDate d = anchor; // TODO: always compute from the anchor, not from the previous date
+            System.out.println(d);
+        }
+        System.out.println("yearly cost: " + BigDecimal.ZERO); // TODO
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.time.LocalDate;
+
+public class Main {
+    public static void main(String[] args) {
+        LocalDate anchor = LocalDate.of(2026, 1, 31);
+        for (int i = 0; i < 6; i++) {
+            LocalDate d = anchor.plusMonths(i);
+            System.out.println(d);
+        }
+        System.out.println("yearly cost: " + new BigDecimal("9.99").multiply(BigDecimal.valueOf(12)));
+    }
+}
+@@hint
+`plusMonths` clamps to the last valid day. If you computed each date from the **previous** one, 31 Jan → 28 Feb → 28 Mar would drift.
+@@explain
+Computing every occurrence from a fixed anchor is the standard way to avoid drift in recurring schedules.
+
+### 20
+title: Currency converter with exact rates
+level: challenge
+@@task
+Convert amounts between currencies through EUR using exact `BigDecimal` rates (units per 1 EUR), rounding only the final result to the target currency's decimals (JPY has 0, others 2). XAF is pegged at 655.957 per EUR:
+
+```text
+100.00 EUR = 65595.70 XAF
+50000 XAF = 76.22 EUR
+250.00 USD = 34866 JPY
+1000 JPY = 7.17 USD
+```
+@@starter
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.Map;
+
+public class Main {
+    static final Map<String, BigDecimal> PER_EUR = Map.of(
+            "EUR", BigDecimal.ONE,
+            "XAF", new BigDecimal("655.957"),
+            "USD", new BigDecimal("1.0800"),
+            "JPY", new BigDecimal("150.62"));
+    static final Map<String, Integer> DECIMALS = Map.of("EUR", 2, "XAF", 2, "USD", 2, "JPY", 0);
+
+    static BigDecimal convert(BigDecimal amount, String from, String to) {
+        return amount; // TODO: amount / rate(from) * rate(to), round at the end
+    }
+
+    public static void main(String[] args) {
+        System.out.println("100.00 EUR = " + convert(new BigDecimal("100.00"), "EUR", "XAF") + " XAF");
+        System.out.println("50000 XAF = " + convert(new BigDecimal("50000"), "XAF", "EUR") + " EUR");
+        System.out.println("250.00 USD = " + convert(new BigDecimal("250.00"), "USD", "JPY") + " JPY");
+        System.out.println("1000 JPY = " + convert(new BigDecimal("1000"), "JPY", "USD") + " USD");
+    }
+}
+@@solution
+import java.math.BigDecimal;
+import java.math.MathContext;
+import java.math.RoundingMode;
+import java.util.Map;
+
+public class Main {
+    static final Map<String, BigDecimal> PER_EUR = Map.of(
+            "EUR", BigDecimal.ONE,
+            "XAF", new BigDecimal("655.957"),
+            "USD", new BigDecimal("1.0800"),
+            "JPY", new BigDecimal("150.62"));
+    static final Map<String, Integer> DECIMALS = Map.of("EUR", 2, "XAF", 2, "USD", 2, "JPY", 0);
+
+    static BigDecimal convert(BigDecimal amount, String from, String to) {
+        BigDecimal eur = amount.divide(PER_EUR.get(from), MathContext.DECIMAL128);
+        return eur.multiply(PER_EUR.get(to)).setScale(DECIMALS.get(to), RoundingMode.HALF_EVEN);
+    }
+
+    public static void main(String[] args) {
+        System.out.println("100.00 EUR = " + convert(new BigDecimal("100.00"), "EUR", "XAF") + " XAF");
+        System.out.println("50000 XAF = " + convert(new BigDecimal("50000"), "XAF", "EUR") + " EUR");
+        System.out.println("250.00 USD = " + convert(new BigDecimal("250.00"), "USD", "JPY") + " JPY");
+        System.out.println("1000 JPY = " + convert(new BigDecimal("1000"), "JPY", "USD") + " USD");
+    }
+}
+@@hint
+`MathContext.DECIMAL128` keeps 34 significant digits in the intermediate division; round only once at the end. `HALF_EVEN` ("banker's rounding") avoids a systematic upward bias over many conversions.

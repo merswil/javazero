@@ -1,0 +1,1410 @@
+### 01
+title: Meaningful names and extracted methods
+level: beginner
+refactor: yes
+@@task
+This works but is hard to read. Refactor without changing the output: give variables meaningful names, replace magic numbers with named constants, and extract a method `isEligibleForFreeShipping`. This is a refactoring exercise: the output stays the same.
+
+```text
+order 1: total 45.00, shipping 4.90
+order 2: total 60.00, shipping 0.00
+order 3: total 50.00, shipping 0.00
+```
+@@starter
+public class Main {
+    static double s(double t, boolean m) {
+        if (t >= 50 || (m && t >= 30)) return 0;
+        return 4.9;
+    }
+
+    public static void main(String[] args) {
+        double[] a = {45, 60, 50};
+        boolean[] b = {false, false, false};
+        for (int i = 0; i < a.length; i++) System.out.printf("order %d: total %.2f, shipping %.2f%n", i + 1, a[i], s(a[i], b[i]));
+    }
+}
+@@solution
+public class Main {
+    static final double FREE_SHIPPING_THRESHOLD = 50.0;
+    static final double MEMBER_FREE_SHIPPING_THRESHOLD = 30.0;
+    static final double STANDARD_SHIPPING = 4.90;
+
+    static boolean isEligibleForFreeShipping(double orderTotal, boolean isMember) {
+        return orderTotal >= FREE_SHIPPING_THRESHOLD || (isMember && orderTotal >= MEMBER_FREE_SHIPPING_THRESHOLD);
+    }
+
+    static double shippingCost(double orderTotal, boolean isMember) {
+        return isEligibleForFreeShipping(orderTotal, isMember) ? 0 : STANDARD_SHIPPING;
+    }
+
+    public static void main(String[] args) {
+        double[] orderTotals = {45, 60, 50};
+        boolean[] members = {false, false, false};
+        for (int i = 0; i < orderTotals.length; i++) {
+            System.out.printf("order %d: total %.2f, shipping %.2f%n", i + 1, orderTotals[i], shippingCost(orderTotals[i], members[i]));
+        }
+    }
+}
+@@hint
+A good name removes the need for a comment. If you need a comment to explain what a block does, extract it into a method named after that comment.
+
+### 02
+title: Guard clauses
+level: beginner
+refactor: yes
+@@task
+Deeply nested `if`s hide the main logic. Rewrite `approve` with **guard clauses** (early returns for the exceptional cases) so the happy path is at the end, unindented. This is a refactoring exercise: the output stays the same.
+
+```text
+null -> rejected: no request
+-5 -> rejected: amount must be positive
+20000 -> rejected: needs manager approval
+800 (blocked user) -> rejected: user blocked
+800 -> approved
+```
+@@starter
+public class Main {
+    record Request(long amount, boolean userBlocked) {}
+
+    static String approve(Request r) {
+        if (r != null) {
+            if (r.amount() > 0) {
+                if (r.amount() <= 10_000) {
+                    if (!r.userBlocked()) {
+                        return "approved";
+                    } else {
+                        return "rejected: user blocked";
+                    }
+                } else {
+                    return "rejected: needs manager approval";
+                }
+            } else {
+                return "rejected: amount must be positive";
+            }
+        } else {
+            return "rejected: no request";
+        }
+    }
+
+    public static void main(String[] args) {
+        System.out.println("null -> " + approve(null));
+        System.out.println("-5 -> " + approve(new Request(-5, false)));
+        System.out.println("20000 -> " + approve(new Request(20_000, false)));
+        System.out.println("800 (blocked user) -> " + approve(new Request(800, true)));
+        System.out.println("800 -> " + approve(new Request(800, false)));
+    }
+}
+@@solution
+public class Main {
+    record Request(long amount, boolean userBlocked) {}
+
+    static final long MANAGER_APPROVAL_LIMIT = 10_000;
+
+    static String approve(Request r) {
+        if (r == null) return "rejected: no request";
+        if (r.amount() <= 0) return "rejected: amount must be positive";
+        if (r.amount() > MANAGER_APPROVAL_LIMIT) return "rejected: needs manager approval";
+        if (r.userBlocked()) return "rejected: user blocked";
+        return "approved";
+    }
+
+    public static void main(String[] args) {
+        System.out.println("null -> " + approve(null));
+        System.out.println("-5 -> " + approve(new Request(-5, false)));
+        System.out.println("20000 -> " + approve(new Request(20_000, false)));
+        System.out.println("800 (blocked user) -> " + approve(new Request(800, true)));
+        System.out.println("800 -> " + approve(new Request(800, false)));
+    }
+}
+@@hint
+Invert each condition and return immediately: `if (r == null) return ...;`. The order of the checks must stay the same to keep behaviour identical.
+
+### 03
+title: Single responsibility
+level: intermediate
+refactor: yes
+@@task
+`ReportService` parses CSV, computes totals **and** formats output: three reasons to change. Split it into `CsvParser`, `SalesCalculator` and `ReportFormatter`, each with one job, and wire them together in `main`. This is a refactoring exercise: the output stays the same.
+
+```text
+SALES REPORT
+north: 1500
+south: 900
+TOTAL: 2400
+```
+@@starter
+import java.util.*;
+
+class ReportService {
+    String run(String csv) {
+        Map<String, Integer> totals = new TreeMap<>();
+        for (String line : csv.strip().split("\n")) {
+            String[] f = line.split(",");
+            totals.merge(f[0], Integer.parseInt(f[1]), Integer::sum);
+        }
+        StringBuilder sb = new StringBuilder("SALES REPORT\n");
+        int sum = 0;
+        for (var e : totals.entrySet()) { sb.append(e.getKey()).append(": ").append(e.getValue()).append('\n'); sum += e.getValue(); }
+        sb.append("TOTAL: ").append(sum);
+        return sb.toString();
+    }
+}
+
+// TODO: record Sale(String region, int amount); class CsvParser, SalesCalculator, ReportFormatter
+
+public class Main {
+    public static void main(String[] args) {
+        String csv = "north,1000\nsouth,900\nnorth,500\n";
+        System.out.println(new ReportService().run(csv)); // TODO: replace with the three collaborators
+    }
+}
+@@solution
+import java.util.*;
+
+record Sale(String region, int amount) {}
+
+class CsvParser {
+    List<Sale> parse(String csv) {
+        List<Sale> sales = new ArrayList<>();
+        for (String line : csv.strip().split("\n")) {
+            String[] f = line.split(",");
+            sales.add(new Sale(f[0], Integer.parseInt(f[1])));
+        }
+        return sales;
+    }
+}
+
+class SalesCalculator {
+    Map<String, Integer> totalsByRegion(List<Sale> sales) {
+        Map<String, Integer> totals = new TreeMap<>();
+        for (Sale s : sales) totals.merge(s.region(), s.amount(), Integer::sum);
+        return totals;
+    }
+}
+
+class ReportFormatter {
+    String format(Map<String, Integer> totals) {
+        StringBuilder sb = new StringBuilder("SALES REPORT\n");
+        totals.forEach((region, amount) -> sb.append(region).append(": ").append(amount).append('\n'));
+        sb.append("TOTAL: ").append(totals.values().stream().mapToInt(Integer::intValue).sum());
+        return sb.toString();
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        String csv = "north,1000\nsouth,900\nnorth,500\n";
+        List<Sale> sales = new CsvParser().parse(csv);
+        Map<String, Integer> totals = new SalesCalculator().totalsByRegion(sales);
+        System.out.println(new ReportFormatter().format(totals));
+    }
+}
+@@hint
+Each class should have one reason to change: the CSV format, the business calculation, or the output layout.
+
+### 04
+title: Open for extension, closed for modification
+level: intermediate
+@@task
+Every new shipping method forces an edit to a growing `switch`. Replace it with a `ShippingMethod` interface and a registry map, then **add** an `express` method without touching the calculation code:
+
+```text
+standard 2.0 kg: 4.90
+pickup 2.0 kg: 0.00
+express 2.0 kg: 14.90
+unknown method drone
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static double cost(String method, double kg) {
+        switch (method) {
+            case "standard": return kg <= 5 ? 4.90 : 9.90;
+            case "pickup": return 0;
+            default: throw new IllegalArgumentException("unknown method " + method);
+        }
+    }
+
+    public static void main(String[] args) {
+        for (String m : new String[]{"standard", "pickup", "express", "drone"}) {
+            try {
+                System.out.printf("%s 2.0 kg: %.2f%n", m, cost(m, 2.0));
+            } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+interface ShippingMethod { double cost(double kg); }
+
+public class Main {
+    static final Map<String, ShippingMethod> METHODS = new HashMap<>();
+    static {
+        METHODS.put("standard", kg -> kg <= 5 ? 4.90 : 9.90);
+        METHODS.put("pickup", kg -> 0);
+        METHODS.put("express", kg -> 12.00 + 1.45 * kg);
+    }
+
+    static double cost(String method, double kg) {
+        ShippingMethod m = METHODS.get(method);
+        if (m == null) throw new IllegalArgumentException("unknown method " + method);
+        return m.cost(kg);
+    }
+
+    public static void main(String[] args) {
+        for (String m : new String[]{"standard", "pickup", "express", "drone"}) {
+            try {
+                System.out.printf("%s 2.0 kg: %.2f%n", m, cost(m, 2.0));
+            } catch (IllegalArgumentException e) {
+                System.out.println(e.getMessage());
+            }
+        }
+    }
+}
+@@hint
+Express costs 12.00 plus 1.45 per kg. New behaviour arrives as a new registry entry (or, in Spring, a new bean implementing the interface), not as an edit to existing logic.
+
+### 05
+title: Interface segregation
+level: intermediate
+refactor: yes
+@@task
+A fat `Machine` interface forces a simple printer to implement scanning and faxing with "not supported" exceptions. Split it into `Printer`, `Scanner` and `Fax`, so each class implements only what it can do, and clients depend only on what they use. This is a refactoring exercise: the output stays the same.
+
+```text
+SimplePrinter printed: invoice.pdf
+OfficeMachine printed: report.pdf
+OfficeMachine scanned: contract.pdf -> contract.png
+OfficeMachine faxed: order.pdf to +358 9 123
+```
+@@starter
+interface Machine {
+    String print(String doc);
+    String scan(String doc);
+    String fax(String doc, String number);
+}
+
+class SimplePrinter implements Machine {
+    public String print(String doc) { return "SimplePrinter printed: " + doc; }
+    public String scan(String doc) { throw new UnsupportedOperationException(); }
+    public String fax(String doc, String n) { throw new UnsupportedOperationException(); }
+}
+
+class OfficeMachine implements Machine {
+    public String print(String doc) { return "OfficeMachine printed: " + doc; }
+    public String scan(String doc) { return "OfficeMachine scanned: " + doc + " -> " + doc.replace(".pdf", ".png"); }
+    public String fax(String doc, String n) { return "OfficeMachine faxed: " + doc + " to " + n; }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        // TODO: after splitting, print via a Printer reference, scan via a Scanner reference, fax via a Fax reference
+        System.out.println(new SimplePrinter().print("invoice.pdf"));
+        OfficeMachine office = new OfficeMachine();
+        System.out.println(office.print("report.pdf"));
+        System.out.println(office.scan("contract.pdf"));
+        System.out.println(office.fax("order.pdf", "+358 9 123"));
+    }
+}
+@@solution
+interface Printer { String print(String doc); }
+interface Scanner { String scan(String doc); }
+interface Fax { String fax(String doc, String number); }
+
+class SimplePrinter implements Printer {
+    public String print(String doc) { return "SimplePrinter printed: " + doc; }
+}
+
+class OfficeMachine implements Printer, Scanner, Fax {
+    public String print(String doc) { return "OfficeMachine printed: " + doc; }
+    public String scan(String doc) { return "OfficeMachine scanned: " + doc + " -> " + doc.replace(".pdf", ".png"); }
+    public String fax(String doc, String n) { return "OfficeMachine faxed: " + doc + " to " + n; }
+}
+
+public class Main {
+    static void printAll(Printer p, String doc) { System.out.println(p.print(doc)); }
+
+    public static void main(String[] args) {
+        printAll(new SimplePrinter(), "invoice.pdf");
+        OfficeMachine office = new OfficeMachine();
+        printAll(office, "report.pdf");
+        Scanner scanner = office;
+        System.out.println(scanner.scan("contract.pdf"));
+        Fax fax = office;
+        System.out.println(fax.fax("order.pdf", "+358 9 123"));
+    }
+}
+@@hint
+`UnsupportedOperationException` in an implementation is a smell that the interface is too broad.
+
+### 06
+title: Dependency inversion
+level: intermediate
+@@task
+`ReminderService` creates its own `SmtpMailer`, so it cannot be tested or switched to SMS. Make it depend on a `Notifier` abstraction passed through the constructor, then use two implementations:
+
+```text
+[email to ada@example.com] Reminder: invoice 42 is due
+[sms to +358401234567] Reminder: invoice 42 is due
+```
+@@starter
+class SmtpMailer {
+    void send(String to, String text) { System.out.println("[email to " + to + "] " + text); }
+}
+
+class ReminderService {
+    private final SmtpMailer mailer = new SmtpMailer(); // TODO: depend on an interface instead, injected via constructor
+    void remind(String to, int invoice) { mailer.send(to, "Reminder: invoice " + invoice + " is due"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new ReminderService().remind("ada@example.com", 42);
+        // TODO: also remind "+358401234567" through an SMS notifier
+    }
+}
+@@solution
+interface Notifier { void send(String to, String text); }
+
+class EmailNotifier implements Notifier {
+    public void send(String to, String text) { System.out.println("[email to " + to + "] " + text); }
+}
+
+class SmsNotifier implements Notifier {
+    public void send(String to, String text) { System.out.println("[sms to " + to + "] " + text); }
+}
+
+class ReminderService {
+    private final Notifier notifier;
+    ReminderService(Notifier notifier) { this.notifier = notifier; }
+    void remind(String to, int invoice) { notifier.send(to, "Reminder: invoice " + invoice + " is due"); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        new ReminderService(new EmailNotifier()).remind("ada@example.com", 42);
+        new ReminderService(new SmsNotifier()).remind("+358401234567", 42);
+    }
+}
+@@hint
+High-level policy (sending reminders) should not depend on low-level details (SMTP). Both depend on the abstraction. Spring's dependency injection exists to wire exactly this.
+
+### 07
+title: Strategy pattern
+level: beginner
+@@task
+Different customers get different pricing rules. Model each as a `PricingStrategy` and choose one per customer type:
+
+```text
+regular pays 100.00
+student pays 85.00
+vip pays 80.00
+bulk (12 items) pays 1080.00
+```
+@@starter
+interface PricingStrategy { double price(double listPrice, int qty); }
+
+public class Main {
+    static PricingStrategy forCustomer(String type) {
+        return (p, q) -> p * q; // TODO: regular full price; student 15% off; vip 20% off; bulk 10% off when qty >= 10
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("regular pays %.2f%n", forCustomer("regular").price(100, 1));
+        System.out.printf("student pays %.2f%n", forCustomer("student").price(100, 1));
+        System.out.printf("vip pays %.2f%n", forCustomer("vip").price(100, 1));
+        System.out.printf("bulk (12 items) pays %.2f%n", forCustomer("bulk").price(100, 12));
+    }
+}
+@@solution
+interface PricingStrategy { double price(double listPrice, int qty); }
+
+public class Main {
+    static PricingStrategy forCustomer(String type) {
+        return switch (type) {
+            case "student" -> (p, q) -> p * q * 0.85;
+            case "vip" -> (p, q) -> p * q * 0.80;
+            case "bulk" -> (p, q) -> q >= 10 ? p * q * 0.90 : p * q;
+            default -> (p, q) -> p * q;
+        };
+    }
+
+    public static void main(String[] args) {
+        System.out.printf("regular pays %.2f%n", forCustomer("regular").price(100, 1));
+        System.out.printf("student pays %.2f%n", forCustomer("student").price(100, 1));
+        System.out.printf("vip pays %.2f%n", forCustomer("vip").price(100, 1));
+        System.out.printf("bulk (12 items) pays %.2f%n", forCustomer("bulk").price(100, 12));
+    }
+}
+@@hint
+A switch expression can return lambdas. The caller only knows the interface, never which strategy it got.
+
+### 08
+title: Decorator pattern
+level: intermediate
+@@task
+Add behaviour by **wrapping** objects with the same interface. Build a coffee order from a base and decorators, each adding a price and a description:
+
+```text
+espresso: 2.50
+espresso, oat milk, extra shot: 3.60
+filter coffee, oat milk, oat milk, syrup: 3.30
+```
+@@starter
+interface Coffee { String description(); double price(); }
+
+record Espresso() implements Coffee { public String description() { return "espresso"; } public double price() { return 2.50; } }
+record FilterCoffee() implements Coffee { public String description() { return "filter coffee"; } public double price() { return 2.00; } }
+
+// TODO: abstract class AddOn implements Coffee wrapping another Coffee; OatMilk (+0.40), ExtraShot (+0.70), Syrup (+0.50)
+
+public class Main {
+    public static void main(String[] args) {
+        Coffee[] orders = {
+            new Espresso(),
+            // new ExtraShot(new OatMilk(new Espresso())),
+            // new Syrup(new OatMilk(new OatMilk(new FilterCoffee())))
+        };
+        for (Coffee c : orders) System.out.printf("%s: %.2f%n", c.description(), c.price());
+    }
+}
+@@solution
+interface Coffee { String description(); double price(); }
+
+record Espresso() implements Coffee { public String description() { return "espresso"; } public double price() { return 2.50; } }
+record FilterCoffee() implements Coffee { public String description() { return "filter coffee"; } public double price() { return 2.00; } }
+
+abstract class AddOn implements Coffee {
+    private final Coffee inner;
+    private final String name;
+    private final double extra;
+    AddOn(Coffee inner, String name, double extra) { this.inner = inner; this.name = name; this.extra = extra; }
+    public String description() { return inner.description() + ", " + name; }
+    public double price() { return inner.price() + extra; }
+}
+
+class OatMilk extends AddOn { OatMilk(Coffee c) { super(c, "oat milk", 0.40); } }
+class ExtraShot extends AddOn { ExtraShot(Coffee c) { super(c, "extra shot", 0.70); } }
+class Syrup extends AddOn { Syrup(Coffee c) { super(c, "syrup", 0.50); } }
+
+public class Main {
+    public static void main(String[] args) {
+        Coffee[] orders = {
+            new Espresso(),
+            new ExtraShot(new OatMilk(new Espresso())),
+            new Syrup(new OatMilk(new OatMilk(new FilterCoffee())))
+        };
+        for (Coffee c : orders) System.out.printf("%s: %.2f%n", c.description(), c.price());
+    }
+}
+@@hint
+Java's I/O streams are decorators: `new BufferedReader(new InputStreamReader(new FileInputStream(f)))`.
+
+### 09
+title: Adapter pattern
+level: intermediate
+@@task
+A legacy weather library reports temperatures in Fahrenheit tenths through a different API. Write an **adapter** that implements your `Thermometer` interface by delegating to the legacy class:
+
+```text
+Helsinki: -3.0 C
+Douala: 28.5 C
+Tokyo: 12.0 C
+```
+@@starter
+import java.util.*;
+
+interface Thermometer { double celsius(String city); }
+
+// third-party code you cannot change
+class LegacyWeatherApi {
+    private final Map<String, Integer> tenthsF = Map.of("Helsinki", 266, "Douala", 833, "Tokyo", 536);
+    int getTempF10(String cityName) { return tenthsF.get(cityName); }
+}
+
+// TODO: class LegacyWeatherAdapter implements Thermometer
+
+public class Main {
+    public static void main(String[] args) {
+        Thermometer t = city -> 0; // TODO: new LegacyWeatherAdapter(new LegacyWeatherApi())
+        for (String city : List.of("Helsinki", "Douala", "Tokyo")) System.out.printf("%s: %.1f C%n", city, t.celsius(city));
+    }
+}
+@@solution
+import java.util.*;
+
+interface Thermometer { double celsius(String city); }
+
+// third-party code you cannot change
+class LegacyWeatherApi {
+    private final Map<String, Integer> tenthsF = Map.of("Helsinki", 266, "Douala", 833, "Tokyo", 536);
+    int getTempF10(String cityName) { return tenthsF.get(cityName); }
+}
+
+class LegacyWeatherAdapter implements Thermometer {
+    private final LegacyWeatherApi api;
+    LegacyWeatherAdapter(LegacyWeatherApi api) { this.api = api; }
+    public double celsius(String city) {
+        double fahrenheit = api.getTempF10(city) / 10.0;
+        return Math.round((fahrenheit - 32) * 5 / 9 * 10) / 10.0;
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Thermometer t = new LegacyWeatherAdapter(new LegacyWeatherApi());
+        for (String city : List.of("Helsinki", "Douala", "Tokyo")) System.out.printf("%s: %.1f C%n", city, t.celsius(city));
+    }
+}
+@@hint
+The adapter converts both the **API shape** (method name, units) and the **data**, so the rest of your code never sees the legacy details. In hexagonal architecture (Module 27) adapters are everywhere.
+
+### 10
+title: Command pattern with undo
+level: advanced
+@@task
+Each editing operation is a `Command` object with `execute` and `undo`. An `Editor` keeps a history stack, so any number of operations can be undone:
+
+```text
+after typing: Hello World
+after delete: Hello
+after upper: HELLO
+undo -> Hello
+undo -> Hello World
+undo -> Hello
+undo -> (empty)
+```
+@@starter
+import java.util.*;
+
+class Document {
+    StringBuilder text = new StringBuilder();
+    @Override public String toString() { return text.length() == 0 ? "(empty)" : text.toString(); }
+}
+
+interface Command { void execute(); void undo(); }
+
+// TODO: Append(doc, s), DeleteLast(doc, n) (remember what was deleted), Upper(doc) (remember the previous text)
+
+class Editor {
+    private final Deque<Command> history = new ArrayDeque<>();
+    void run(Command c) { c.execute(); history.push(c); }
+    void undo() { if (!history.isEmpty()) history.pop().undo(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Document doc = new Document();
+        Editor ed = new Editor();
+        // ed.run(new Append(doc, "Hello")); ed.run(new Append(doc, " World"));
+        System.out.println("after typing: " + doc);
+        // ed.run(new DeleteLast(doc, 6));
+        System.out.println("after delete: " + doc);
+        // ed.run(new Upper(doc));
+        System.out.println("after upper: " + doc);
+        for (int i = 0; i < 4; i++) { ed.undo(); System.out.println("undo -> " + doc); }
+    }
+}
+@@solution
+import java.util.*;
+
+class Document {
+    StringBuilder text = new StringBuilder();
+    @Override public String toString() { return text.length() == 0 ? "(empty)" : text.toString(); }
+}
+
+interface Command { void execute(); void undo(); }
+
+class Append implements Command {
+    private final Document doc; private final String s;
+    Append(Document doc, String s) { this.doc = doc; this.s = s; }
+    public void execute() { doc.text.append(s); }
+    public void undo() { doc.text.setLength(doc.text.length() - s.length()); }
+}
+
+class DeleteLast implements Command {
+    private final Document doc; private final int n; private String deleted = "";
+    DeleteLast(Document doc, int n) { this.doc = doc; this.n = n; }
+    public void execute() {
+        int from = Math.max(0, doc.text.length() - n);
+        deleted = doc.text.substring(from);
+        doc.text.setLength(from);
+    }
+    public void undo() { doc.text.append(deleted); }
+}
+
+class Upper implements Command {
+    private final Document doc; private String before = "";
+    Upper(Document doc) { this.doc = doc; }
+    public void execute() { before = doc.text.toString(); doc.text = new StringBuilder(before.toUpperCase()); }
+    public void undo() { doc.text = new StringBuilder(before); }
+}
+
+class Editor {
+    private final Deque<Command> history = new ArrayDeque<>();
+    void run(Command c) { c.execute(); history.push(c); }
+    void undo() { if (!history.isEmpty()) history.pop().undo(); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Document doc = new Document();
+        Editor ed = new Editor();
+        ed.run(new Append(doc, "Hello")); ed.run(new Append(doc, " World"));
+        System.out.println("after typing: " + doc);
+        ed.run(new DeleteLast(doc, 6));
+        System.out.println("after delete: " + doc);
+        ed.run(new Upper(doc));
+        System.out.println("after upper: " + doc);
+        for (int i = 0; i < 4; i++) { ed.undo(); System.out.println("undo -> " + doc); }
+    }
+}
+@@hint
+Each command stores just enough to reverse itself: what it deleted, or the text before it changed things.
+
+### 11
+title: State pattern
+level: advanced
+@@task
+A document moves through `Draft → InReview → Published`. Each state is an object that decides which actions are allowed, instead of `if (state == ...)` checks everywhere:
+
+```text
+Draft: edit ok
+Draft: submit -> InReview
+InReview: edit refused (locked for review)
+InReview: reject -> Draft
+Draft: submit -> InReview
+InReview: approve -> Published
+Published: edit refused (already published)
+```
+@@starter
+interface State {
+    String name();
+    State submit();
+    State approve();
+    State reject();
+    String edit();
+}
+
+// TODO: Draft, InReview, Published records implementing State (illegal transitions return this)
+
+public class Main {
+    static State state; // TODO: = new Draft()
+
+    static void act(String action) {
+        State before = state;
+        switch (action) {
+            case "edit" -> System.out.println(before.name() + ": edit " + state.edit());
+            case "submit" -> { state = state.submit(); System.out.println(before.name() + ": submit -> " + state.name()); }
+            case "approve" -> { state = state.approve(); System.out.println(before.name() + ": approve -> " + state.name()); }
+            case "reject" -> { state = state.reject(); System.out.println(before.name() + ": reject -> " + state.name()); }
+        }
+    }
+
+    public static void main(String[] args) {
+        for (String a : new String[]{"edit", "submit", "edit", "reject", "submit", "approve", "edit"}) act(a);
+    }
+}
+@@solution
+interface State {
+    String name();
+    State submit();
+    State approve();
+    State reject();
+    String edit();
+}
+
+record Draft() implements State {
+    public String name() { return "Draft"; }
+    public State submit() { return new InReview(); }
+    public State approve() { return this; }
+    public State reject() { return this; }
+    public String edit() { return "ok"; }
+}
+
+record InReview() implements State {
+    public String name() { return "InReview"; }
+    public State submit() { return this; }
+    public State approve() { return new Published(); }
+    public State reject() { return new Draft(); }
+    public String edit() { return "refused (locked for review)"; }
+}
+
+record Published() implements State {
+    public String name() { return "Published"; }
+    public State submit() { return this; }
+    public State approve() { return this; }
+    public State reject() { return this; }
+    public String edit() { return "refused (already published)"; }
+}
+
+public class Main {
+    static State state = new Draft();
+
+    static void act(String action) {
+        State before = state;
+        switch (action) {
+            case "edit" -> System.out.println(before.name() + ": edit " + state.edit());
+            case "submit" -> { state = state.submit(); System.out.println(before.name() + ": submit -> " + state.name()); }
+            case "approve" -> { state = state.approve(); System.out.println(before.name() + ": approve -> " + state.name()); }
+            case "reject" -> { state = state.reject(); System.out.println(before.name() + ": reject -> " + state.name()); }
+        }
+    }
+
+    public static void main(String[] args) {
+        for (String a : new String[]{"edit", "submit", "edit", "reject", "submit", "approve", "edit"}) act(a);
+    }
+}
+@@hint
+Compare with Module 7's enum state machine: the enum version is simpler when states carry no data; the State pattern scales when each state has substantial behaviour.
+
+### 12
+title: Chain of responsibility
+level: advanced
+@@task
+Expense approvals go up a chain: a team lead approves up to 500, a manager up to 5,000, a director up to 50,000; anything larger is rejected. Each handler either approves or passes to the next:
+
+```text
+120.00 approved by team lead
+2400.00 approved by manager
+18000.00 approved by director
+90000.00 rejected: exceeds every approval limit
+```
+@@starter
+abstract class Approver {
+    private Approver next;
+    Approver then(Approver next) { this.next = next; return next; }
+    String handle(double amount) {
+        return "TODO"; // TODO: if canApprove -> "approved by " + title(); else next or rejection
+    }
+    abstract boolean canApprove(double amount);
+    abstract String title();
+}
+
+// TODO: TeamLead (<= 500), Manager (<= 5000), Director (<= 50000)
+
+public class Main {
+    public static void main(String[] args) {
+        Approver chain = null; // TODO: build lead -> manager -> director
+        for (double a : new double[]{120, 2400, 18000, 90000}) System.out.printf("%.2f %s%n", a, chain == null ? "" : chain.handle(a));
+    }
+}
+@@solution
+abstract class Approver {
+    private Approver next;
+    Approver then(Approver next) { this.next = next; return next; }
+    String handle(double amount) {
+        if (canApprove(amount)) return "approved by " + title();
+        if (next != null) return next.handle(amount);
+        return "rejected: exceeds every approval limit";
+    }
+    abstract boolean canApprove(double amount);
+    abstract String title();
+}
+
+class TeamLead extends Approver { boolean canApprove(double a) { return a <= 500; } String title() { return "team lead"; } }
+class Manager extends Approver { boolean canApprove(double a) { return a <= 5000; } String title() { return "manager"; } }
+class Director extends Approver { boolean canApprove(double a) { return a <= 50000; } String title() { return "director"; } }
+
+public class Main {
+    public static void main(String[] args) {
+        Approver chain = new TeamLead();
+        chain.then(new Manager()).then(new Director());
+        for (double a : new double[]{120, 2400, 18000, 90000}) System.out.printf("%.2f %s%n", a, chain.handle(a));
+    }
+}
+@@hint
+`then` returns the **next** handler so you can chain the setup fluently. Servlet filters and Spring Security's filter chain (Module 23) follow this pattern.
+
+### 13
+title: Composite pattern
+level: intermediate
+@@task
+Files and folders form a tree. Both implement `Node`, so a folder's size is the sum of its children's sizes, whatever they are. Print an indented tree with sizes:
+
+```text
+project/ (4200 B)
+  README.md (200 B)
+  src/ (3600 B)
+    App.java (2400 B)
+    util/ (1200 B)
+      Strings.java (1200 B)
+  pom.xml (400 B)
+```
+@@starter
+import java.util.*;
+
+interface Node {
+    String name();
+    long size();
+    void print(String indent);
+}
+
+record FileNode(String name, long size) implements Node {
+    public void print(String indent) { System.out.println(indent + name + " (" + size + " B)"); }
+}
+
+// TODO: class Folder implements Node with a list of children, add(Node) returning this
+
+public class Main {
+    public static void main(String[] args) {
+        // Node root = new Folder("project")
+        //         .add(new FileNode("README.md", 200))
+        //         .add(new Folder("src").add(new FileNode("App.java", 2400)).add(new Folder("util").add(new FileNode("Strings.java", 1200))))
+        //         .add(new FileNode("pom.xml", 400));
+        // root.print("");
+    }
+}
+@@solution
+import java.util.*;
+
+interface Node {
+    String name();
+    long size();
+    void print(String indent);
+}
+
+record FileNode(String name, long size) implements Node {
+    public void print(String indent) { System.out.println(indent + name + " (" + size + " B)"); }
+}
+
+class Folder implements Node {
+    private final String name;
+    private final List<Node> children = new ArrayList<>();
+    Folder(String name) { this.name = name; }
+    Folder add(Node n) { children.add(n); return this; }
+    public String name() { return name; }
+    public long size() { return children.stream().mapToLong(Node::size).sum(); }
+    public void print(String indent) {
+        System.out.println(indent + name + "/ (" + size() + " B)");
+        for (Node c : children) c.print(indent + "  ");
+    }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Node root = new Folder("project")
+                .add(new FileNode("README.md", 200))
+                .add(new Folder("src").add(new FileNode("App.java", 2400)).add(new Folder("util").add(new FileNode("Strings.java", 1200))))
+                .add(new FileNode("pom.xml", 400));
+        root.print("");
+    }
+}
+@@hint
+The folder never asks "is this a file or a folder?": it just calls `size()` and `print()` on each child.
+
+### 14
+title: Value objects instead of primitives
+level: intermediate
+@@task
+"Primitive obsession" means passing raw `String`s and `double`s around for domain concepts, so nothing stops `transfer(amount, iban)` from being called as `transfer(iban, amount)`. Introduce `Iban` and `Money` value objects that validate themselves:
+
+```text
+transfer 125.50 EUR to FI2112345600000785
+rejected: invalid IBAN FI21
+rejected: amount must be positive: -5.00 EUR
+rejected: currency mismatch EUR vs USD
+```
+@@starter
+import java.math.BigDecimal;
+
+public class Main {
+    static String transfer(String iban, double amount) {
+        return "transfer " + amount + " EUR to " + iban; // TODO: replace with transfer(Iban, Money) and validating records
+    }
+
+    public static void main(String[] args) {
+        System.out.println(transfer("FI2112345600000785", 125.50));
+        // TODO: create the four cases with Iban/Money; print "rejected: " + message for failures
+    }
+}
+@@solution
+import java.math.BigDecimal;
+
+record Iban(String value) {
+    Iban {
+        if (value == null || !value.matches("[A-Z]{2}\\d{2}[A-Z0-9]{10,30}")) throw new IllegalArgumentException("invalid IBAN " + value);
+    }
+    @Override public String toString() { return value; }
+}
+
+record Money(BigDecimal amount, String currency) {
+    Money {
+        amount = amount.setScale(2);
+        if (amount.signum() <= 0) throw new IllegalArgumentException("amount must be positive: " + amount + " " + currency);
+    }
+    static Money of(String amount, String currency) { return new Money(new BigDecimal(amount), currency); }
+    @Override public String toString() { return amount + " " + currency; }
+}
+
+public class Main {
+    static String transfer(Iban to, Money money, String accountCurrency) {
+        if (!money.currency().equals(accountCurrency)) throw new IllegalArgumentException("currency mismatch " + accountCurrency + " vs " + money.currency());
+        return "transfer " + money + " to " + to;
+    }
+
+    static void attempt(Runnable r) {
+        try { r.run(); } catch (IllegalArgumentException e) { System.out.println("rejected: " + e.getMessage()); }
+    }
+
+    public static void main(String[] args) {
+        attempt(() -> System.out.println(transfer(new Iban("FI2112345600000785"), Money.of("125.50", "EUR"), "EUR")));
+        attempt(() -> System.out.println(transfer(new Iban("FI21"), Money.of("10.00", "EUR"), "EUR")));
+        attempt(() -> System.out.println(transfer(new Iban("FI2112345600000785"), Money.of("-5", "EUR"), "EUR")));
+        attempt(() -> System.out.println(transfer(new Iban("FI2112345600000785"), Money.of("20", "USD"), "EUR")));
+    }
+}
+@@hint
+Once validation lives in the value object's constructor, every `Iban` in the system is valid by construction, and the compiler stops you mixing up arguments.
+
+### 15
+title: Null object pattern
+level: beginner
+refactor: yes
+@@task
+Instead of returning `null` and checking it everywhere, return a harmless "null object" that does nothing. Customers without a discount get `NoDiscount`. This is a refactoring exercise: the output stays the same, but the `null` check must disappear.
+
+```text
+ada pays 90.00
+linus pays 100.00
+guest pays 100.00
+```
+@@starter
+import java.util.*;
+
+interface Discount { double apply(double amount); }
+record Percent(double pct) implements Discount { public double apply(double a) { return a * (1 - pct / 100); } }
+
+public class Main {
+    static final Map<String, Discount> DISCOUNTS = Map.of("ada", new Percent(10));
+
+    static Discount discountFor(String customer) {
+        return DISCOUNTS.get(customer); // may be null! TODO: return a NoDiscount instead
+    }
+
+    public static void main(String[] args) {
+        for (String c : List.of("ada", "linus", "guest")) {
+            Discount d = discountFor(c);
+            double price = d == null ? 100 : d.apply(100); // TODO: no null check needed afterwards
+            System.out.printf("%s pays %.2f%n", c, price);
+        }
+    }
+}
+@@solution
+import java.util.*;
+
+interface Discount { double apply(double amount); }
+record Percent(double pct) implements Discount { public double apply(double a) { return a * (1 - pct / 100); } }
+
+enum NoDiscount implements Discount {
+    INSTANCE;
+    public double apply(double amount) { return amount; }
+}
+
+public class Main {
+    static final Map<String, Discount> DISCOUNTS = Map.of("ada", new Percent(10));
+
+    static Discount discountFor(String customer) {
+        return DISCOUNTS.getOrDefault(customer, NoDiscount.INSTANCE);
+    }
+
+    public static void main(String[] args) {
+        for (String c : List.of("ada", "linus", "guest")) {
+            System.out.printf("%s pays %.2f%n", c, discountFor(c).apply(100));
+        }
+    }
+}
+@@hint
+A single-constant enum is the simplest way to write a stateless singleton.
+
+### 16
+title: A tiny logger with levels
+level: intermediate
+@@task
+Logging frameworks filter by level and format consistently. Build a `Log` with `debug/info/warn/error`, a minimum level, `{}` placeholders (like SLF4J), and a fixed clock for testable timestamps:
+
+```text
+2026-11-27T09:00:00Z INFO  [orders] order 42 placed by ada
+2026-11-27T09:00:00Z WARN  [orders] stock for PEN low: 3 left
+2026-11-27T09:00:00Z ERROR [orders] payment failed for order 43
+```
+@@starter
+import java.time.*;
+
+enum Level { DEBUG, INFO, WARN, ERROR }
+
+class Log {
+    private final String name; private final Level min; private final Clock clock;
+    Log(String name, Level min, Clock clock) { this.name = name; this.min = min; this.clock = clock; }
+
+    void log(Level level, String template, Object... args) {
+        // TODO: skip if level < min; replace each {} with the next arg; print "timestamp LEVEL [name] message" (level padded to 5)
+    }
+    void debug(String t, Object... a) { log(Level.DEBUG, t, a); }
+    void info(String t, Object... a) { log(Level.INFO, t, a); }
+    void warn(String t, Object... a) { log(Level.WARN, t, a); }
+    void error(String t, Object... a) { log(Level.ERROR, t, a); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Clock fixed = Clock.fixed(Instant.parse("2026-11-27T09:00:00Z"), ZoneOffset.UTC);
+        Log log = new Log("orders", Level.INFO, fixed);
+        log.debug("cache miss for {}", "PEN");
+        log.info("order {} placed by {}", 42, "ada");
+        log.warn("stock for {} low: {} left", "PEN", 3);
+        log.error("payment failed for order {}", 43);
+    }
+}
+@@solution
+import java.time.*;
+
+enum Level { DEBUG, INFO, WARN, ERROR }
+
+class Log {
+    private final String name; private final Level min; private final Clock clock;
+    Log(String name, Level min, Clock clock) { this.name = name; this.min = min; this.clock = clock; }
+
+    void log(Level level, String template, Object... args) {
+        if (level.compareTo(min) < 0) return;
+        StringBuilder msg = new StringBuilder();
+        int argIndex = 0, from = 0, at;
+        while ((at = template.indexOf("{}", from)) >= 0) {
+            msg.append(template, from, at).append(argIndex < args.length ? args[argIndex++] : "{}");
+            from = at + 2;
+        }
+        msg.append(template.substring(from));
+        System.out.printf("%s %-5s [%s] %s%n", Instant.now(clock), level, name, msg);
+    }
+    void debug(String t, Object... a) { log(Level.DEBUG, t, a); }
+    void info(String t, Object... a) { log(Level.INFO, t, a); }
+    void warn(String t, Object... a) { log(Level.WARN, t, a); }
+    void error(String t, Object... a) { log(Level.ERROR, t, a); }
+}
+
+public class Main {
+    public static void main(String[] args) {
+        Clock fixed = Clock.fixed(Instant.parse("2026-11-27T09:00:00Z"), ZoneOffset.UTC);
+        Log log = new Log("orders", Level.INFO, fixed);
+        log.debug("cache miss for {}", "PEN");
+        log.info("order {} placed by {}", 42, "ada");
+        log.warn("stock for {} low: {} left", "PEN", 3);
+        log.error("payment failed for order {}", 43);
+    }
+}
+@@hint
+Placeholders (instead of string concatenation) mean the message is only built when the level is enabled. Enum constants compare by declaration order with `compareTo`.
+
+### 17
+title: Conventional Commits validator
+level: intermediate
+@@task
+Teams use the **Conventional Commits** format: `type(optional scope)!: description`, where type is one of `feat`, `fix`, `docs`, `refactor`, `test`, `chore`, and `!` marks a breaking change. Validate commit messages:
+
+```text
+OK   feat(orders): add idempotency keys
+OK   fix: handle empty cart
+OK   refactor(api)!: rename /items to /products [BREAKING]
+BAD  Fixed stuff
+BAD  feat(orders) missing colon
+BAD  feature: unknown type
+```
+@@starter
+import java.util.regex.*;
+
+public class Main {
+    static final Pattern COMMIT = Pattern.compile("TODO");
+
+    public static void main(String[] args) {
+        String[] msgs = {"feat(orders): add idempotency keys", "fix: handle empty cart", "refactor(api)!: rename /items to /products",
+                "Fixed stuff", "feat(orders) missing colon", "feature: unknown type"};
+        for (String m : msgs) {
+            Matcher x = COMMIT.matcher(m);
+            if (x.matches()) System.out.println("OK   " + m + (x.group("breaking") != null ? " [BREAKING]" : ""));
+            else System.out.println("BAD  " + m);
+        }
+    }
+}
+@@solution
+import java.util.regex.*;
+
+public class Main {
+    static final Pattern COMMIT = Pattern.compile(
+            "(?<type>feat|fix|docs|refactor|test|chore)(\\((?<scope>[a-z0-9-]+)\\))?(?<breaking>!)?: (?<desc>.+)");
+
+    public static void main(String[] args) {
+        String[] msgs = {"feat(orders): add idempotency keys", "fix: handle empty cart", "refactor(api)!: rename /items to /products",
+                "Fixed stuff", "feat(orders) missing colon", "feature: unknown type"};
+        for (String m : msgs) {
+            Matcher x = COMMIT.matcher(m);
+            if (x.matches()) System.out.println("OK   " + m + (x.group("breaking") != null ? " [BREAKING]" : ""));
+            else System.out.println("BAD  " + m);
+        }
+    }
+}
+@@hint
+An optional group `( ... )?` makes the scope optional; a named group returns `null` when it did not participate in the match.
+
+### 18
+title: Changelog from commits
+level: advanced
+@@task
+Generate release notes from Conventional Commit messages: group by type into sections (Features, Bug Fixes, Other), list breaking changes first, and compute the next semantic version from `1.4.2` (breaking → major, feat → minor, otherwise patch):
+
+```text
+## 2.0.0
+### BREAKING CHANGES
+- api: rename /items to /products
+### Features
+- orders: add idempotency keys
+- search by author
+### Bug Fixes
+- handle empty cart
+### Other
+- docs: update README
+```
+@@starter
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static final Pattern COMMIT = Pattern.compile("(?<type>\\w+)(\\((?<scope>[^)]+)\\))?(?<breaking>!)?: (?<desc>.+)");
+
+    public static void main(String[] args) {
+        List<String> commits = List.of("feat(orders): add idempotency keys", "fix: handle empty cart",
+                "refactor(api)!: rename /items to /products", "feat: search by author", "docs: update README");
+        int[] version = {1, 4, 2};
+        // TODO: collect sections (LinkedHashMap keeps order), compute bump, print
+    }
+}
+@@solution
+import java.util.*;
+import java.util.regex.*;
+
+public class Main {
+    static final Pattern COMMIT = Pattern.compile("(?<type>\\w+)(\\((?<scope>[^)]+)\\))?(?<breaking>!)?: (?<desc>.+)");
+
+    public static void main(String[] args) {
+        List<String> commits = List.of("feat(orders): add idempotency keys", "fix: handle empty cart",
+                "refactor(api)!: rename /items to /products", "feat: search by author", "docs: update README");
+        int[] version = {1, 4, 2};
+        Map<String, List<String>> sections = new LinkedHashMap<>();
+        for (String s : List.of("BREAKING CHANGES", "Features", "Bug Fixes", "Other")) sections.put(s, new ArrayList<>());
+        boolean breaking = false, feature = false;
+        for (String c : commits) {
+            Matcher m = COMMIT.matcher(c);
+            if (!m.matches()) continue;
+            String scope = m.group("scope");
+            String type = m.group("type");
+            String line = (scope != null ? scope + ": " : "") + m.group("desc");
+            if (m.group("breaking") != null) { breaking = true; sections.get("BREAKING CHANGES").add(line); }
+            else if (type.equals("feat")) { feature = true; sections.get("Features").add(line); }
+            else if (type.equals("fix")) sections.get("Bug Fixes").add(line);
+            else sections.get("Other").add(type + ": " + line);
+        }
+        String next = breaking ? (version[0] + 1) + ".0.0" : feature ? version[0] + "." + (version[1] + 1) + ".0"
+                : version[0] + "." + version[1] + "." + (version[2] + 1);
+        System.out.println("## " + next);
+        sections.forEach((title, lines) -> {
+            if (lines.isEmpty()) return;
+            System.out.println("### " + title);
+            lines.forEach(l -> System.out.println("- " + l));
+        });
+    }
+}
+@@hint
+Semantic versioning: MAJOR for incompatible changes, MINOR for new features, PATCH for fixes. Tools such as release-please automate exactly this from commit history.
+
+### 19
+title: Three-way merge
+level: challenge
+@@task
+Git merges by comparing both branches with their common ancestor (**base**). For each line: if only one side changed it, take that change; if both changed it identically, take it; if both changed it differently, it is a **conflict**. Implement a line-by-line three-way merge (same number of lines on all sides):
+
+```text
+server.port=8081
+db.url=jdbc:postgresql://db:5432/shop
+<<<<<<< ours
+pool.size=20
+=======
+pool.size=15
+>>>>>>> theirs
+log.level=INFO
+feature.search=true
+conflicts: 1
+```
+@@starter
+import java.util.*;
+
+public class Main {
+    static int conflicts = 0;
+
+    static List<String> merge(List<String> base, List<String> ours, List<String> theirs) {
+        List<String> out = new ArrayList<>();
+        // TODO: for each index compare ours/theirs with base
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<String> base   = List.of("server.port=8080", "db.url=jdbc:postgresql://localhost:5432/shop", "pool.size=10", "log.level=INFO", "feature.search=false");
+        List<String> ours   = List.of("server.port=8081", "db.url=jdbc:postgresql://localhost:5432/shop", "pool.size=20", "log.level=INFO", "feature.search=true");
+        List<String> theirs = List.of("server.port=8080", "db.url=jdbc:postgresql://db:5432/shop", "pool.size=15", "log.level=INFO", "feature.search=true");
+        merge(base, ours, theirs).forEach(System.out::println);
+        System.out.println("conflicts: " + conflicts);
+    }
+}
+@@solution
+import java.util.*;
+
+public class Main {
+    static int conflicts = 0;
+
+    static List<String> merge(List<String> base, List<String> ours, List<String> theirs) {
+        List<String> out = new ArrayList<>();
+        for (int i = 0; i < base.size(); i++) {
+            String b = base.get(i), o = ours.get(i), t = theirs.get(i);
+            if (o.equals(t)) out.add(o);
+            else if (o.equals(b)) out.add(t);
+            else if (t.equals(b)) out.add(o);
+            else {
+                conflicts++;
+                out.add("<<<<<<< ours");
+                out.add(o);
+                out.add("=======");
+                out.add(t);
+                out.add(">>>>>>> theirs");
+            }
+        }
+        return out;
+    }
+
+    public static void main(String[] args) {
+        List<String> base   = List.of("server.port=8080", "db.url=jdbc:postgresql://localhost:5432/shop", "pool.size=10", "log.level=INFO", "feature.search=false");
+        List<String> ours   = List.of("server.port=8081", "db.url=jdbc:postgresql://localhost:5432/shop", "pool.size=20", "log.level=INFO", "feature.search=true");
+        List<String> theirs = List.of("server.port=8080", "db.url=jdbc:postgresql://db:5432/shop", "pool.size=15", "log.level=INFO", "feature.search=true");
+        merge(base, ours, theirs).forEach(System.out::println);
+        System.out.println("conflicts: " + conflicts);
+    }
+}
+@@hint
+The base is what makes merging possible: without it you could not tell who changed a line. Real Git first aligns lines with a diff algorithm, because lines may be inserted or deleted.
+
+### 20
+title: Refactor a legacy report into plugins
+level: challenge
+refactor: yes
+@@task
+The legacy `export` method is a long `if/else` over formats. Refactor it into a pattern-based plugin system: an `Exporter` interface (strategy), a registry keyed by format (factory), and a decorator that adds a header comment to any exporter. This is a refactoring exercise: the output must stay exactly the same.
+
+```text
+--- csv ---
+sku,qty
+PEN,3
+PAD,1
+--- json ---
+[{"sku":"PEN","qty":3},{"sku":"PAD","qty":1}]
+--- md ---
+# generated by shop
+| sku | qty |
+|---|---|
+| PEN | 3 |
+| PAD | 1 |
+--- xml ---
+unsupported format: xml
+```
+@@starter
+import java.util.*;
+
+record Row(String sku, int qty) {}
+
+public class Main {
+    static String export(String format, List<Row> rows) {
+        StringBuilder sb = new StringBuilder();
+        if (format.equals("csv")) {
+            sb.append("sku,qty\n");
+            for (Row r : rows) sb.append(r.sku()).append(',').append(r.qty()).append('\n');
+        } else if (format.equals("json")) {
+            sb.append('[');
+            for (int i = 0; i < rows.size(); i++) {
+                if (i > 0) sb.append(',');
+                sb.append("{\"sku\":\"").append(rows.get(i).sku()).append("\",\"qty\":").append(rows.get(i).qty()).append('}');
+            }
+            sb.append("]\n");
+        } else if (format.equals("md")) {
+            sb.append("# generated by shop\n| sku | qty |\n|---|---|\n");
+            for (Row r : rows) sb.append("| ").append(r.sku()).append(" | ").append(r.qty()).append(" |\n");
+        } else {
+            sb.append("unsupported format: ").append(format).append('\n');
+        }
+        return sb.toString();
+    }
+
+    public static void main(String[] args) {
+        List<Row> rows = List.of(new Row("PEN", 3), new Row("PAD", 1));
+        for (String f : List.of("csv", "json", "md", "xml")) {
+            System.out.println("--- " + f + " ---");
+            System.out.print(export(f, rows));
+        }
+    }
+}
+@@solution
+import java.util.*;
+import java.util.stream.Collectors;
+
+record Row(String sku, int qty) {}
+
+interface Exporter { String export(List<Row> rows); }
+
+class CsvExporter implements Exporter {
+    public String export(List<Row> rows) {
+        return "sku,qty\n" + rows.stream().map(r -> r.sku() + "," + r.qty() + "\n").collect(Collectors.joining());
+    }
+}
+
+class JsonExporter implements Exporter {
+    public String export(List<Row> rows) {
+        return rows.stream().map(r -> "{\"sku\":\"" + r.sku() + "\",\"qty\":" + r.qty() + "}")
+                .collect(Collectors.joining(",", "[", "]\n"));
+    }
+}
+
+class MarkdownExporter implements Exporter {
+    public String export(List<Row> rows) {
+        return "| sku | qty |\n|---|---|\n" + rows.stream().map(r -> "| " + r.sku() + " | " + r.qty() + " |\n").collect(Collectors.joining());
+    }
+}
+
+class WithHeader implements Exporter {
+    private final Exporter inner; private final String header;
+    WithHeader(Exporter inner, String header) { this.inner = inner; this.header = header; }
+    public String export(List<Row> rows) { return header + "\n" + inner.export(rows); }
+}
+
+class Exporters {
+    private static final Map<String, Exporter> REGISTRY = Map.of(
+            "csv", new CsvExporter(),
+            "json", new JsonExporter(),
+            "md", new WithHeader(new MarkdownExporter(), "# generated by shop"));
+
+    static Optional<Exporter> forFormat(String format) { return Optional.ofNullable(REGISTRY.get(format)); }
+}
+
+public class Main {
+    static String export(String format, List<Row> rows) {
+        return Exporters.forFormat(format).map(e -> e.export(rows)).orElse("unsupported format: " + format + "\n");
+    }
+
+    public static void main(String[] args) {
+        List<Row> rows = List.of(new Row("PEN", 3), new Row("PAD", 1));
+        for (String f : List.of("csv", "json", "md", "xml")) {
+            System.out.println("--- " + f + " ---");
+            System.out.print(export(f, rows));
+        }
+    }
+}
+@@hint
+Refactor in small steps with the output as your safety net: first extract each branch into a class, then build the registry, then turn the hard-coded header into a decorator.
