@@ -139,7 +139,9 @@
     try {
       await init(onStatus);
       const id = ++runCounter;
-      const srcPath = "/str/jz" + id + "/Main.java";
+      // /str/ is a flat, in-memory folder: no subfolders. The file is overwritten on every run;
+      // each run compiles into a fresh output folder so old classes never linger.
+      const srcPath = "/str/Main.java";
       const outDir = "/files/jz" + id + "/";
       addStringFile(srcPath, source);
       const c = await compile(srcPath, outDir, onStatus);
