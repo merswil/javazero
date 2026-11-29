@@ -1,7 +1,7 @@
 {
   "title": "Java: Zero to Backend Pro",
   "tagline": "Learn Java from your first line of code to production-grade Spring Boot backends, writing and running real code in your browser.",
-  "github_repo": "YOUR-GITHUB-USERNAME/javazero",
+  "github_repo": "merswil/javazero",
   "parts": [
     {"id": "I", "name": "Foundations"},
     {"id": "II", "name": "Object-oriented Java"},
